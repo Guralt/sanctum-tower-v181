@@ -1,0 +1,381 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/terminal_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#0A1120"
+    android:orientation="vertical">
+
+    <com.google.android.material.appbar.AppBarLayout
+        android:id="@+id/app_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="#0D1629"
+        app:elevation="0dp">
+
+        <com.google.android.material.appbar.MaterialToolbar
+            android:id="@+id/toolbar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="?attr/actionBarSize"
+            app:navigationIcon="@drawable/ic_outline_arrow_back"
+            app:navigationIconTint="#EEF5FF"
+            app:popupTheme="@style/Theme.SanctumTower.Terminal.PopupOverlay"
+            app:title="@string/termux_terminal_title"
+            app:titleTextColor="#EEF5FF" />
+
+    </com.google.android.material.appbar.AppBarLayout>
+
+    <LinearLayout
+        android:id="@+id/second_stage_banner"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="#162747"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="14dp"
+        android:paddingVertical="8dp"
+        android:visibility="gone">
+
+        <com.google.android.material.progressindicator.CircularProgressIndicator
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:indeterminate="true"
+            app:indicatorColor="#5CC8FF"
+            app:indicatorSize="16dp"
+            app:trackThickness="2dp" />
+
+        <com.google.android.material.textview.MaterialTextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:layout_weight="1"
+            android:text="@string/termux_second_stage_running"
+            android:textAppearance="?attr/textAppearanceBodySmall"
+            android:textColor="#CBEFFF" />
+
+    </LinearLayout>
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <ImageView
+            android:id="@+id/terminal_halo_backdrop"
+            android:layout_width="240dp"
+            android:layout_height="240dp"
+            android:layout_gravity="center"
+            android:alpha="0.65"
+            android:background="@drawable/bg_terminal_halo_glow"
+            android:contentDescription="@null"
+            android:importantForAccessibility="no"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_halo_loading" />
+
+        <com.termux.view.TerminalView
+            android:id="@+id/terminal_view"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:focusable="true"
+            android:focusableInTouchMode="true"
+            android:scrollbarThumbVertical="@android:color/darker_gray"
+            android:scrollbars="vertical" />
+
+        <!-- Installer / setup screen overlay -->
+        <FrameLayout
+            android:id="@+id/installer_container"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="#F00A1120"
+            android:clickable="true"
+            android:focusable="true"
+            android:padding="24dp"
+            android:visibility="gone">
+
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                app:cardBackgroundColor="#12203B"
+                app:cardCornerRadius="20dp"
+                app:cardElevation="0dp"
+                app:strokeColor="#526ED0FF"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="20dp">
+
+                    <com.google.android.material.textview.MaterialTextView
+                        android:id="@+id/tv_setup_title"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/termux_setup_title"
+                        android:textAppearance="?attr/textAppearanceTitleMedium"
+                        android:textColor="#EEF5FF" />
+
+                    <com.google.android.material.textview.MaterialTextView
+                        android:id="@+id/tv_setup_status"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="@string/termux_setup_downloading_unknown"
+                        android:textAppearance="?attr/textAppearanceBodyMedium"
+                        android:textColor="#9CB4D4" />
+
+                    <com.google.android.material.progressindicator.LinearProgressIndicator
+                        android:id="@+id/progress_determinate"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:max="1000"
+                        app:indicatorColor="#5CC8FF"
+                        app:trackColor="#1D3259"
+                        app:trackCornerRadius="4dp" />
+
+                    <com.google.android.material.progressindicator.LinearProgressIndicator
+                        android:id="@+id/progress_indeterminate"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:indeterminate="true"
+                        android:visibility="gone"
+                        app:indicatorColor="#5CC8FF"
+                        app:trackColor="#1D3259"
+                        app:trackCornerRadius="4dp" />
+
+                    <com.google.android.material.textview.MaterialTextView
+                        android:id="@+id/tv_setup_detail"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:textAppearance="?attr/textAppearanceBodySmall"
+                        android:textColor="#7996B2" />
+
+                    <LinearLayout
+                        android:id="@+id/layout_setup_actions"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:gravity="end"
+                        android:orientation="horizontal"
+                        android:visibility="gone">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_setup_cancel"
+                            style="@style/Widget.Material3.Button.TextButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@android:string/cancel"
+                            android:textColor="#9CB4D4" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_setup_retry"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:text="@string/termux_setup_retry"
+                            app:backgroundTint="#5CC8FF"
+                            android:textColor="#031D30" />
+
+                    </LinearLayout>
+
+                </LinearLayout>
+
+            </com.google.android.material.card.MaterialCardView>
+
+        </FrameLayout>
+
+    </FrameLayout>
+
+    <!-- Session ended bar -->
+    <LinearLayout
+        android:id="@+id/session_ended_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="#162747"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="6dp"
+        android:visibility="gone">
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/tv_session_ended"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/termux_session_ended"
+            android:textAppearance="?attr/textAppearanceBodySmall"
+            android:textColor="#EEF5FF" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_restart_shell"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:minHeight="0dp"
+            android:paddingHorizontal="12dp"
+            android:text="@string/termux_action_restart_shell"
+            android:textSize="12sp" />
+
+    </LinearLayout>
+
+    <!-- Compact extra-keys strip for ESC, TAB, CTRL, ALT, arrows, Paste -->
+    <HorizontalScrollView
+        android:id="@+id/extra_keys_scroll"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="#0D1629"
+        android:clickable="true"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:id="@+id/extra_keys_row"
+            android:layout_width="wrap_content"
+            android:layout_height="38dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="4dp">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/key_esc"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:minWidth="46dp"
+                android:minHeight="0dp"
+                android:paddingHorizontal="8dp"
+                android:text="ESC"
+                android:textColor="#CBEFFF"
+                android:textSize="11sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/key_tab"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:minWidth="46dp"
+                android:minHeight="0dp"
+                android:paddingHorizontal="8dp"
+                android:text="TAB"
+                android:textColor="#CBEFFF"
+                android:textSize="11sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/key_ctrl"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:minWidth="52dp"
+                android:minHeight="0dp"
+                android:paddingHorizontal="8dp"
+                android:text="CTRL"
+                android:textColor="#CBEFFF"
+                android:textSize="11sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/key_alt"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:minWidth="46dp"
+                android:minHeight="0dp"
+                android:paddingHorizontal="8dp"
+                android:text="ALT"
+                android:textColor="#CBEFFF"
+                android:textSize="11sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/key_dash"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:minWidth="38dp"
+                android:minHeight="0dp"
+                android:paddingHorizontal="8dp"
+                android:text="-"
+                android:textColor="#CBEFFF"
+                android:textSize="13sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/key_slash"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:minWidth="38dp"
+                android:minHeight="0dp"
+                android:paddingHorizontal="8dp"
+                android:text="/"
+                android:textColor="#CBEFFF"
+                android:textSize="13sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/key_left"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:minWidth="40dp"
+                android:minHeight="0dp"
+                android:paddingHorizontal="8dp"
+                android:text="←"
+                android:textColor="#CBEFFF"
+                android:textSize="13sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/key_down"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:minWidth="40dp"
+                android:minHeight="0dp"
+                android:paddingHorizontal="8dp"
+                android:text="↓"
+                android:textColor="#CBEFFF"
+                android:textSize="13sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/key_up"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:minWidth="40dp"
+                android:minHeight="0dp"
+                android:paddingHorizontal="8dp"
+                android:text="↑"
+                android:textColor="#CBEFFF"
+                android:textSize="13sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/key_right"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:minWidth="40dp"
+                android:minHeight="0dp"
+                android:paddingHorizontal="8dp"
+                android:text="→"
+                android:textColor="#CBEFFF"
+                android:textSize="13sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/key_paste"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:minWidth="56dp"
+                android:minHeight="0dp"
+                android:paddingHorizontal="8dp"
+                android:text="PASTE"
+                android:textColor="#CBEFFF"
+                android:textSize="11sp" />
+
+        </LinearLayout>
+
+    </HorizontalScrollView>
+
+</LinearLayout>

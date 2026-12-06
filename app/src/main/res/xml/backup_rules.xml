@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <exclude domain="sharedpref" path="sanctum_vpn_vault.xml"/>
+    <exclude domain="sharedpref" path="sanctum_mirage_shield.xml"/>
+    <exclude domain="file" path="crash_logs"/>
+</full-backup-content>

@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_terminal_glass_sheet"
+    android:orientation="vertical"
+    android:paddingHorizontal="18dp"
+    android:paddingTop="12dp"
+    android:paddingBottom="20dp">
+
+    <View
+        android:layout_width="36dp"
+        android:layout_height="4dp"
+        android:layout_gravity="center_horizontal"
+        android:background="#668CD6FF" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:layout_marginBottom="10dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/tv_sessions_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/termux_sessions_sheet_title"
+            android:textAppearance="?attr/textAppearanceTitleMedium"
+            android:textColor="#EEF5FF" />
+
+        <ImageButton
+            android:id="@+id/btn_dismiss_sessions"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/termux_sessions_dismiss_cd"
+            android:padding="4dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_outline_close"
+            android:visibility="gone"
+            app:tint="#9CB4D4" />
+
+    </LinearLayout>
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <LinearLayout
+            android:id="@+id/sessions_list_container"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+
+    </androidx.core.widget.NestedScrollView>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_new_session"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:text="@string/termux_session_new"
+            android:textColor="#031D30"
+            app:backgroundTint="#5CC8FF"
+            app:cornerRadius="14dp"
+            app:icon="@drawable/ic_outline_add"
+            app:iconGravity="textStart"
+            app:iconTint="#031D30" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_ssh_sessions"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:layout_marginStart="8dp"
+            android:minWidth="88dp"
+            android:text="@string/termux_action_ssh"
+            android:textColor="#5CC8FF"
+            app:cornerRadius="14dp"
+            app:strokeColor="#526ED0FF"
+            app:strokeWidth="1dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_shizuku_sessions"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:layout_marginStart="8dp"
+            android:minWidth="88dp"
+            android:text="@string/termux_action_shizuku_shell"
+            android:textColor="#5CC8FF"
+            app:cornerRadius="14dp"
+            app:strokeColor="#526ED0FF"
+            app:strokeWidth="1dp" />
+
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/layout_overlay_permission_hint"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/tv_overlay_permission_hint"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/termux_overlay_permission_prompt"
+            android:textAppearance="?attr/textAppearanceBodySmall"
+            android:textColor="#9CB4D4" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_enable_overlay"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:text="@string/termux_overlay_enable_action"
+            android:textColor="#5CC8FF" />
+
+    </LinearLayout>
+
+</LinearLayout>

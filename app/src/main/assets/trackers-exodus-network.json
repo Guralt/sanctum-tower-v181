@@ -1,0 +1,2135 @@
+[
+ {
+  "id": 1,
+  "name": "Teemo",
+  "domains": [
+   "databerries.com"
+  ]
+ },
+ {
+  "id": 3,
+  "name": "Audience Studio (Krux)",
+  "domains": [
+   "krxd.net"
+  ]
+ },
+ {
+  "id": 4,
+  "name": "Ad4Screen",
+  "domains": [
+   "a4.tl",
+   "accengage.com",
+   "ad4push.com",
+   "ad4screen.com"
+  ]
+ },
+ {
+  "id": 5,
+  "name": "Google DoubleClick",
+  "domains": [
+   "2mdn.net",
+   "dmtry.com",
+   "doubleclick.com",
+   "doubleclick.net",
+   "mng-ads.com"
+  ]
+ },
+ {
+  "id": 6,
+  "name": "Weborama",
+  "domains": [
+   "weborama.fr",
+   "weborama.net"
+  ]
+ },
+ {
+  "id": 7,
+  "name": "Smart",
+  "domains": [
+   "adsrvr.org",
+   "akamai.smartadserver.com",
+   "cdn1.smartadserver.com",
+   "diff.smartadserver.com",
+   "diff2.smartadserver.com",
+   "diff3.smartadserver.com",
+   "eqx.smartadserver.com",
+   "gallery.smartadserver.com",
+   "im2.smartadserver.com",
+   "insight.adsrvr.org",
+   "itx5-publicidad.smartadserver.com",
+   "itx5.smartadserver.com",
+   "js.adsrvr.org",
+   "match.adsrvr.org",
+   "preview.smartadserver.com",
+   "rtb-csync.smartadserver.com",
+   "saspreview.com",
+   "smartadserver.com",
+   "smartadserver.ru",
+   "tmk.smartadserver.com",
+   "usw-lax.adsrvr.org"
+  ]
+ },
+ {
+  "id": 8,
+  "name": "JW Player",
+  "domains": [
+   "g.jwpsrv.com",
+   "jwpltx.com",
+   "p.jwpcdn.com"
+  ]
+ },
+ {
+  "id": 9,
+  "name": "Loggly",
+  "domains": [
+   "loggly.com"
+  ]
+ },
+ {
+  "id": 11,
+  "name": "OutBrain",
+  "domains": [
+   "outbrain.com"
+  ]
+ },
+ {
+  "id": 12,
+  "name": "AppsFlyer",
+  "domains": [
+   "appsflyer.com"
+  ]
+ },
+ {
+  "id": 13,
+  "name": "Ligatus",
+  "domains": [
+   "ligatus.com"
+  ]
+ },
+ {
+  "id": 14,
+  "name": "Widespace",
+  "domains": [
+   "widespace.com"
+  ]
+ },
+ {
+  "id": 15,
+  "name": "AppNexus",
+  "domains": [
+   "247realmedia.com",
+   "adnxs.com",
+   "appnexus.com",
+   "appnexus.net"
+  ]
+ },
+ {
+  "id": 16,
+  "name": "Localytics",
+  "domains": [
+   "analytics.localytics.com",
+   "manifest.localytics.com",
+   "profile.localytics.com",
+   "sdk-assets.localytics.com"
+  ]
+ },
+ {
+  "id": 17,
+  "name": "Braze (formerly Appboy)",
+  "domains": [
+   "appboy.com"
+  ]
+ },
+ {
+  "id": 18,
+  "name": "mParticle",
+  "domains": [
+   "mparticle.com"
+  ]
+ },
+ {
+  "id": 20,
+  "name": "S4M",
+  "domains": [
+   "s4m.io",
+   "sam4m.com"
+  ]
+ },
+ {
+  "id": 22,
+  "name": "Sizmek",
+  "domains": [
+   "serving-sys.com"
+  ]
+ },
+ {
+  "id": 23,
+  "name": "Batch",
+  "domains": [
+   "batch.com"
+  ]
+ },
+ {
+  "id": 24,
+  "name": "Sync2Ad",
+  "domains": [
+   "sync2ad.com"
+  ]
+ },
+ {
+  "id": 25,
+  "name": "Flurry",
+  "domains": [
+   "flurry.com"
+  ]
+ },
+ {
+  "id": 26,
+  "name": "HockeyApp",
+  "domains": [
+   "hockeyapp.net"
+  ]
+ },
+ {
+  "id": 27,
+  "name": "Google CrashLytics",
+  "domains": [
+   "crashlytics.com"
+  ]
+ },
+ {
+  "id": 28,
+  "name": "LeanPlum",
+  "domains": [
+   "leanplum.com"
+  ]
+ },
+ {
+  "id": 29,
+  "name": "Tinder Analytics",
+  "domains": [
+   "etl.tindersparks.com"
+  ]
+ },
+ {
+  "id": 30,
+  "name": "Schibsted",
+  "domains": [
+   "schibsted.com",
+   "schibsted.io"
+  ]
+ },
+ {
+  "id": 31,
+  "name": "ATInternet",
+  "domains": [
+   "ati-host.net"
+  ]
+ },
+ {
+  "id": 32,
+  "name": "Tealium",
+  "domains": [
+   "tealiumiq.com",
+   "tiqcdn.com"
+  ]
+ },
+ {
+  "id": 33,
+  "name": "Nexage",
+  "domains": [
+   "nexage.com"
+  ]
+ },
+ {
+  "id": 34,
+  "name": "Ogury Presage",
+  "domains": [
+   "presage.io"
+  ]
+ },
+ {
+  "id": 35,
+  "name": "Twitter MoPub",
+  "domains": [
+   "mopub.com"
+  ]
+ },
+ {
+  "id": 36,
+  "name": "Add Apt Tr",
+  "domains": [
+   "aatkit.com"
+  ]
+ },
+ {
+  "id": 37,
+  "name": "Vectaury",
+  "domains": [
+   "vectaury.io"
+  ]
+ },
+ {
+  "id": 38,
+  "name": "Tune",
+  "domains": [
+   "mobileapptracking.com"
+  ]
+ },
+ {
+  "id": 39,
+  "name": "Pushwoosh",
+  "domains": [
+   "pushwoosh.com"
+  ]
+ },
+ {
+  "id": 40,
+  "name": "Demdex",
+  "domains": [
+   "demdex.net"
+  ]
+ },
+ {
+  "id": 41,
+  "name": "AdsWizz",
+  "domains": [
+   "adswizz.com",
+   "cdn.adswizz.com.edgesuite.net"
+  ]
+ },
+ {
+  "id": 43,
+  "name": "Omniture",
+  "domains": [
+   "omniture.com",
+   "omtrdc.net"
+  ]
+ },
+ {
+  "id": 44,
+  "name": "OpenLocate",
+  "domains": [
+   "api.safegraph.com"
+  ]
+ },
+ {
+  "id": 45,
+  "name": "TagCommander (Commanders Act.)",
+  "domains": [
+   "commander1.com",
+   "tagcommander.com"
+  ]
+ },
+ {
+  "id": 46,
+  "name": "CrowdTangle",
+  "domains": [
+   "api.crowdtangle.com"
+  ]
+ },
+ {
+  "id": 47,
+  "name": "Facebook Audience",
+  "domains": [
+   "facebook.com"
+  ]
+ },
+ {
+  "id": 48,
+  "name": "Google Analytics",
+  "domains": [
+   "google-analytics.com"
+  ]
+ },
+ {
+  "id": 49,
+  "name": "Google Firebase Analytics",
+  "domains": [
+   "firebase.com",
+   "firebaselogging-pa.googleapis.com"
+  ]
+ },
+ {
+  "id": 51,
+  "name": "Eulerian",
+  "domains": [
+   "eulerian.com"
+  ]
+ },
+ {
+  "id": 52,
+  "name": "Adjust",
+  "domains": [
+   "adj.st",
+   "adjust.com",
+   "go.link"
+  ]
+ },
+ {
+  "id": 53,
+  "name": "ChartBoost",
+  "domains": [
+   "chartboost.com"
+  ]
+ },
+ {
+  "id": 54,
+  "name": "Backelite",
+  "domains": [
+   "backelite.com"
+  ]
+ },
+ {
+  "id": 55,
+  "name": "Areametrics",
+  "domains": [
+   "areametrics.com"
+  ]
+ },
+ {
+  "id": 56,
+  "name": "ComScore",
+  "domains": [
+   "comscore.com"
+  ]
+ },
+ {
+  "id": 57,
+  "name": "Cuebiq",
+  "domains": [
+   "cuebiq.com"
+  ]
+ },
+ {
+  "id": 58,
+  "name": "HelpShift",
+  "domains": [
+   "helpshift.com"
+  ]
+ },
+ {
+  "id": 59,
+  "name": "Kontakt",
+  "domains": [
+   "kontakt.io"
+  ]
+ },
+ {
+  "id": 60,
+  "name": "Locuslabs",
+  "domains": [
+   "locuslabs.com"
+  ]
+ },
+ {
+  "id": 61,
+  "name": "Moat",
+  "domains": [
+   "apx.moatads.com",
+   "geo.moatads.com",
+   "js.moatads.com",
+   "mb.moatads.com",
+   "moat.com",
+   "pixel.moatads.com",
+   "px.moatads.com",
+   "sejs.moatads.com",
+   "yt.moatads.com",
+   "yts.moatads.com",
+   "z.moatads.com"
+  ]
+ },
+ {
+  "id": 62,
+  "name": "Segment",
+  "domains": [
+   "api.segment.io",
+   "segment.com"
+  ]
+ },
+ {
+  "id": 63,
+  "name": "Mobile Engagement",
+  "domains": [
+   "login.microsoftonline.com",
+   "management.azure.com"
+  ]
+ },
+ {
+  "id": 64,
+  "name": "Colocator",
+  "domains": [
+   "colocator.net"
+  ]
+ },
+ {
+  "id": 65,
+  "name": "Facebook Ads",
+  "domains": [
+   "facebook.com"
+  ]
+ },
+ {
+  "id": 66,
+  "name": "Facebook Analytics",
+  "domains": [
+   "facebook.com"
+  ]
+ },
+ {
+  "id": 67,
+  "name": "Facebook Login",
+  "domains": [
+   "facebook.com"
+  ]
+ },
+ {
+  "id": 68,
+  "name": "Facebook Notifications",
+  "domains": [
+   "facebook.com"
+  ]
+ },
+ {
+  "id": 69,
+  "name": "Facebook Places",
+  "domains": [
+   "facebook.com"
+  ]
+ },
+ {
+  "id": 70,
+  "name": "Facebook Share",
+  "domains": [
+   "facebook.com"
+  ]
+ },
+ {
+  "id": 71,
+  "name": "Google Ads",
+  "domains": [
+   "google.com"
+  ]
+ },
+ {
+  "id": 72,
+  "name": "AppLovin (MAX and SparkLabs)",
+  "domains": [
+   "applovin.com",
+   "applvn.com"
+  ]
+ },
+ {
+  "id": 73,
+  "name": "Glispa Connect (Formerly Avocarrot)",
+  "domains": [
+   "ads.glispa.com",
+   "avocarrot.com",
+   "exp.glispa.com",
+   "rtb.platform.glispa.com",
+   "templates.glispaconnect.com",
+   "trk.glispa.com"
+  ]
+ },
+ {
+  "id": 74,
+  "name": "NativeX",
+  "domains": [
+   "nativex.com"
+  ]
+ },
+ {
+  "id": 75,
+  "name": "Baidu Maps",
+  "domains": [
+   "map.baidu.com"
+  ]
+ },
+ {
+  "id": 76,
+  "name": "WeChat Location",
+  "domains": [
+   "map.qq.com"
+  ]
+ },
+ {
+  "id": 77,
+  "name": "HyperTrack",
+  "domains": [
+   "api.hypertrack.com",
+   "hypertrack.amazonaws.com",
+   "trck.at"
+  ]
+ },
+ {
+  "id": 78,
+  "name": "Uber Analytics",
+  "domains": [
+   "events.uber.com"
+  ]
+ },
+ {
+  "id": 79,
+  "name": "Lisnr",
+  "domains": [
+   "lisnr.com"
+  ]
+ },
+ {
+  "id": 80,
+  "name": "SilverPush",
+  "domains": [
+   "silverpush.co",
+   "silverpush.com"
+  ]
+ },
+ {
+  "id": 81,
+  "name": "Shopkick",
+  "domains": [
+   "sdk.shopkick.com",
+   "shopkick.com",
+   "shopkick.de"
+  ]
+ },
+ {
+  "id": 82,
+  "name": "Alphonso",
+  "domains": [
+   "api.alphonso.tv",
+   "prov.alphonso.tv"
+  ]
+ },
+ {
+  "id": 83,
+  "name": "Smaato",
+  "domains": [
+   "smaato.net",
+   "soma.smaato.net"
+  ]
+ },
+ {
+  "id": 84,
+  "name": "Scandit",
+  "domains": [
+   "scandit.com"
+  ]
+ },
+ {
+  "id": 85,
+  "name": "Inrix",
+  "domains": [
+   "inrix.com",
+   "inrix.io"
+  ]
+ },
+ {
+  "id": 86,
+  "name": "Signal360",
+  "domains": [
+   "signal360.com",
+   "sonicnotify.com"
+  ]
+ },
+ {
+  "id": 87,
+  "name": "TeleQuid",
+  "domains": [
+   "mars.telequid.com"
+  ]
+ },
+ {
+  "id": 89,
+  "name": "MAdvertise",
+  "domains": [
+   "dispatcher.mng-ads.com",
+   "mobile.mng-ads.com"
+  ]
+ },
+ {
+  "id": 90,
+  "name": "AdColony",
+  "domains": [
+   "adc3-launch.adcolony.com",
+   "adcolony.com",
+   "ads30.adcolony.com",
+   "androidads20.adcolony.com",
+   "androidads21.adcolony.com",
+   "androidads23.adcolony.com",
+   "events3alt.adcolony.com",
+   "wd.adcolony.com"
+  ]
+ },
+ {
+  "id": 91,
+  "name": "AccountKit",
+  "domains": [
+   "graph.accountkit.com"
+  ]
+ },
+ {
+  "id": 94,
+  "name": "Radius Networks",
+  "domains": [
+   "proximitykit.radiusnetworks.com"
+  ]
+ },
+ {
+  "id": 95,
+  "name": "Amazon Analytics (Amazon insights)",
+  "domains": [
+   "mobileanalytics.us-east-1.amazonaws.com"
+  ]
+ },
+ {
+  "id": 104,
+  "name": "Fyber",
+  "domains": [
+   "adproxy.fyber.com",
+   "appengage-video.fyber.com",
+   "banner.fyber.com",
+   "engine.fyber.com",
+   "interstitial.fyber.com",
+   "mbe-cdn.fyber.com",
+   "offer.fyber.com",
+   "service.fyber.com",
+   "tracker.fyber.com",
+   "video-interstitial-assets-cdn.fyber.com",
+   "video.fyber.com"
+  ]
+ },
+ {
+  "id": 105,
+  "name": "Google Tag Manager",
+  "domains": [
+   "www-googletagmanager.l.google.com",
+   "www.googletagmanager.com",
+   "www.googletagservices.com"
+  ]
+ },
+ {
+  "id": 106,
+  "name": "Inmobi",
+  "domains": [
+   "c.w.inmobi.com",
+   "china.inmobi.com",
+   "config-ltvp.inmobi.com",
+   "config.inmobi.com",
+   "et.w.inmobi.com",
+   "i.l.inmobicdn.net",
+   "i.w.inmobi.com",
+   "inmobi.cn",
+   "inmobi.com",
+   "inmobi.info",
+   "inmobi.net",
+   "inmobi.us",
+   "inmobicdn.com",
+   "inmobicdn.net",
+   "inmobisdk-a.akamaihd.net",
+   "japan.inmobi.com",
+   "r.w.inmobi.com",
+   "sdkm.w.inmobi.com",
+   "sdktm.w.inmobi.com",
+   "w.inmobi.com"
+  ]
+ },
+ {
+  "id": 107,
+  "name": "Millennial Media",
+  "domains": [
+   "adtech.de",
+   "contextual.media.net",
+   "media.net",
+   "millennialmedia.com"
+  ]
+ },
+ {
+  "id": 109,
+  "name": "Fyber SponsorPay",
+  "domains": [
+   "appengage-video.sponsorpay.com",
+   "cdn1.sponsorpay.com",
+   "cdn2.sponsorpay.com",
+   "cdn3.sponsorpay.com",
+   "cdn4.sponsorpay.com",
+   "engine.sponsorpay.com"
+  ]
+ },
+ {
+  "id": 110,
+  "name": "Supersonic Ads",
+  "domains": [
+   "click-haproxy.supersonicads.com",
+   "cx.ssacdn.com",
+   "init.supersonicads.com",
+   "logs.supersonic.com",
+   "outcome.supersonicads.com",
+   "ow-gateway.supersonicads.com",
+   "pixel-tracking.sonic-us.supersonicads.com",
+   "rv-gateway.supersonicads.com",
+   "static.ssacdn.com",
+   "supersonic.com",
+   "supersonicads-a.akamaihd.net",
+   "tag-mediation.supersonic.com",
+   "ua.supersonicads.com",
+   "v.ssacdn.com",
+   "www.supersonicads.com"
+  ]
+ },
+ {
+  "id": 111,
+  "name": "Carnival",
+  "domains": [
+   "devices.carnivalmobile.com"
+  ]
+ },
+ {
+  "id": 115,
+  "name": "Apptentive",
+  "domains": [
+   "api.apptentive.com"
+  ]
+ },
+ {
+  "id": 118,
+  "name": "MixPanel",
+  "domains": [
+   "api.mixpanel.com",
+   "decide.mixpanel.com",
+   "mixpanel.com",
+   "switchboard.mixpanel.com"
+  ]
+ },
+ {
+  "id": 119,
+  "name": "Umeng Analytics",
+  "domains": [
+   "alog.umeng.com",
+   "alogs.umeng.com",
+   "ar.umeng.com",
+   "oc.umeng.com",
+   "umeng.com",
+   "uop.umeng.com"
+  ]
+ },
+ {
+  "id": 120,
+  "name": "Umeng Feedback",
+  "domains": [
+   "alog.umeng.com",
+   "alogs.umeng.com",
+   "ar.umeng.com",
+   "oc.umeng.com",
+   "umeng.com",
+   "uop.umeng.com"
+  ]
+ },
+ {
+  "id": 121,
+  "name": "Unity3d Ads",
+  "domains": [
+   "adserver.unityads.unity3d.com",
+   "analytics.social.unity.com",
+   "api.uca.cloud.unity3d.com",
+   "auction.unityads.unity3d.com",
+   "cdn-highwinds.unityads.unity3d.com",
+   "cdn.unityads.unity3d.com",
+   "config.uca.cloud.unity3d.com",
+   "config.unityads.unity3d.com",
+   "stats.unity3d.com",
+   "webview.unityads.unity3d.com"
+  ]
+ },
+ {
+  "id": 123,
+  "name": "Urbanairship",
+  "domains": [
+   "device-api.asnapieu.com",
+   "device-api.urbanairship.com",
+   "urbanairship.com"
+  ]
+ },
+ {
+  "id": 124,
+  "name": "Yandex Ad",
+  "domains": [
+   "analytics.mobile.yandex.net",
+   "appmetrica.yandex.com",
+   "banners-slb.mobile.yandex.net",
+   "banners.mobile.yandex.net",
+   "mc.yandex.ru",
+   "report.appmetrica.yandex.net",
+   "startup.mobile.yandex.net"
+  ]
+ },
+ {
+  "id": 125,
+  "name": "Amplitude",
+  "domains": [
+   "amplitude.com",
+   "api.amplitude.com"
+  ]
+ },
+ {
+  "id": 126,
+  "name": "AppSee",
+  "domains": [
+   "api.appsee.com"
+  ]
+ },
+ {
+  "id": 127,
+  "name": "Kochava",
+  "domains": [
+   "control.kochava.com",
+   "kvinit-prod.api.kochava.com"
+  ]
+ },
+ {
+  "id": 129,
+  "name": "Webtrends",
+  "domains": [
+   "dc.webtrends.com",
+   "webtrends.com"
+  ]
+ },
+ {
+  "id": 130,
+  "name": "New Relic",
+  "domains": [
+   "js-agent.newrelic.com",
+   "mobile-collector.newrelic.com",
+   "newrelic.com",
+   "nr-data.net"
+  ]
+ },
+ {
+  "id": 133,
+  "name": "Quantcast",
+  "domains": [
+   "quantcast.com",
+   "quantcast.net"
+  ]
+ },
+ {
+  "id": 135,
+  "name": "Apptimize",
+  "domains": [
+   "brahe.apptimize.com",
+   "md-a-c.apptimize.com",
+   "md-a-s.apptimize.com"
+  ]
+ },
+ {
+  "id": 136,
+  "name": "AppBrain",
+  "domains": [
+   "sdk.appbrain.com"
+  ]
+ },
+ {
+  "id": 137,
+  "name": "Dynatrace",
+  "domains": [
+   "dynatrace.com"
+  ]
+ },
+ {
+  "id": 138,
+  "name": "Matomo (Piwik)",
+  "domains": [
+   "matomo.org"
+  ]
+ },
+ {
+  "id": 140,
+  "name": "AppMetrica",
+  "domains": [
+   "analytics.mobile.yandex.net",
+   "appmetrica.yandex.com",
+   "banners-slb.mobile.yandex.net",
+   "banners.mobile.yandex.net",
+   "mc.yandex.ru",
+   "report.appmetrica.yandex.net",
+   "startup.mobile.yandex.net"
+  ]
+ },
+ {
+  "id": 142,
+  "name": "Singlespot",
+  "domains": [
+   "singlespot.com"
+  ]
+ },
+ {
+  "id": 144,
+  "name": "Sense360",
+  "domains": [
+   "android-quinoa-config-prod.sense360eng.com",
+   "incoming-data-sense360.s3.amazonaws.com",
+   "quinoa-personal-identify-prod.sense360eng.com"
+  ]
+ },
+ {
+  "id": 145,
+  "name": "Rubicon Project",
+  "domains": [
+   "ads.rubiconproject.com",
+   "fastlane.rubiconproject.com",
+   "optimized-by.rubiconproject.com",
+   "pixel.rubiconproject.com",
+   "stats.aws.rubiconproject.com",
+   "tap2-cdn.rubiconproject.com",
+   "video-ads.rubiconproject.com"
+  ]
+ },
+ {
+  "id": 147,
+  "name": "Heyzap (bought by Fyber)",
+  "domains": [
+   "ads.heyzap.com",
+   "fyc.heyzap.com",
+   "img-cloudflare-2.haizap.com",
+   "img-cloudflare.haizap.com",
+   "med.heyzap.com",
+   "x.heyzap.com"
+  ]
+ },
+ {
+  "id": 148,
+  "name": "SAP CDC (Gigya)",
+  "domains": [
+   "cdn.gigya.com",
+   "cdn1.gigya.com",
+   "cdn2.gigya.com",
+   "cdn3.gigya.com",
+   "cdns.us1.gigya.com",
+   "david.gigya-cs.com"
+  ]
+ },
+ {
+  "id": 149,
+  "name": "Foresee",
+  "domains": [
+   "4seeresults.com",
+   "analytics.foresee.com",
+   "foresee.com",
+   "foreseeresults.com",
+   "i.4see.mobi",
+   "rec.replay.answerscloud.com"
+  ]
+ },
+ {
+  "id": 150,
+  "name": "Fiksu",
+  "domains": [
+   "a.fiksu.com",
+   "sdk.fiksu.com"
+  ]
+ },
+ {
+  "id": 151,
+  "name": "Ensighten",
+  "domains": [
+   "nexus.ensighten.com"
+  ]
+ },
+ {
+  "id": 152,
+  "name": "Dynamic Yield",
+  "domains": [
+   "adm.dynamicyield.com",
+   "api.dynamicyield.com",
+   "cdn.dynamicyield.com",
+   "px.dynamicyield.com",
+   "st.dynamicyield.com"
+  ]
+ },
+ {
+  "id": 153,
+  "name": "BlueKai (acquired by Oracle)",
+  "domains": [
+   "stags.bluekai.com",
+   "tags.bluekai.com"
+  ]
+ },
+ {
+  "id": 155,
+  "name": "Apteligent by VMWare (formerly Crittercism)",
+  "domains": [
+   "api.crittercism.com",
+   "appload.ingest.crittercism.com",
+   "txn.ingest.crittercism.com"
+  ]
+ },
+ {
+  "id": 156,
+  "name": "AdFit (Daum)",
+  "domains": [
+   "analytics.ad.daum.net",
+   "statistics.videofarm.daum.net"
+  ]
+ },
+ {
+  "id": 157,
+  "name": "Adform",
+  "domains": [
+   "adform.com",
+   "adformdsp.net",
+   "adx.adform.net",
+   "files.adform.net",
+   "track.adform.net"
+  ]
+ },
+ {
+  "id": 158,
+  "name": "Adfurikun",
+  "domains": [
+   "adfurikun.jp",
+   "ginf.adfurikun.jp"
+  ]
+ },
+ {
+  "id": 159,
+  "name": "Mobvista",
+  "domains": [
+   "mobvista.com"
+  ]
+ },
+ {
+  "id": 161,
+  "name": "Adot",
+  "domains": [
+   "sdk.adotmob.com",
+   "sync.adotmob.com",
+   "tracker.adotmob.com"
+  ]
+ },
+ {
+  "id": 162,
+  "name": "Appodeal",
+  "domains": [
+   "appodeal.com",
+   "appodealx.com"
+  ]
+ },
+ {
+  "id": 164,
+  "name": "Soomla",
+  "domains": [
+   "soom.la"
+  ]
+ },
+ {
+  "id": 165,
+  "name": "Adincube",
+  "domains": [
+   "sdk.adincube.com"
+  ]
+ },
+ {
+  "id": 166,
+  "name": "Persona.ly",
+  "domains": [
+   "dev-api.persona.ly",
+   "dev.dsp.persona.ly",
+   "dev.persona.ly",
+   "dsp.persona.ly",
+   "persona.ly",
+   "rtb.persona.ly",
+   "sdk.persona.ly"
+  ]
+ },
+ {
+  "id": 167,
+  "name": "Branch",
+  "domains": [
+   "api.branch.io"
+  ]
+ },
+ {
+  "id": 168,
+  "name": "Cheetah Ads",
+  "domains": [
+   "cmcm.com"
+  ]
+ },
+ {
+  "id": 169,
+  "name": "Vungle",
+  "domains": [
+   "ads.api.vungle.com",
+   "akamai.vungle-cdn.vungle.com",
+   "api.vungle.akadns.net",
+   "api.vungle.com",
+   "bd.vungle.com",
+   "billboard.vungle.com",
+   "cdn-lb.vungle.com",
+   "ci.vungle.com",
+   "data.vungle.com",
+   "ingest.vungle.com",
+   "jaeger.vungle.com",
+   "ltv-data-api.kube-prod.vungle.com",
+   "monitoring.vungle.com",
+   "ssl.vungle.com",
+   "v.vungle.com"
+  ]
+ },
+ {
+  "id": 170,
+  "name": "Criteo",
+  "domains": [
+   "criteo.com"
+  ]
+ },
+ {
+  "id": 171,
+  "name": "Mapbox",
+  "domains": [
+   "a.tiles.mapbox.com",
+   "api.tiles.mapbox.com"
+  ]
+ },
+ {
+  "id": 172,
+  "name": "Optimizely",
+  "domains": [
+   "optimizely.com",
+   "optimizelyapis.com"
+  ]
+ },
+ {
+  "id": 173,
+  "name": "Taboola",
+  "domains": [
+   "taboola.com"
+  ]
+ },
+ {
+  "id": 174,
+  "name": "CleverTap",
+  "domains": [
+   "wzrkt.com"
+  ]
+ },
+ {
+  "id": 175,
+  "name": "myTracker",
+  "domains": [
+   "tracker-api.my.com"
+  ]
+ },
+ {
+  "id": 176,
+  "name": "Cloudmobi",
+  "domains": [
+   "api.cloudmobi.net",
+   "cloudmobi.net",
+   "logger.cloudmobi.net",
+   "vast.cloudmobi.net"
+  ]
+ },
+ {
+  "id": 177,
+  "name": "ADLIB",
+  "domains": [
+   "adlibr.com"
+  ]
+ },
+ {
+  "id": 178,
+  "name": "Brightcove",
+  "domains": [
+   "metrics.brightcove.com"
+  ]
+ },
+ {
+  "id": 179,
+  "name": "DOV-E",
+  "domains": [
+   "dov-e.com"
+  ]
+ },
+ {
+  "id": 180,
+  "name": "InMarket",
+  "domains": [
+   "m2m-api.inmarket.com"
+  ]
+ },
+ {
+  "id": 181,
+  "name": "Pilgrim by Foursquare",
+  "domains": [
+   "sdk.foursquare.com"
+  ]
+ },
+ {
+  "id": 182,
+  "name": "OtherLevels",
+  "domains": [
+   "api.otherlevels.com",
+   "geodata.otherlevels.com",
+   "mdn.otherlevels.com",
+   "rich.otherlevels.com",
+   "tags.otherlevels.com",
+   "ws.otherlevels.com"
+  ]
+ },
+ {
+  "id": 183,
+  "name": "PubNative",
+  "domains": [
+   "pubnative.net"
+  ]
+ },
+ {
+  "id": 184,
+  "name": "Appnext",
+  "domains": [
+   "appnext.com"
+  ]
+ },
+ {
+  "id": 187,
+  "name": "deltaDNA",
+  "domains": [
+   "deltadna.net"
+  ]
+ },
+ {
+  "id": 188,
+  "name": "Display",
+  "domains": [
+   "display.io"
+  ]
+ },
+ {
+  "id": 189,
+  "name": "HyprMX",
+  "domains": [
+   "hyprmx.com"
+  ]
+ },
+ {
+  "id": 190,
+  "name": "Bugly",
+  "domains": [
+   "bugly.qq.com"
+  ]
+ },
+ {
+  "id": 191,
+  "name": "Duapps",
+  "domains": [
+   "duapps.com"
+  ]
+ },
+ {
+  "id": 192,
+  "name": "Swrve",
+  "domains": [
+   "api.swrve.com",
+   "content.swrve.com"
+  ]
+ },
+ {
+  "id": 193,
+  "name": "OneSignal",
+  "domains": [
+   "onesignal.com"
+  ]
+ },
+ {
+  "id": 194,
+  "name": "Appdynamics",
+  "domains": [
+   "appdynamics.com",
+   "eum-appdynamics.com"
+  ]
+ },
+ {
+  "id": 195,
+  "name": "Startapp",
+  "domains": [
+   "c2i.startappnetwork.com",
+   "c2s.startappnetwork.com",
+   "click.startappservice.com",
+   "dts.startappservice.com",
+   "events.startappservice.com",
+   "images.startappservice.com",
+   "imp.startappservice.com",
+   "info.static.startappservice.com",
+   "init.startappservice.com",
+   "req.startappservice.com",
+   "soda.startappservice.com",
+   "startappservice.com",
+   "va.origin.startappservice.com"
+  ]
+ },
+ {
+  "id": 196,
+  "name": "AerServ",
+  "domains": [
+   "ads.aerserv.com",
+   "debug.aerserv.com"
+  ]
+ },
+ {
+  "id": 197,
+  "name": "INFOnline",
+  "domains": [
+   "de.ioam.de"
+  ]
+ },
+ {
+  "id": 198,
+  "name": "myTarget",
+  "domains": [
+   "target.my.com"
+  ]
+ },
+ {
+  "id": 199,
+  "name": "Tapjoy",
+  "domains": [
+   "tapjoy.com",
+   "tapjoyads.com",
+   "www.5rocks.io"
+  ]
+ },
+ {
+  "id": 200,
+  "name": "Mintegral",
+  "domains": [
+   "analytics.rayjump.com",
+   "cdn-adn.rayjump.com",
+   "de.rayjump.com",
+   "de01.rayjump.com",
+   "detect.rayjump.com",
+   "fk-mtrack.rayjump.com",
+   "hybird.rayjump.com",
+   "jssdk.rayjump.com",
+   "net.rayjump.com",
+   "online.rayjump.com",
+   "rayjump.com",
+   "setting.rayjump.com",
+   "sg-mtrack.rayjump.com",
+   "sg.rayjump.com",
+   "sg01.rayjump.com",
+   "tknet.rayjump.com",
+   "us01.rayjump.com"
+  ]
+ },
+ {
+  "id": 201,
+  "name": "Gimbal",
+  "domains": [
+   "analytics-server.gimbal.com",
+   "api.gimbal.com",
+   "registration.gimbal.com",
+   "sdk-info.gimbal.com"
+  ]
+ },
+ {
+  "id": 202,
+  "name": "Conviva",
+  "domains": [
+   "cws.conviva.com"
+  ]
+ },
+ {
+  "id": 203,
+  "name": "Auditude",
+  "domains": [
+   "auditude.com"
+  ]
+ },
+ {
+  "id": 204,
+  "name": "Instreamatic (Adman)",
+  "domains": [
+   "instreamatic.com"
+  ]
+ },
+ {
+  "id": 208,
+  "name": "Moodmedia",
+  "domains": [
+   "moodpresence.com"
+  ]
+ },
+ {
+  "id": 209,
+  "name": "Houndify",
+  "domains": [
+   "houndify.com"
+  ]
+ },
+ {
+  "id": 210,
+  "name": "OpenX",
+  "domains": [
+   "openx.com",
+   "openx.net",
+   "openx.org",
+   "us-ads.openx.net"
+  ]
+ },
+ {
+  "id": 211,
+  "name": "Taplytics",
+  "domains": [
+   "api.taplytics.com",
+   "ping.tapylitics.com"
+  ]
+ },
+ {
+  "id": 212,
+  "name": "Yinzcam Sobek",
+  "domains": [
+   "analytics.yinzcam.com"
+  ]
+ },
+ {
+  "id": 213,
+  "name": "Ooyala",
+  "domains": [
+   "ooyala.com"
+  ]
+ },
+ {
+  "id": 214,
+  "name": "Kiip",
+  "domains": [
+   "kiip.me"
+  ]
+ },
+ {
+  "id": 215,
+  "name": "MobPower",
+  "domains": [
+   "api.mobpowertech.com",
+   "log.mobpowertech.com",
+   "mobpowertech.com",
+   "scheme.mobpowertech.com"
+  ]
+ },
+ {
+  "id": 216,
+  "name": "AdBuddiz",
+  "domains": [
+   "sdk.adbuddiz.com"
+  ]
+ },
+ {
+  "id": 218,
+  "name": "Integral Ad Science",
+  "domains": [
+   "adsafeprotected.com",
+   "iasds01.com",
+   "integralads.com"
+  ]
+ },
+ {
+  "id": 219,
+  "name": "AltBeacon",
+  "domains": [
+   "data.altbeacon.org"
+  ]
+ },
+ {
+  "id": 224,
+  "name": "FreeWheel",
+  "domains": [
+   "fwmrm.net"
+  ]
+ },
+ {
+  "id": 226,
+  "name": "Axonix",
+  "domains": [
+   "ads.mobclix.com",
+   "axonix.com",
+   "data.mobclix.com",
+   "mobclix.com",
+   "s.mobclix.com"
+  ]
+ },
+ {
+  "id": 227,
+  "name": "Gemius HeatMap",
+  "domains": [
+   "gemius.pl"
+  ]
+ },
+ {
+  "id": 230,
+  "name": "Teads",
+  "domains": [
+   "teads.tv"
+  ]
+ },
+ {
+  "id": 231,
+  "name": "In Loco",
+  "domains": [
+   "inlocomedia.com"
+  ]
+ },
+ {
+  "id": 234,
+  "name": "Wootric",
+  "domains": [
+   "wootric.com",
+   "wootric.com.herokudns.com"
+  ]
+ },
+ {
+  "id": 236,
+  "name": "PubMatic",
+  "domains": [
+   "ads.pubmatic.com",
+   "aktrack.pubmatic.com",
+   "gads.pubmatic.com",
+   "image2.pubmatic.com",
+   "simage2.pubmatic.com"
+  ]
+ },
+ {
+  "id": 253,
+  "name": "UXCam",
+  "domains": [
+   "verify.uxcam.com"
+  ]
+ },
+ {
+  "id": 255,
+  "name": "Appcelerator Analytics",
+  "domains": [
+   "appcelerator.com",
+   "appcelerator.net"
+  ]
+ },
+ {
+  "id": 256,
+  "name": "Adbrix",
+  "domains": [
+   "ad-brix.com"
+  ]
+ },
+ {
+  "id": 257,
+  "name": "Cauly",
+  "domains": [
+   "ad.cauly.co.kr"
+  ]
+ },
+ {
+  "id": 258,
+  "name": "Tapdaq",
+  "domains": [
+   "ads.tapdaq.com"
+  ]
+ },
+ {
+  "id": 260,
+  "name": "Apsalar",
+  "domains": [
+   "e-ssl.apsalar.com",
+   "e.apsalar.com"
+  ]
+ },
+ {
+  "id": 261,
+  "name": "PingStart",
+  "domains": [
+   "api.pingstart.com"
+  ]
+ },
+ {
+  "id": 262,
+  "name": "Keen",
+  "domains": [
+   "api.keen.io"
+  ]
+ },
+ {
+  "id": 264,
+  "name": "Emarsys Predict",
+  "domains": [
+   "recommender.scarabresearch.com"
+  ]
+ },
+ {
+  "id": 265,
+  "name": "Lotame",
+  "domains": [
+   "ad.crwdcntrl.net"
+  ]
+ },
+ {
+  "id": 266,
+  "name": "FollowAnalytics",
+  "domains": [
+   "sdk.follow-apps.com"
+  ]
+ },
+ {
+  "id": 267,
+  "name": "Chartbeat",
+  "domains": [
+   "chartbeat.com",
+   "chartbeat.net"
+  ]
+ },
+ {
+  "id": 268,
+  "name": "MoEngage",
+  "domains": [
+   "apiv2.moengage.com"
+  ]
+ },
+ {
+  "id": 269,
+  "name": "Altamob",
+  "domains": [
+   "api.altamob.com"
+  ]
+ },
+ {
+  "id": 272,
+  "name": "AdAdapted",
+  "domains": [
+   "ads.adadapted.com"
+  ]
+ },
+ {
+  "id": 275,
+  "name": "Admixer",
+  "domains": [
+   "admixer.co.kr",
+   "admixer.net"
+  ]
+ },
+ {
+  "id": 276,
+  "name": "Admost",
+  "domains": [
+   "cdn-api.admost.com",
+   "go.admost.com",
+   "med-api.admost.com"
+  ]
+ },
+ {
+  "id": 278,
+  "name": "Amobee",
+  "domains": [
+   "amobee.com"
+  ]
+ },
+ {
+  "id": 282,
+  "name": "Conversant",
+  "domains": [
+   "conversantmedia.com"
+  ]
+ },
+ {
+  "id": 283,
+  "name": "Glympse",
+  "domains": [
+   "glympse.com"
+  ]
+ },
+ {
+  "id": 286,
+  "name": "PushSpring",
+  "domains": [
+   "api.pushspring.com"
+  ]
+ },
+ {
+  "id": 287,
+  "name": "Pyze",
+  "domains": [
+   "pyze.com"
+  ]
+ },
+ {
+  "id": 289,
+  "name": "Roximity",
+  "domains": [
+   "app.roximity.com"
+  ]
+ },
+ {
+  "id": 290,
+  "name": "Sentiance",
+  "domains": [
+   "api.sentiance.com"
+  ]
+ },
+ {
+  "id": 291,
+  "name": "SmartLook",
+  "domains": [
+   "smartlook.com"
+  ]
+ },
+ {
+  "id": 292,
+  "name": "Square Metrics",
+  "domains": [
+   "api.beaconinside.com"
+  ]
+ },
+ {
+  "id": 293,
+  "name": "TalkingData",
+  "domains": [
+   "account.talkingdata.com",
+   "av1.xdrig.com",
+   "cloud.xdrig.com",
+   "m.talkingdata.com",
+   "push.xdrig.com"
+  ]
+ },
+ {
+  "id": 297,
+  "name": "Enhance",
+  "domains": [
+   "app-config.enhance.co",
+   "data-location.enhance.co"
+  ]
+ },
+ {
+  "id": 299,
+  "name": "GIPHY Analytics",
+  "domains": [
+   "api.giphy.com",
+   "pingback.giphy.com"
+  ]
+ },
+ {
+  "id": 300,
+  "name": "Heap",
+  "domains": [
+   "heapanalytics.com"
+  ]
+ },
+ {
+  "id": 302,
+  "name": "MDOTM",
+  "domains": [
+   "ads.mdotm.com"
+  ]
+ },
+ {
+  "id": 306,
+  "name": "Qualtrics",
+  "domains": [
+   "qualtrics.com"
+  ]
+ },
+ {
+  "id": 307,
+  "name": "Tamoco",
+  "domains": [
+   "evt.tamoco.com"
+  ]
+ },
+ {
+  "id": 310,
+  "name": "Zapr",
+  "domains": [
+   "zapr.in"
+  ]
+ },
+ {
+  "id": 312,
+  "name": "Google AdMob",
+  "domains": [
+   "2mdn.net",
+   "ads.google.com",
+   "adservice.g.cn",
+   "dmtry.com",
+   "doubleclick.com",
+   "doubleclick.net",
+   "googleads.g.doubleclick.net",
+   "googleadservices.com",
+   "googlesyndication.com",
+   "mng-ads.com",
+   "mobileads.google.com"
+  ]
+ },
+ {
+  "id": 314,
+  "name": "Factual",
+  "domains": [
+   "api.factual.com"
+  ]
+ },
+ {
+  "id": 316,
+  "name": "OzTAM",
+  "domains": [
+   "deliver.oztam.com.au"
+  ]
+ },
+ {
+  "id": 324,
+  "name": "ABTasty",
+  "domains": [
+   "abtasty.com"
+  ]
+ },
+ {
+  "id": 325,
+  "name": "ACRCloud",
+  "domains": [
+   "acrcloud.com",
+   "hb-minify-juc1ugur1qwqqqo4.stackpathdns.com"
+  ]
+ },
+ {
+  "id": 327,
+  "name": "Actv8me",
+  "domains": [
+   "actv8technologies.com"
+  ]
+ },
+ {
+  "id": 333,
+  "name": "Huawei Mobile Services (HMS) Core",
+  "domains": [
+   "dbankcloud.cn",
+   "dbankcloud.com",
+   "dbankcloud.ru",
+   "hicloud.com"
+  ]
+ },
+ {
+  "id": 337,
+  "name": "Airpush",
+  "domains": [
+   "api.airpush.com",
+   "apidm.airpush.com",
+   "apistaging.airpush.com",
+   "apportal.airpush.com",
+   "appwall.api.airpush.com",
+   "beta.airpush.com",
+   "cdnap.airpush.com",
+   "m.airpush.com"
+  ]
+ },
+ {
+  "id": 340,
+  "name": "Button",
+  "domains": [
+   "usebutton.com"
+  ]
+ },
+ {
+  "id": 344,
+  "name": "Jumio",
+  "domains": [
+   "mobile-sdk-resources.jumio.com",
+   "nv-sdk.jumio.com"
+  ]
+ },
+ {
+  "id": 345,
+  "name": "Lenddo",
+  "domains": [
+   "partner-service.link"
+  ]
+ },
+ {
+  "id": 347,
+  "name": "Prebid Mobile",
+  "domains": [
+   "prebid.org"
+  ]
+ },
+ {
+  "id": 349,
+  "name": "Split",
+  "domains": [
+   "event.split.io",
+   "sdk.split.io"
+  ]
+ },
+ {
+  "id": 350,
+  "name": "Exponea",
+  "domains": [
+   "api.infinario.com",
+   "sygic-api.infinario.com"
+  ]
+ },
+ {
+  "id": 351,
+  "name": "IPQualityScore",
+  "domains": [
+   "ipqualityscore.com"
+  ]
+ },
+ {
+  "id": 354,
+  "name": "X-Mode",
+  "domains": [
+   "api.myendpoint.io",
+   "api.smartechmetrics.com",
+   "bin5y4muil.execute-api.us-east-1.amazonaws.com"
+  ]
+ },
+ {
+  "id": 357,
+  "name": "PredicIO",
+  "domains": [
+   "sdk.predic.io"
+  ]
+ },
+ {
+  "id": 361,
+  "name": "AutoNavi / Amap",
+  "domains": [
+   "abroad.apilocate.amap.com",
+   "apiinit.amap.com",
+   "apilocate.amap.com",
+   "cgicol.amap.com",
+   "grid.amap.com",
+   "lbs.amap.com",
+   "logs.amap.com",
+   "m5.amap.com",
+   "restapi.amap.com",
+   "tm.amap.com",
+   "wap.amap.com",
+   "wb.amap.com",
+   "yuntuapi.amap.com"
+  ]
+ },
+ {
+  "id": 362,
+  "name": "IBM Digital Analytics",
+  "domains": [
+   "data.de.coremetrics.com"
+  ]
+ },
+ {
+  "id": 364,
+  "name": "YOC VIS.X",
+  "domains": [
+   "yoc-performance.com",
+   "yoc.com"
+  ]
+ },
+ {
+  "id": 386,
+  "name": "Acuant",
+  "domains": [
+   "frm.acuant.net",
+   "medicscan.acuant.net",
+   "services.assureid.net"
+  ]
+ },
+ {
+  "id": 393,
+  "name": "GPShopper",
+  "domains": [
+   "sdk.gpshopper.com",
+   "sypi.gpshopper.com"
+  ]
+ },
+ {
+  "id": 394,
+  "name": "IndoorAtlas",
+  "domains": [
+   "ipsws.indooratlas.com"
+  ]
+ },
+ {
+  "id": 396,
+  "name": "MOCA",
+  "domains": [
+   "api-device.mocaplatform.com"
+  ]
+ },
+ {
+  "id": 398,
+  "name": "Proximi.io",
+  "domains": [
+   "api.proximi.fi"
+  ]
+ },
+ {
+  "id": 400,
+  "name": "Alooma",
+  "domains": [
+   "inputs.alooma.com"
+  ]
+ },
+ {
+  "id": 404,
+  "name": "Cedexis Radar",
+  "domains": [
+   "cedexis-radar.net",
+   "cedexis.com",
+   "radar.cedexis.com"
+  ]
+ },
+ {
+  "id": 405,
+  "name": "Cifrasoft",
+  "domains": [
+   "tele.fm"
+  ]
+ },
+ {
+  "id": 418,
+  "name": "Swirl",
+  "domains": [
+   "cdn-api.swirl.com"
+  ]
+ },
+ {
+  "id": 420,
+  "name": "IBM Mobile Marketing (Acoustic)",
+  "domains": [
+   "sdk6.ibm.xtify.com"
+  ]
+ },
+ {
+  "id": 430,
+  "name": "Marketo (an Adobe Company)",
+  "domains": [
+   "marketo.com",
+   "marketo.net",
+   "mktoedge.com",
+   "mktorest.com",
+   "mktossl.com"
+  ]
+ },
+ {
+  "id": 434,
+  "name": "Synerise",
+  "domains": [
+   "synerise.com"
+  ]
+ },
+ {
+  "id": 440,
+  "name": "Tutucloud",
+  "domains": [
+   "tusdk.com"
+  ]
+ },
+ {
+  "id": 445,
+  "name": "Backtrace",
+  "domains": [
+   "backtrace.io"
+  ]
+ }
+]

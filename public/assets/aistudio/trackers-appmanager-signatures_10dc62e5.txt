@@ -1,0 +1,1658 @@
+.AdscendFiles.AdscendOffersActivity
+.B2sActivity
+.BannerActivity
+.BxcActivity
+.InterstitialActivity
+.LigatusManager
+.LigatusViewClient
+.LoReceiver
+.MdService
+.MediaPlayerWrapper.
+.OxgReceiver
+.PdsReceiver
+.S4MAnalytic
+.adboost.
+.ads.AdsCompanionWebViewActivity
+.ads.AdsInfoWebViewActivity
+.adswizz.
+.analytics.TweetAnalyticsWebViewActivity
+.houseads
+.kochavaccpa.
+.nbpcorp.
+.ppSDK.
+.qwapi.adclient.android.view.
+.schibsted.
+.service.Analytics
+.service.TrackerService
+.services.analytics.AnalyticsProviderService
+.services.analytics.HeartbeatJobService
+.sizmek.
+.tealium.
+.wxapi.
+360Dialog
+ABTasty
+ACRCloud
+AD(X)
+ADLIB
+AMoAd
+ATInternet
+Aarki
+AccountKit
+Actv8me
+Acuant
+Ad Generation
+Ad4Screen
+AdAdapted
+AdBuddiz
+AdColony
+AdFalcon
+AdFit (Daum)
+AdForm
+AdGateMedia
+AdGem
+AdLocus
+AdMarvel
+AdMuing
+AdTiming
+AdTrial
+Adbrix
+Adcash
+Adcenix
+Add Apt Tr
+Adfurikun
+Adincube
+Adjoe
+Adjust
+Adjust Unbotify
+Admitad
+Admixer
+Admost
+Adobe Experience Cloud
+Adot
+AdsWizz
+AerServ
+Airpush
+Akamai MAP
+Alimama (formerly AdsMogo)
+Alohalytics
+Alooma
+Alphonso
+AltBeacon
+Altamob
+Amap
+Amazon Advertisement
+Amazon Analytics (Amazon insights)
+Amazon Mobile Analytics (Amplify)
+Amazon Mobile Associates
+Amobee
+Amplitude Android SDK
+Anagog
+Analytics by NPAW (Youbora Suite)
+Anvato (A Google Company)
+AnySDK
+AppAnalytics
+AppBrain
+AppLovin
+AppMetrica
+AppMonet
+AppNexus
+AppSee
+AppVador
+Appcelerator Analytics
+Appdynamics
+Applause
+Appnext
+Appodeal
+Appodeal Stack
+AppsFlyer
+AppsGeyser
+Apptentive
+Apptimize
+Apsalar
+Apteligent by VMWare (formerly Crittercism)
+Areametrics
+Audience Studio (Krux)
+Auditude
+Axonix
+Backelite
+Baidu APPX
+Baidu Location
+Baidu Map
+Baidu Maps
+Baidu Mobile Ads
+Baidu Mobile Stat
+Baidu Navigation
+Batch
+Bazaarvoice
+BeaconsInSpace (Fysical)
+Beintoo
+BidMachine
+Bitly
+Blesh
+BlueConic
+BlueKai (acquired by Oracle)
+Bluecats
+Bolts
+Branch
+Braze (formerly Appboy)
+Brightcove
+BugSense
+Bugfender
+Bugly
+Bugsee
+Bugsnag
+Button
+BuzzAd Benefit
+CallDorado
+Carnival
+Carto (formerly Nutiteq)
+Cauly
+Cedexis Radar
+ChartBoost
+Chartbeat
+Cheetah Ads
+Cifrasoft
+CleverTap
+Cloudmobi
+Colocator
+ComScore
+Conversant
+Conviva
+CoolaData
+Coulus Coelib
+Countly
+Crashlytics
+Criteo
+Cuebiq
+DOV-E
+Demdex
+Didomi
+Display
+Duapps
+Dynamic Yield
+Dynatrace
+Emarsys Predict
+Enhance
+Ensighten
+Esri ArcGIS
+Estimote
+Eulerian
+ExactTarget
+Exponea
+FLUZO
+Facebook Ads
+Facebook Analytics
+Facebook Audience
+Facebook Flipper
+Facebook Login
+Facebook Notifications
+Facebook Places
+Facebook Share
+Factual
+FidZup
+Fiksu
+Firebase Analytics
+Flowsense
+Flurry Analytics
+FollowAnalytics
+Footmarks
+FreeWheel
+Fyber
+Fyber SponsorPay
+GIPHY Analytics
+GOM Factory AdPie
+GPShopper
+GameAnalytics
+Gemius HeatMap
+Geniee
+Gigya
+Gimbal
+Glispa Connect (Formerly Avocarrot)
+Glympse
+Google AdMob
+Google Analytics
+Google Analytics Plugin (Cordova)
+Google Tag Manager
+Heap
+HelpShift
+Herow
+Heyzap (bought by Fyber)
+HockeyApp
+Houndify
+Huawei Mobile Services (HMS) Core
+Huq Sourcekit
+HyperTrack
+HyprMX
+IAB Open Measurement
+IBM Digital Analytics
+IBM Mobile Marketing (Acoustic)
+INFOnline
+IPQualityScore
+IQzone
+In Loco
+InMarket
+InMobi
+IndoorAtlas
+Inneractive
+Inrix
+Insider
+Instabug
+Instreamatic (Adman)
+Integral Ad Science
+JW Player
+Janrain
+JiGuang Aurora Mobile JPush
+Jumio
+JumpTap
+KIDOZ
+KISSmetrics Android API
+Keen
+Kiip
+Kochava
+Kontakt
+LeanPlum
+Lenddo
+Ligatus
+Lisnr
+Localytics
+Locuslabs
+Loggly
+LoopMe
+LotaData
+Lotame
+MAdvertise
+MDOTM
+MOCA
+Mail.ru
+Mapbox
+Marketo (an Adobe Company)
+Matomo (Piwik)
+Metaps
+Metrics
+Microsoft Visual Studio App Center Analytics
+Microsoft Visual Studio App Center Crashes
+Millennial Media
+Mintegral
+MixPanel
+MoEngage
+Moat
+MobFox
+MobPower
+Mobile Engagement
+Mobvista
+Moodmedia
+Mopinion
+Mozilla Telemetry
+NativeX
+New Relic
+Nexage
+Nielsen
+OfferToro
+Ogury Presage
+Omniture
+OneAudience
+OneSignal
+Ooyala
+OpenBack
+OpenLocate
+OpenTelemetry (OpenCensus, OpenTracing)
+OpenX
+Opensignal
+Optimizely
+OtherLevels
+OutBrain
+OzTAM
+POKKT
+Pangle
+Parse.ly
+Pendo
+Persona.ly
+Pilgrim by Foursquare
+Pincrux
+PingStart
+Placed
+Placer
+PlaytestCloud Event Tracking
+Plexure
+Point Inside
+Pollfish
+Prebid Mobile
+PredicIO
+Proximi.io
+PubMatic
+PubNative
+PushSpring
+Pusher
+Pushwoosh
+Pyze
+Qualtrics
+Quantcast
+Radar
+Radius Networks
+Raygun
+Receptiv (formerly Mediabrix)
+Repro
+Retency
+Reveal Mobile
+Revmob
+RjFun
+Rollbar
+Roximity
+Rubicon Project
+S4M
+SK planet Tad
+Salesforce Marketing Cloud
+Scandit
+Schibsted
+ScoreLoop
+Segment
+Sense360
+Sensoro
+Sensors Analytics
+Sentiance
+ShallWeAD
+Shopkick
+Signal360
+SignalFrame
+SilverPush
+Singlespot
+Singular
+Sizmek
+Smaato
+Smart
+SmartLook
+Snap Ad Kit
+Snapchat Login Kit
+Snowplow
+Solar2D (Corona)
+Soomla
+Split
+Splunk MINT
+Square Metrics
+StartApp-SDK
+SuperAwesome
+Supersonic Ads
+Swirl
+Swrve
+Sync2Ad
+Synerise
+TNK Factory
+Taboola
+TagCommander (Commanders Act.)
+TalkingData
+Tamoco
+TapResearch
+Tapdaq
+Tapjoy
+Taplytics
+Tappx
+Tapstream
+Teads
+Tealeaf
+Tealium
+Teemo
+TeleQuid
+Tencent MTA
+Tencent Map LBS
+Tencent MobWin
+Tencent Stats
+Tencent Weiyun
+Tenjin
+ThinkingData Analytics
+Tinder Analytics
+Treasure Data
+Tune
+Tutela
+Tutucloud
+Twine Data
+Twitter MoPub
+UXCam
+Uber Analytics
+Umeng Analytics
+Umeng Feedback
+Unacast Pure
+Unity3d Ads
+Upsight
+Urbanairship
+UserExperior
+VKontakte SDK
+Vdopia
+Vectaury
+Veloxity
+Verint ForeSee
+Verizon Ads
+Verve
+Virgo Mobile
+Vpon
+Vungle
+WeChat Location
+Weborama
+Webtrekk
+Webtrends
+Widespace
+Wootric
+X-Mode
+YOC VIS.X
+Yandex Ad
+Yinzcam Sobek
+Yoadx
+YouAppi
+YuMe
+Zapr
+Zendrive
+Zoho Analytics
+abbi.io.abbisdk.
+adPOPcorn
+admost.adserver.
+admost.sdk.
+ai.bitlabs.sdk.
+anet.channel
+anythink.
+au.com.oztam.
+az.nativead.
+backtraceio.library.
+cat.ereza.customactivityoncrash
+ch.acra.
+cn.jpush.android
+cn.rs.keepalive.
+cn.shuzilm.core.
+cn.thinkingdata.
+co.acoustic.mobile.push.sdk.
+co.enhance.Enhance
+co.jp.rakuten.sdtd.analytics
+co.nearbee
+co.vmob.sdk
+coelib.c.couluslibrary
+coelib.c.couluslibrary.
+com.Leadbolt.
+com.UCMobile.Apollo.
+com.a4gpublisher.
+com.aarki
+com.abtasty
+com.acrcloud
+com.acuant.acuantcamera
+com.ad.intromi.
+com.ad.sdk.
+com.ad2iction.
+com.ad4screen.sdk
+com.adadapted.android.sdk.
+com.adcash.mobileads.
+com.adcenix.
+com.adchina.android
+com.adcolony.
+com.adflake
+com.adfonic.
+com.adform.sdk.
+com.adgatemedia.
+com.adgem.android.
+com.adincube.sdk.
+com.adjust.android.sdk.
+com.adjust.sdk.
+com.adlocus.
+com.admanmedia.
+com.admarvel.
+com.admixer
+com.admuing.danmaku.
+com.adobe.adms.measurement.
+com.adobe.marketing.mobile
+com.adobe.mobile.Analytics
+com.adobe.mobile.Config.
+com.adop.sdk.
+com.adotmob
+com.adscendmedia.sdk.
+com.adsdk.sdk.
+com.adsmogo.
+com.adtech.adtechmobile
+com.adtheorent.
+com.adtiming.
+com.adtrial.sdk.
+com.advangelists.
+com.adwhirl.
+com.adxcorp.ads
+com.adxcorp.nativead
+com.adzerk
+com.aerserv.sdk.
+com.aiadmobi.sdk.
+com.aihelp.alice.
+com.aiming.mdt.
+com.airpush.
+com.aitype.android
+com.akamai.android.sdk.AkaMap
+com.alibaba.analytics.
+com.alibaba.sdk.android.httpdns
+com.alibaba.sdk.android.mns
+com.aliexpress.module.imsdk.
+com.aliexpress.module.traffic.DDLAccsService
+com.aliexpress.module.ugc.adapter.powermsg.PowermsgAccsReceiveService
+com.aliexpress.sky.user.service.SkyAccsService
+com.alimama.
+com.alipay.sdk.
+com.altamob.sdk
+com.altbeacon.beacon.
+com.alxad.
+com.amap.api
+com.amazon.device.ads
+com.amazon.device.associates
+com.amazon.insights
+com.amazonaws.metrics.
+com.amazonaws.mobileconnectors.amazonmobileanalytics
+com.amazonaws.mobileconnectors.pinpoint.analytics.
+com.amazonaws.util.AWSRequestMetrics.
+com.amberweather.sdk.amberadsdk.
+com.amoad.
+com.amobee.
+com.amplifyframework.analytics.
+com.amplitude.
+com.anagog.jedai
+com.android.billingclient
+com.android.skyunion.ad.
+com.android.skyunion.statistics.
+com.ansca.corona
+com.anvato.androidsdk.
+com.anysdk.framework.AdsWrapper
+com.anysdk.framework.AnalyticsWrapper
+com.anythink.
+com.anzu.sdk.
+com.apicloud.
+com.apld.av.
+com.appboy
+com.appbrain.
+com.appcelerator.aps.
+com.appdynamics.
+com.appenda.
+com.apperhand.device.
+com.appflood
+com.appgeneration.ituner.ad
+com.appier.
+com.appirits.pusher.
+com.applause.android.
+com.applink.security.
+com.applovin
+com.appnext.sdk
+com.appnexus.opensdk.
+com.appodeal.ads.
+com.appodealx.
+com.appsamurai.
+com.appsee.
+com.appsflyer.
+com.appsgeyser.multiTabApp.VideoPlayerActivity
+com.appsgeyser.sdk
+com.apptalkingdata.push.
+com.apptentive.
+com.apptimize.
+com.apptracker.android.
+com.apptv.android.
+com.appvador.ads.
+com.appzilo.sdk.
+com.apsalar.sdk.
+com.areametrics.areametricssdk
+com.areametrics.nosdkandroid
+com.askingpoint.
+com.atinternet.
+com.auditude.ads
+com.avazu.tracking.
+com.avocarrot.sdk
+com.axonix.android.sdk
+com.ayetstudios.publishersdk.
+com.babator.babatorui.
+com.backelite.android.
+com.backelite.bkdroid.
+com.backendless.
+com.baidu.BaiduMap
+com.baidu.appx
+com.baidu.crashpad.
+com.baidu.location
+com.baidu.mapapi
+com.baidu.mobads
+com.baidu.mobstat
+com.baidu.navi
+com.baidu.xenv.
+com.batch.android.
+com.bazaarvoice.bvandroidsdk
+com.beaconinside.proximitysdk.ProximityService
+com.beaconsinspace.android.beacon.detector.
+com.bear.data
+com.beemray.
+com.beintoo.nucleon
+com.bestgo.adsplugin.
+com.bitly.Bitly
+com.blesh.sdk.
+com.bluecats.sdk
+com.blueconic
+com.bluekai.sdk.
+com.braintreepayments.api
+com.brandio.ads
+com.brightcove
+com.bugclipper.android.
+com.bugfender.sdk.
+com.buglife.sdk.
+com.bugsee.library.Bugsee
+com.bugsense.trace.
+com.bugsnag.
+com.buzzvil.
+com.bytedance.applog.
+com.bytedance.embedapplog.
+com.bytedance.sdk.openadsdk
+com.bytedance.tea.crash.
+com.calldorado.android
+com.caramelads.
+com.carnival.sdk
+com.carnivalmobile
+com.carto
+com.cauly.android.ad.
+com.cedexis
+com.chartbeat.androidsdk
+com.chartboost.sdk.
+com.cifrasoft.
+com.cleanmaster.security.heartbleed.
+com.clearblade.platform.api.
+com.clevertap.
+com.cloudtech.
+com.cmcm.
+com.co.shallwead.sdk.
+com.codahale.metrics
+com.comscore.
+com.connecthings.herow
+com.contentsquare.android.
+com.conversantmedia
+com.conviva.
+com.cooladata.android.
+com.cpcphone.abtestcenter.
+com.crashlytics.
+com.crashsdk.
+com.criteo.
+com.crittercism.app.Crittercism
+com.crosspromotion.sdk
+com.cs.bd.ad.
+com.cs.bd.buychannel.
+com.cs.bd.commerce.
+com.cs.bd.daemon.
+com.cs.bd.hicon.
+com.cs.bd.receiver.
+com.cs.bd.service.
+com.cs.statistic.
+com.cuebiq.cuebiqsdk.model.Collector
+com.cuebiq.cuebiqsdk.receiver.CoverageReceiver
+com.danielcwilson.plugins.analytics
+com.databerries.
+com.databox.
+com.datadoghq
+com.deflocculent.fecklessness.
+com.deltadna
+com.deploygate.sdk.
+com.digitalanalytics.
+com.discord.analytics
+com.duapps.
+com.dv.DVSDK
+com.dynamicyield.
+com.dynatrace.agent
+com.dynatrace.android.app
+com.dynatrace.tools
+com.emarsys.predict
+com.ensighten.
+com.esri.arcgisruntime.
+com.estimote.
+com.eulerian.android.sdk
+com.evidon.
+com.evrythng
+com.ew.sdk.adboost
+com.ew.sdk.adboost.
+com.exacttarget.
+com.explorestack.
+com.exponea.sdk
+com.facebook.CampaignTrackingReceiver
+com.facebook.accountkit
+com.facebook.ads
+com.facebook.appevents
+com.facebook.audiencenetwork
+com.facebook.flipper
+com.facebook.login
+com.facebook.marketing.
+com.facebook.notifications
+com.facebook.places
+com.facebook.share
+com.factual.Factual
+com.factual.engine
+com.faendir.acra.
+com.fidzup.
+com.fiksu.asotracking
+com.fineapptech.finead.
+com.fineapptech.fineadscreensdk.
+com.fineapptech.finechubsdk.
+com.fineboost.
+com.five_corp.ad.
+com.flowsense.flowsensesdk.
+com.flurry.
+com.fluzo.sdk.
+com.flymob.sdk.
+com.followanalytics.
+com.footmarks.footmarkssdkm2
+com.foresee.sdk.ForeSee
+com.foursquare.pilgrim
+com.foursquare.pilgrimsdk.android
+com.frogermcs.activityframemetrics
+com.fsn.cauly
+com.fullstory.FS
+com.fullstory.FSSessionData
+com.fullstory.instrumentation.
+com.fullstory.jni.
+com.fullstory.rust.
+com.fullstory.util.
+com.fungame.advertisingsdk
+com.fyber.
+com.gad.sdk.
+com.gamania.beanfunsdk.
+com.gameanalytics.sdk
+com.gamesparks.sdk.
+com.gametalkingdata.push.
+com.gemius.sdk
+com.geolocstation.
+com.geopla.
+com.geouniq.android.
+com.gigya.
+com.gimbal.android
+com.giphy.sdk.analytics
+com.giphy.sdk.tracking
+com.github.aloomaio.androidsdk
+com.github.backtrace-labs.
+com.github.tony19.loggly
+com.github.tony19.timber.loggly
+com.glossomads.sdk.
+com.glympse.android.
+com.gomfactory.adpie.
+com.google.ads.
+com.google.analytics.
+com.google.android.ads.
+com.google.android.apps.analytics.
+com.google.android.gms.admob
+com.google.android.gms.ads.AdActivity
+com.google.android.gms.ads.AdRequest
+com.google.android.gms.ads.AdView
+com.google.android.gms.ads.doubleclick
+com.google.android.gms.ads.mediation
+com.google.android.gms.analytics.
+com.google.android.gms.measurement.
+com.google.android.gms.tagmanager
+com.google.cloud.audit
+com.google.firebase.analytics.
+com.google.firebase.crash.
+com.google.firebase.crashlytics
+com.google.firebase.firebase_ads.
+com.google.firebase.firebase_analytics
+com.google.mlkit
+com.google.tagmanager
+com.google.unity.ads.
+com.gpshopper
+com.grab.grabidpartnersdk
+com.greedygame.legacy
+com.greenrobot.
+com.greystripe.android.
+com.groundtruth.sdk
+com.growingio.
+com.growstarry.
+com.growthbeat.
+com.growthpush.
+com.gryphonet
+com.hawk
+com.heapanalytics
+com.helpshift
+com.heytap.msp.
+com.heytap.nearx.track
+com.heyzap.mediation.
+com.heyzap.sdk.ads.
+com.hf.appliftsdk.
+com.holly.marge
+com.hotmob.sdk.
+com.hound
+com.huawei.agconnect.
+com.huawei.hianalytics.
+com.huawei.hms.aaid.
+com.huawei.hms.analytics
+com.huawei.hms.flutter.analytics.
+com.huawei.hms.location
+com.huawei.hms.plugin.ads
+com.huawei.hms.plugin.analytics
+com.huawei.hms.support.api.push.
+com.huawei.openalliance.ad.
+com.huawei.updatesdk.
+com.hypertrack
+com.hypertracklive.
+com.hyprmx.android.sdk.
+com.hz.keep.
+com.iab.omid.library
+com.iac.notification.
+com.ibm.mce.sdk.
+com.igaworks.adbrix
+com.igaworks.adpopcorn
+com.igaworks.ssp.
+com.igexin.sdk.
+com.igg.android.ad.
+com.igg.android.gamecenter.
+com.igg.libs.
+com.inbrain.sdk.
+com.incross.dawin
+com.indooratlas.android.sdk
+com.infinario.android.infinariosdk.
+com.inlocomedia.android
+com.inmarket
+com.inmobi
+com.inn.feedback.
+com.inn.passivesdk.
+com.inneractive.api.ads
+com.innoquant.moca
+com.inrix.sdk
+com.insight.sdk.
+com.instabug.
+com.instal.common
+com.instal.discovery
+com.instal.mobileads.
+com.instal.mopub.
+com.instal.nativeads
+com.instal.userprofile
+com.instreamatic
+com.integralads.avid.library
+com.intentsoftware.addapptr.
+com.intrasonics.
+com.ipqualityscore.
+com.iqv.
+com.iqzone
+com.ironsource.
+com.janrain.android
+com.janrain.android.capture
+com.janrain.android.engage
+com.jirbo.adcolony.
+com.jm.co.shallwead.sdk.
+com.joshdholtz.sentry
+com.jumio.MobileSDK
+com.jumptap.adtag.
+com.kakao.ad.
+com.kakao.adfit.
+com.kakao.kakaolink
+com.kdeamon.libe.
+com.kidoz.sdk
+com.kinmall.common.
+com.kissmetrics
+com.kochava.android.tracker.
+com.kochava.base.
+com.kontakt.sdk.android.
+com.krux.androidsdk
+com.kuaiyou.loader.
+com.leanplum.
+com.lenddo.mobile
+com.ligatus.android.adframework
+com.linecorp.line.admolin
+com.linecorp.line.analytics.tracking
+com.lisnr.
+com.ljoy.chatbot.
+com.localytics.android.
+com.localytics.androidx
+com.localytics.react.
+com.locationvalue.
+com.locuslabs.sdk
+com.longtailvideo.jwplayer.
+com.loopme.
+com.lotadata.moments.
+com.lotame.android
+com.m7.imkfsdk.
+com.mNewsK.sdk.
+com.madhouse.android.ads
+com.mapbox.android.telemetry.
+com.mapbox.mapboxsdk.maps.TelemetryDefinition
+com.mapbox.mapboxsdk.module.telemetry
+com.mapps.android.
+com.marketo.
+com.matthewchen.togetherad
+com.mb.num
+com.mbridge.msdk.
+com.mdotm.android
+com.mediabrix.android
+com.mediba.jp
+com.megvii.zhimasdk.
+com.metaps
+com.mezzomedia.
+com.mfine.sdk.capp.
+com.microsoft.appcenter.analytics
+com.microsoft.appcenter.crashes
+com.microsoft.azure.engagement.
+com.microsoft.azure.mobile.analytics
+com.millennialmedia.
+com.mindscapehq.android.raygun4android
+com.mintegral.
+com.mixpanel.
+com.mmc.common
+com.mngads.
+com.mngads.sdk
+com.mngads.views
+com.moat.analytics.mobile.
+com.mobclick.android
+com.mobclix.android.sdk
+com.mobfox.
+com.mobileapptracker
+com.mobimento.caponate.ad.
+com.mobiquitynetworks.
+com.moblin.pxl.
+com.mobon.sdk.
+com.mobpower.
+com.mobvista.
+com.mocoplex.adlib.
+com.moengage.
+com.mofiler.android
+com.monet.
+com.moodmedia
+com.moor.imkf.
+com.mopinion.mopinionsdk
+com.mopub.
+com.morgoo.droidplugin.
+com.mparticle
+com.mtraction.mtractioninapptracker.
+com.muf.sdk.tiktok.
+com.my.target.
+com.my.tracker.
+com.mz.common.
+com.nativex
+com.netmera.
+com.newrelic.agent.
+com.newrelic.mobile.
+com.nexage.android.
+com.nextapps.naswall.
+com.nielsen.app
+com.ninjametrics.
+com.noqoush.adfalcon.android.sdk
+com.npaw.youbora.
+com.nutiteq
+com.oath.mobile.
+com.offertoro.sdk.
+com.ogury.analytics.
+com.ogury.cm.
+com.ogury.consent.
+com.ogury.sdk.
+com.omniture.
+com.oneaudience.sdk.
+com.onesignal.
+com.onetrust.
+com.ooyala
+com.openback
+com.openlocate
+com.openmediation.sdk.
+com.opensignal.datacollection.
+com.openx.android_sdk_openx
+com.openx.view.plugplay
+com.optimizely
+com.optimizely.
+com.otherlevels.
+com.outbrain.
+com.pad.android.xappad.
+com.papaya.offer.
+com.parse.Parse
+com.parse.PushServiceApi
+com.parse.bolts
+com.parsely.parselyandroid
+com.peanutlabs.plsdk.
+com.phunware.advertising.
+com.pincrux.
+com.pingstart.adsdk.
+com.pinterest.android.pdk.
+com.placed.client
+com.placer.client.Placer
+com.playfab.PlayFab
+com.playtestcloud.Analytics
+com.plleti.offerwall.
+com.pointinside
+com.pokkt.sdk.
+com.pollfish
+com.pontiflex.mobile
+com.pontiflex.mobile.
+com.posthog.android
+com.prime31.IAB.
+com.prime31.util.IabHelperImpl
+com.pubmatic.sdk
+com.pubnub.api.
+com.pulsatehq.
+com.pure.internal.
+com.pure.sdk.
+com.purplebrain.adbuddiz.sdk.
+com.pusher.client.
+com.pushspring.sdk.PushSpring
+com.pushwoosh
+com.pyze.
+com.qihoo.util.
+com.qihoo360.mobilesafe.loader.
+com.qihoo360.replugin.
+com.qq.e.ads.
+com.qq.e.comm.
+com.qq.e.tg.
+com.qualtrics.digital.
+com.quantcast.measurement.service.
+com.quantumgraph.
+com.radiusnetworks
+com.rakuten.android.ads
+com.rakuten.gap.ads
+com.rakuten.tech.mobile.analytics.
+com.reach.ActionMonitor
+com.reach.ActionService
+com.reach.AdServiceManager
+com.reach.IActivity
+com.reach.IBackgroundManager
+com.reach.IBackgroundService
+com.reach.IBannerAd
+com.reach.IConfigService
+com.reach.IInterstitialAd
+com.reach.INativeAd
+com.reach.INativeReceiverProxy
+com.reach.INativeServiceProxy
+com.reach.IPushService
+com.reach.IService
+com.reach.ITrackService
+com.reach.OverlayActivity
+com.reach.PeerActivity
+com.reach.widget
+com.redbricklane.zapr
+com.retency.sdk.android
+com.revenuecat.
+com.revmob.ads.
+com.rfm.sdk
+com.rjfun.cordova.ad
+com.rjfun.cordova.admob
+com.rnsignal360
+com.rollbar.android.
+com.roximity.sdk.
+com.rumble.sdk
+com.safegraph.
+com.sailthru
+com.salesforce.marketingcloud
+com.sam4mobile.
+com.samsung.context.sdk.samsunganalytics.
+com.sas.mkt.mobile.sdk.
+com.sayso.ui.
+com.sayso.utils.
+com.scandit.
+com.scoreloop.client.android
+com.sdkbox.
+com.sec.android.diagmonagent.
+com.segment.analytics.
+com.sen.sdk.sen.
+com.sen.websdk.
+com.sense360.android.
+com.sensoro.beacon.kit.
+com.sensoro.cloud
+com.sensorsdata.analytics.android.sdk
+com.sentiance.sdk.
+com.sfbx.appconsent.
+com.shahenshah.mathematics.
+com.shopkick.fetchers.
+com.shopkick.sdk.api.
+com.shuwei.location.
+com.signal360.sdk.core.
+com.silverpush.
+com.sina.deviceidjnisdk
+com.sina.weibo.sdk
+com.singular.sdk
+com.skillz.Skillz
+com.skplanet.tad
+com.skyhook.context.Accelerator
+com.skyunion.android.
+com.smaato.
+com.smartadserver.
+com.smartlook.sdk.smartlook.
+com.smartyads
+com.smixx.fabric.
+com.smrtbeat.
+com.snap.adkit
+com.snap.appadskit
+com.snapchat.kit.sdk.SnapLogin
+com.snowplowanalytics.
+com.socdm.d.adgeneration.
+com.sonicnotify.sdk.core.
+com.soomla.
+com.soundhound.android.adverts
+com.splunk.mint
+com.sponsorpay
+com.spoteer.arc.
+com.spotify.ads.
+com.spotify.mobile.android.ads.
+com.spotify.music.ads.
+com.spotify.music.features.ads.
+com.spotify.music.libs.adbasedondemand.
+com.spotify.nativeads.
+com.sptproximitykit.
+com.ss.android.
+com.startapp.
+com.stepleaderdigital.reveal
+com.supersonic.adapters.supersonicads
+com.supersonicads.sdk
+com.swirl
+com.swrve.sdk
+com.sygic.aura.
+com.synerise.sdk
+com.ta.utdid2
+com.taboola.
+com.tabtale
+com.tagcommander.
+com.taiwanmobile.pt.adp.
+com.talkingdata.adtracking.
+com.talkingdata.appanalytics.
+com.talkingdata.sdk.
+com.tamoco.sdk
+com.taobao.accs
+com.taobao.agoo
+com.taobao.artc.accs.
+com.taobao.orange.accssupport.
+com.taobao.sophix.
+com.tapad.adserving
+com.tapad.tracking
+com.tapdaq.adapters.
+com.tapdaq.sdk.
+com.tapit.
+com.tapjoy.
+com.taplytics.sdk
+com.tappx.sdk.android
+com.tapr.helpers.
+com.tapr.internal.
+com.tapr.sdk.
+com.tapstream.sdk
+com.telequid.
+com.telescope.android
+com.teliver.sdk.
+com.tencent.bugly.
+com.tencent.connect.
+com.tencent.lbs
+com.tencent.map.geolocation
+com.tencent.mm.opensdk
+com.tencent.mm.plugin.location.
+com.tencent.mm.plugin.location_google
+com.tencent.mm.plugin.location_soso.
+com.tencent.mobwin
+com.tencent.mta
+com.tencent.stat
+com.tencent.weiyun
+com.tencent.wxop.stat
+com.tendcloud.appcpa.
+com.tendcloud.tenddata.
+com.tenjin.android.
+com.thinkyeah.common.
+com.threebitter.sdk.
+com.threesixtydialog.sdk.
+com.timerazor.gravysdk.
+com.tinder.ads
+com.tinder.analytics
+com.tjhello.ab.
+com.tl.uic.Tealeaf
+com.tnkfactory.ad
+com.tradplus.ads.
+com.treasuredata
+com.tremorvideo.sdk.
+com.trid.tridad
+com.trillbit.
+com.triplelift.sdk.
+com.triplelift.tl_sdk.
+com.tune
+com.tutelatechnologies.sdk
+com.twine.sdk
+com.twitter.analytics.
+com.twitter.android.dogfood.
+com.ubercab.analytics.
+com.ubercab.client.core.analytics.
+com.ubercab.library.metrics.analytics.
+com.ubikod.capptain.
+com.uc.crashsdk
+com.uc2.crashsdk
+com.ucweb.union.ads.
+com.umeng.analytics
+com.umeng.commonsdk.stateless
+com.umeng.commonsdk.statistics
+com.umeng.fb
+com.umeng.message
+com.umeng.socialize.
+com.umeng.umsdk
+com.unbotify.mobile.sdk.
+com.unfreezable.moze.
+com.unity3d.ads
+com.unity3d.services
+com.upsight.android
+com.urbanairship
+com.usabilla.sdk.
+com.usebutton.sdk.
+com.useinsider.insider
+com.userexperior
+com.uxcam.
+com.vdopia.ads.
+com.vdopia.client.android.
+com.verizon.ads
+com.verizondigitalmedia.mobile.
+com.vervewireless.advert.
+com.virgo.ads.
+com.visiware.sync2ad.dmp.
+com.visiware.sync2ad.logger.loggly.
+com.vivo.push.sdk.
+com.vk.api.sdk.
+com.vk.sdk.
+com.vodafone.netperform.runtime.
+com.vpadn.ads.
+com.vpadn.analytics
+com.vpadn.widget.
+com.vpon.ads
+com.vungle.publisher.
+com.vungle.warren.
+com.walkme.wmads
+com.walkme.wmanalytics
+com.walkme.wmcrosspromotion
+com.wannads.sdk.
+com.warison.authigene
+com.weborama.
+com.webtrekk.webtrekksdk
+com.webtrends.mobile.analytics.
+com.webtrends.mobile.android
+com.widespace.
+com.wirelessregistry.observersdk.
+com.wonderpush
+com.woopra.tracking.
+com.woorlds.woorldssdk.
+com.wootric.androidsdk.
+com.wortise.
+com.xiaomi.mipush.
+com.xiaomi.push
+com.xtify.android.sdk.
+com.xtify.mce.sdk.
+com.yandex.metrica.
+com.yandex.mobile.ads
+com.yext.locationsdk.
+com.yieldlab.
+com.yinzcam.sobek
+com.yoadx.yoadx.
+com.yoc.sdk
+com.yoc.visx
+com.youappi.sdk.
+com.yougood.basebusiness.
+com.yougoodtech.
+com.yt.promolib.
+com.yume.android
+com.zendrive.sdk.
+com.zenjoy.ads
+com.zero.ta.common.
+com.zestadz.android.
+com.zjsoft.baseadlib.
+com.zoho.zanalytics.
+data.acquisition.sdk.
+de.appplant.
+de.infonline.
+de.rocketinternet.android.
+deltaDNA
+es.situm.sdk.
+fineboost
+flymob
+fullstory
+in.inmobi.
+io.adjoe.protection.
+io.adjoe.sdk.
+io.agora.rtc.
+io.agora.utils.
+io.airbridge.
+io.appanalytics.sdk
+io.applink.applinkio.AppLinkIO
+io.bidmachine.
+io.branch.
+io.cleaninsights.sdk.piwik.
+io.didomi.sdk.
+io.display.
+io.embrace.android.embracesdk.
+io.fabric.
+io.flowup
+io.huq.sourcekit.
+io.hypertrack
+io.inventiv.critic.android
+io.invertase.firebase.crashlytics.
+io.karte.android.tracker.
+io.keen.client.
+io.liftoff.liftoffads.
+io.mysdk.
+io.opencensus
+io.opentelemetry
+io.palaima.debugdrawer.
+io.predic.tracker
+io.presage.
+io.proximi.proximiiolibrary
+io.radar.sdk.Radar
+io.repro.android.
+io.sentry.
+io.split.android.
+io.vectaury.
+io.xmode.BcnConfig
+io.xmode.locationsdk
+ironSource
+it.partytrack.sdk.
+jp.appAdForce.android.
+jp.beaconbank.
+jp.co.agoop.
+jp.co.geniee.gnadsdk.
+jp.co.imobile.sdkads.android.
+jp.co.yahoo.android.haas.AgoopReceiver
+jp.co.yahoo.android.hssens.HSSensDataShareService
+jp.co.yahoo.android.yssens.YSSensActivityLifecycleContentProvider
+jp.co.yahoo.android.yssens.YSSensAnalytics
+jp.co.yahoo.android.yssens.YSSensBeaconer
+jp.co.yahoo.android.yssens.YSSensDataShareService
+jp.co.yahoo.yconnect.sdk.SharedDataService
+jp.co.yahoo.yconnect.sso.ShowPromotionViewActivity
+jp.fluct.fluctsdk.
+jp.iridge.popinfo.
+jp.maio.sdk.
+jp.naver.line.android.analytics.
+jp.naver.line.android.beacon.
+jp.noahapps.sdk.
+jp.pinable.ssbp.
+jp.profilepassport.android.
+jp.supership.vamp.
+jp.tjkapp.adfurikunsdk.
+kr.com.mojise.sdk
+kr.newspic.offerwall.
+ly.count.android.
+ly.persona.sdk
+mParticle
+maio by i-mobile
+me.actv8
+me.kiip.sdk
+me.pushy.sdk.
+mediba
+mediba.ad.sdk.android.openx
+mobi.mclick.ad.
+mobi.vserv.android.adengine.
+mozilla.components.lib.crash.service
+mozilla.telemetry.glean.
+myTarget
+myTracker
+nend
+net.admixer.sdk
+net.crowdconnected.androidcolocator
+net.fivefive.tek.
+net.hockeyapp.
+net.nend.android
+net.nend.unity.
+net.opentracker.android
+net.pubnative
+net.taparound.
+net.veloxity.
+net.youmi
+net.zucks.
+org.OpenUDID.
+org.acra.
+org.alohalytics.
+org.altbeacon.beacon.
+org.altbeacon.bluetooth.
+org.android.agoo
+org.appcelerator.titanium.analytics
+org.gg.msdns.noroxi.
+org.lasque.tusdk.core
+org.lasque.tusdkpulse.core
+org.matomo
+org.mozilla.fenix.GleanMetrics
+org.mozilla.fenix.components.metrics
+org.mozilla.gecko.telemetry
+org.mozilla.telemetry
+org.nexage.
+org.openudid.
+org.piwik
+org.piwik.mobile
+org.prebid.mobile
+outbid.com.outbidsdk.
+ru.mail.mrgservice.advertising
+ru.mail.mrgservice.analytics
+ru.tachos.admitadstatisticsdk
+ru.wapstart.plus1.sdk.
+sdk.insert.io.
+sdk.pendo.io.
+seventynine.sdk.
+teads.tv.
+theoremreach.com.theoremreach.
+tv.alphonso.service
+tv.freewheel.ad.
+tv.superawesome.lib.
+tv.superawesome.sdk
+tv.teads.
+zendesk.
+²39Geopla
+²3bitter Beacon
+²7Moor SDK
+²ACRA
+²ADOP
+²ADman Media
+²AIHelp
+²APICloud
+²AWS Kinesis
+²Acrarium
+²Ad2
+²Ad4Game
+²AdFlex
+²AdTech
+²AdTheorent
+²AdView
+²AdWhirl (AdMob)
+²Adchina
+²Adflake
+²Adscend Media
+²Advangelists
+²Agoop
+²Agora Analytics
+²Ai.type *Malverting related
+²Airbridge
+²Algorix
+²Alibaba Cloud Messaging
+²Alibaba HTTPDNS
+²Alibaba UserTrack Device IDentity (UTDID)
+²Alibaba analytics
+²Alipay SDK
+²Amber Weather Ad SDK
+²Anet channel library
+²Anzu
+²App Samurai
+²AppConsent CMP
+²AppLink.io
+²AppRight (by Gryphonet)
+²AppZilo
+²Appenda
+²Apperhand
+²Appirits
+²Applift
+²Askingpoint
+²Avazu aNative
+²Babator
+²Backendless
+²Backtrace
+²Baidu Crash Reporter
+²BeaconBank
+²Beemray
+²BitLabs
+²Braintree
+²Brandio
+²BugClipper
+²Buglife
+²Byyd (Adfonic)
+²CaramelAds
+²CleanInsights
+²ClearBlade
+²Contentsquare
+²CrashSDK
+²Critic
+²Crownpeak
+²Custom Activity On Crash library
+²DaoCheng(Thinkyeah)
+²Databox
+²Datadog
+²Dawin
+²DearOne(LocationValue)
+²DebugDrawer
+²Digital Union (shuzilm)
+²Discord Telemetry
+²EVRYTHNG
+²Ehawk
+²Embrace
+²Epic games analytics
+²Evidon (now Crownpeak)
+²Eyewind
+²F.O.X
+²Flatiron Media
+²FlowUp
+²FluctSDK
+²GMobi - Go2Reach (General Mobile Corporation)
+²GPA KOREA
+²Gamania Beanfun
+²Game Sparks
+²GeoUniq (Cloud4Win)
+²Google Cloud Audit
+²Google ML Kit
+²Google Play Billing Library / Service
+²Grab Analytics
+²Gravy Analytics
+²GreedyGame
+²GreenRobot
+²GroundTruth
+²GrowingIO
+²Growth Push
+²HeyTap
+²Hotmob SDK
+²Houseads
+²IAC
+²IGG.com
+²IQV
+²Igexin
+²InBrainSurveys SDK
+²Instal
+²Intrasonics
+²IntroMi
+²KARTE
+²Kakao AD SDK
+²KakaoTalk Link
+²Kevel (formerly Adzerk)
+²Komli Mobile (ZestAdz)
+²LINE Admolin
+²LINE Ads Five
+²LINE Telemetry
+²LeadBolt
+²Liftoff
+²MEGVII
+²Madhouse
+²Malverting/Adfrauds
+²Malverting/Adfrauds#2
+²Mezzomedia AD Platform
+²Mobclick
+²Mobincube
+²Mobiquity Networks
+²Moblin
+²Mobon SDK
+²Mofiler
+²Mojise
+²Morgoo Packer
+²Mozilla Crashreport
+²NetVelocity Passive SDK
+²NewsPic
+²Ninja Metics
+²Noah Pass
+²NoxMobi(AiAdMobi)
+²ONEstore
+²Ogury
+²Onetrust
+²OpenMeditation
+²OpenUDID
+²Openalliance (Huawei ads kit)
+²Opentracker
+²Outbid
+²PEANUT LABS
+²Papaya
+²Parse
+²PartyTrack
+²Phunware Advertising
+²Pinterest
+²PlayFab java
+²Plleti
+²Pontiflex
+²Posthog
+²Profile Passport
+²PubNub
+²Pulsate
+²Pushy
+²Qihoo Packer
+²Quadrant Data Acquisition SDK
+²Quantumgraph(QGraph)/Appier
+²Rakuten Analytics SDK
+²Rakuten Unified Ads
+²RevenueCat
+²Rumble
+²SAP CDC (Gigya)
+²SAS
+²SDKBOX
+²SNS SDK(bytedance)
+²Sailthru
+²Samsung Telemetry
+²SaySo Rewards
+²Score Card Research
+²Sentry
+²Seventynine
+²Shuwei
+²Sino Weibo SDK
+²Situm SDK
+²Skillz Android Unity
+²Skyhook
+²SmartBeat
+²SmartyAds
+²SoundHaund Adverts
+²Spoteer Arc
+²Spotify Advertising
+²Supership
+²TAPTrack
+²TAmedia
+²TJHello ADEasy
+²TapIt
+²Tapad
+²Telaria (Tremor Video SDK)
+²Teliver
+²Tencent QQ SDK
+²Tencent Wechat SDK
+²TheoremReach
+²TikTok SDK
+²TogetherAd
+²TradPlus
+²Trillbit
+²TripleLift
+²Twitter ads
+²UCWeb UC Ads
+²Umeng Common SDK logging
+²Umeng Mobile tracking SDK
+²Umeng Push SDK
+²Unknown Trackers
+²Usabilla by Salesforce
+²VServ
+²Vivo Push SDK
+²Vodafone NetPerform
+²WalkMe/Abbi.io
+²Wannads
+²WapStart.Plus1
+²Weibo DeviceID
+²WonderPush
+²Woopra
+²Woorlds
+²Wortise
+²Xiaomi Push Service
+²Yahoo!Japan DataShare
+²Yext
+²Yieldlab
+²Yougoodtech
+²Youmi
+²Yueying Crash SDK
+²Zendesk
+²Zenjoy
+²Zucks
+²adboost
+²appPlant
+²appTV
+²appgeneration
+²ayeT-Studios
+²beaconstac/NearBee (MobStac Inc.)
+²deploygate
+²fineapptech
+²froger_mcs
+²i-mobile
+²iridge popinfo
+²mTraction (mFaaS)
+²netmera
+²pinable
+²react-native-fabric
+²tabtale

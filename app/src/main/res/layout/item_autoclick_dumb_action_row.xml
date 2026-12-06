@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="6dp"
+    android:background="@drawable/bg_glass_tile"
+    android:clickable="true"
+    android:focusable="true"
+    android:foreground="?attr/selectableItemBackground"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingHorizontal="10dp"
+    android:paddingVertical="8dp">
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/tv_row_order"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:background="@drawable/bg_glass_card"
+        android:gravity="center"
+        android:textAppearance="?attr/textAppearanceLabelMedium"
+        android:textColor="@color/color_sanctum_halo"
+        android:textStyle="bold"
+        tools:text="1" />
+
+    <ImageView
+        android:id="@+id/iv_row_type"
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:layout_marginStart="8dp"
+        android:contentDescription="@null"
+        app:tint="@color/color_sanctum_halo"
+        tools:src="@drawable/ic_outline_touch_app" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="8dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/tv_row_name"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textAppearance="?attr/textAppearanceTitleSmall"
+            android:textColor="@color/md_theme_onSurface"
+            android:textStyle="bold"
+            tools:text="Click" />
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/tv_row_summary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textAppearance="?attr/textAppearanceBodySmall"
+            android:textColor="@color/md_theme_onSurfaceVariant"
+            tools:text="(540, 960) • 50 ms" />
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/tv_row_warning"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="@string/autoclick_dumb_action_infinite_warning"
+            android:textAppearance="?attr/textAppearanceLabelSmall"
+            android:textColor="@color/color_debloat_caution"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/tv_row_repeat_badge"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="4dp"
+        android:background="@drawable/bg_glass_card"
+        android:paddingHorizontal="6dp"
+        android:paddingVertical="2dp"
+        android:textAppearance="?attr/textAppearanceLabelSmall"
+        android:textColor="@color/color_sanctum_halo"
+        android:textStyle="bold"
+        tools:text="×2" />
+
+    <ImageButton
+        android:id="@+id/btn_row_delete"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/autoclick_dumb_delete_step"
+        android:padding="6dp"
+        android:src="@drawable/ic_outline_delete"
+        app:tint="@color/md_theme_error" />
+
+    <ImageView
+        android:id="@+id/btn_row_drag_handle"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:contentDescription="@string/autoclick_dumb_reorder_desc"
+        android:padding="6dp"
+        android:src="@drawable/ic_outline_drag_handle"
+        app:tint="@color/md_theme_onSurfaceVariant" />
+</LinearLayout>

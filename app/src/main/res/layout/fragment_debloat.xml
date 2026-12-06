@@ -1,0 +1,263 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/debloat_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/color_sanctum_night"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:id="@+id/debloat_header_card"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="@dimen/padding_medium"
+        android:layout_marginTop="@dimen/padding_small"
+        android:layout_marginBottom="@dimen/padding_extra_small"
+        android:background="@drawable/bg_glass_card"
+        android:orientation="vertical"
+        android:padding="12dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/title_debloat"
+                    android:textAppearance="?attr/textAppearanceTitleSmall"
+                    android:textColor="@color/md_theme_onSurface"
+                    android:textStyle="bold" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/debloat_header_summary"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textAppearance="?attr/textAppearanceBodySmall"
+                    android:textColor="@color/md_theme_onSurfaceVariant"
+                    tools:text="42 installed matches • 24 safe • 5 frozen" />
+            </LinearLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_debloat_manufacturer"
+                style="@style/Widget.SanctumTower.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:layout_marginStart="8dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minWidth="0dp"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="0dp"
+                android:textAppearance="?attr/textAppearanceLabelMedium"
+                android:textColor="@color/color_sanctum_halo"
+                app:strokeColor="@color/color_glass_border"
+                tools:text="Samsung" />
+        </LinearLayout>
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/debloat_credit_text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="@string/debloat_credit_notice"
+            android:textAppearance="?attr/textAppearanceLabelSmall"
+            android:textColor="@color/md_theme_onSurfaceVariant" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_freeze_all_safe"
+            style="@style/Widget.SanctumTower.Button.TonalButton"
+            android:layout_width="match_parent"
+            android:layout_height="38dp"
+            android:layout_marginTop="8dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:text="@string/debloat_freeze_all_safe"
+            android:textColor="@color/color_debloat_safe"
+            app:backgroundTint="@color/md_theme_primaryContainer"
+            app:icon="@drawable/ic_round_frozen"
+            app:iconGravity="textStart"
+            app:iconSize="18dp"
+            app:iconTint="@color/color_debloat_safe" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/debloat_search_bar"
+        android:layout_width="match_parent"
+        android:layout_height="40dp"
+        android:layout_marginHorizontal="@dimen/padding_medium"
+        android:layout_marginTop="4dp"
+        android:background="@drawable/bg_glass_tile"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="10dp">
+
+        <ImageView
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_outline_search"
+            app:tint="@color/md_theme_onSurfaceVariant" />
+
+        <EditText
+            android:id="@+id/debloat_search_input"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@null"
+            android:hint="@string/debloat_search_hint"
+            android:imeOptions="actionSearch"
+            android:importantForAutofill="no"
+            android:inputType="textNoSuggestions"
+            android:paddingHorizontal="8dp"
+            android:singleLine="true"
+            android:textAppearance="?attr/textAppearanceBodySmall"
+            android:textColor="@color/md_theme_onSurface"
+            android:textColorHint="@color/md_theme_onSurfaceVariant" />
+
+        <ImageButton
+            android:id="@+id/debloat_search_clear"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:background="?selectableItemBackgroundBorderless"
+            android:contentDescription="@string/inspector_clear_search"
+            android:padding="4dp"
+            android:src="@drawable/ic_outline_close"
+            android:visibility="gone"
+            app:tint="@color/md_theme_onSurfaceVariant" />
+    </LinearLayout>
+
+    <HorizontalScrollView
+        android:id="@+id/debloat_filter_scroll"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:layout_marginBottom="4dp"
+        android:clipToPadding="false"
+        android:paddingHorizontal="@dimen/padding_medium"
+        android:scrollbars="none">
+
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/debloat_filter_chips"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:selectionRequired="true"
+            app:singleLine="true"
+            app:singleSelection="true">
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_debloat_all"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:checked="true"
+                android:text="@string/debloat_filter_all"
+                android:textColor="@color/md_theme_onSurface"
+                app:checkedIconTint="@color/color_sanctum_halo"
+                app:chipBackgroundColor="@color/md_theme_surfaceContainerHigh"
+                app:chipStrokeColor="@color/color_glass_border"
+                app:chipStrokeWidth="1dp" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_debloat_safe"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/debloat_filter_safe"
+                android:textColor="@color/color_debloat_safe"
+                app:checkedIconTint="@color/color_debloat_safe"
+                app:chipBackgroundColor="@color/md_theme_surfaceContainerHigh"
+                app:chipStrokeColor="@color/color_glass_border"
+                app:chipStrokeWidth="1dp" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_debloat_caution"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/debloat_filter_caution"
+                android:textColor="@color/color_debloat_caution"
+                app:checkedIconTint="@color/color_debloat_caution"
+                app:chipBackgroundColor="@color/md_theme_surfaceContainerHigh"
+                app:chipStrokeColor="@color/color_glass_border"
+                app:chipStrokeWidth="1dp" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_debloat_dangerous"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/debloat_filter_dangerous"
+                android:textColor="@color/color_debloat_dangerous"
+                app:checkedIconTint="@color/color_debloat_dangerous"
+                app:chipBackgroundColor="@color/md_theme_surfaceContainerHigh"
+                app:chipStrokeColor="@color/color_glass_border"
+                app:chipStrokeWidth="1dp" />
+        </com.google.android.material.chip.ChipGroup>
+    </HorizontalScrollView>
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+            android:id="@+id/debloat_refresh"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/debloat_recycler_view"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:paddingHorizontal="@dimen/padding_medium"
+                android:paddingBottom="@dimen/padding_medium"
+                tools:listitem="@layout/item_debloat_app" />
+        </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+
+        <com.sanctum.tower.views.HaloLoadingView
+            android:id="@+id/debloat_refresh_halo"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_gravity="top|center_horizontal"
+            android:clickable="false"
+            android:focusable="false"
+            android:visibility="gone"
+            tools:visibility="visible" />
+
+        <com.sanctum.tower.views.HaloLoadingView
+            android:id="@+id/debloat_initial_loading"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:layout_gravity="center"
+            android:translationY="-46dp"
+            android:visibility="gone"
+            tools:visibility="visible" />
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/debloat_empty_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:gravity="center"
+            android:paddingHorizontal="24dp"
+            android:text="@string/debloat_empty"
+            android:textAppearance="?attr/textAppearanceBodyMedium"
+            android:textColor="@color/md_theme_onSurfaceVariant"
+            android:visibility="gone" />
+    </FrameLayout>
+</LinearLayout>

@@ -1,0 +1,207 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/overlay_dumb_brief_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@android:color/transparent">
+
+    <FrameLayout
+        android:id="@+id/dumb_brief_preview_host"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <LinearLayout
+        android:id="@+id/layout_dumb_record_banner"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|center_horizontal"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginTop="16dp"
+        android:background="@drawable/bg_glass_dialog"
+        android:elevation="8dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="14dp"
+        android:paddingVertical="8dp"
+        android:visibility="gone">
+
+        <ImageView
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_autoclick_record"
+            app:tint="@color/md_theme_error" />
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/tv_dumb_record_hint"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:text="@string/autoclick_dumb_record_hint"
+            android:textAppearance="?attr/textAppearanceLabelMedium"
+            android:textColor="@color/md_theme_onSurface" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/card_dumb_brief_pager"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginBottom="28dp"
+        android:background="@drawable/bg_glass_dialog"
+        android:elevation="10dp"
+        android:minWidth="276dp"
+        android:orientation="vertical"
+        android:padding="10dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageButton
+                android:id="@+id/btn_brief_prev"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:background="@drawable/bg_glass_tile"
+                android:contentDescription="@null"
+                android:padding="6dp"
+                android:src="@drawable/ic_arrow_left"
+                app:tint="@color/md_theme_onSurface" />
+
+            <LinearLayout
+                android:id="@+id/layout_brief_header"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="10dp"
+                android:layout_weight="1"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingVertical="2dp">
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/tv_brief_title"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textAppearance="?attr/textAppearanceLabelLarge"
+                    android:textColor="@color/color_sanctum_halo"
+                    android:textStyle="bold"
+                    tools:text="1 / 3 • Click (540, 960)" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/tv_brief_subtitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textAppearance="?attr/textAppearanceLabelSmall"
+                    android:textColor="@color/md_theme_onSurfaceVariant"
+                    tools:text="Press 50 ms" />
+            </LinearLayout>
+
+            <ImageButton
+                android:id="@+id/btn_brief_next"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:background="@drawable/bg_glass_tile"
+                android:contentDescription="@null"
+                android:padding="6dp"
+                android:src="@drawable/ic_arrow_right"
+                app:tint="@color/md_theme_onSurface" />
+
+            <ImageButton
+                android:id="@+id/btn_brief_list"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_marginStart="6dp"
+                android:background="@drawable/bg_glass_tile"
+                android:contentDescription="@string/autoclick_dumb_open_list_desc"
+                android:padding="7dp"
+                android:src="@drawable/ic_outline_format_list_numbered"
+                app:tint="@color/color_sanctum_halo" />
+        </LinearLayout>
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/tv_brief_empty"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="center"
+            android:text="@string/autoclick_dumb_brief_empty"
+            android:textAppearance="?attr/textAppearanceBodySmall"
+            android:textColor="@color/md_theme_onSurfaceVariant"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:id="@+id/layout_brief_step_actions"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center"
+            android:orientation="horizontal">
+
+            <ImageButton
+                android:id="@+id/btn_brief_move_prev"
+                android:layout_width="36dp"
+                android:layout_height="34dp"
+                android:background="@drawable/bg_glass_tile"
+                android:contentDescription="@string/autoclick_dumb_move_prev"
+                android:padding="6dp"
+                android:src="@drawable/ic_arrow_left"
+                app:tint="@color/md_theme_onSurface" />
+
+            <ImageButton
+                android:id="@+id/btn_brief_move_next"
+                android:layout_width="36dp"
+                android:layout_height="34dp"
+                android:layout_marginStart="6dp"
+                android:background="@drawable/bg_glass_tile"
+                android:contentDescription="@string/autoclick_dumb_move_next"
+                android:padding="6dp"
+                android:src="@drawable/ic_arrow_right"
+                app:tint="@color/md_theme_onSurface" />
+
+            <ImageButton
+                android:id="@+id/btn_brief_try"
+                android:layout_width="36dp"
+                android:layout_height="34dp"
+                android:layout_marginStart="6dp"
+                android:background="@drawable/bg_glass_tile"
+                android:contentDescription="@string/autoclick_dumb_try_step"
+                android:padding="6dp"
+                android:src="@drawable/ic_autoclick_play_arrow"
+                app:tint="@color/color_sanctum_halo" />
+
+            <ImageButton
+                android:id="@+id/btn_brief_edit"
+                android:layout_width="36dp"
+                android:layout_height="34dp"
+                android:layout_marginStart="6dp"
+                android:background="@drawable/bg_glass_tile"
+                android:contentDescription="@string/autoclick_dumb_edit_step"
+                android:padding="7dp"
+                android:src="@drawable/ic_outline_edit"
+                app:tint="@color/md_theme_onSurface" />
+
+            <ImageButton
+                android:id="@+id/btn_brief_delete"
+                android:layout_width="36dp"
+                android:layout_height="34dp"
+                android:layout_marginStart="6dp"
+                android:background="@drawable/bg_glass_tile"
+                android:contentDescription="@string/autoclick_dumb_delete_step"
+                android:padding="7dp"
+                android:src="@drawable/ic_outline_delete"
+                app:tint="@color/md_theme_error" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

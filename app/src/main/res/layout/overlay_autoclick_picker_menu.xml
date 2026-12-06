@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_glass_dialog"
+    android:elevation="10dp"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingHorizontal="6dp"
+    android:paddingVertical="4dp">
+
+    <ImageButton
+        android:id="@+id/btn_picker_confirm"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/autoclick_picker_confirm_desc"
+        android:src="@drawable/ic_outline_check"
+        app:tint="@color/color_sanctum_halo" />
+
+    <ImageButton
+        android:id="@+id/btn_picker_record"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/autoclick_picker_record"
+        android:src="@drawable/ic_outline_fiber_manual_record"
+        android:visibility="gone"
+        app:tint="@color/md_theme_error" />
+
+    <ImageButton
+        android:id="@+id/btn_picker_fine_tune"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/autoclick_picker_fine_tune"
+        android:src="@drawable/ic_outline_tune"
+        android:visibility="gone"
+        app:tint="@color/md_theme_onSurface" />
+
+    <ImageButton
+        android:id="@+id/btn_picker_hide"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/autoclick_picker_hide_overlay"
+        android:src="@drawable/ic_outline_visibility"
+        app:tint="@color/md_theme_onSurface" />
+
+    <ImageButton
+        android:id="@+id/btn_picker_cancel"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/autoclick_picker_cancel_desc"
+        android:src="@drawable/ic_outline_close"
+        app:tint="@color/md_theme_onSurfaceVariant" />
+
+    <View
+        android:layout_width="1dp"
+        android:layout_height="22dp"
+        android:layout_marginHorizontal="2dp"
+        android:background="@color/color_glass_border" />
+
+    <ImageButton
+        android:id="@+id/btn_picker_move"
+        android:layout_width="36dp"
+        android:layout_height="40dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/autoclick_picker_move_menu"
+        android:src="@drawable/ic_outline_open_with"
+        app:tint="@color/md_theme_onSurfaceVariant" />
+</LinearLayout>

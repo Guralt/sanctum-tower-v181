@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <item
+        android:id="@+id/action_sessions"
+        android:enabled="false"
+        android:title="@string/termux_action_sessions"
+        android:visible="false"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_ssh"
+        android:title="@string/termux_action_ssh"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_shizuku_shell"
+        android:title="@string/termux_action_shizuku_shell"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_sftp_files"
+        android:title="@string/termux_action_sftp_files"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_restart_shell"
+        android:title="@string/termux_action_restart_shell"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_appearance"
+        android:title="@string/termux_action_appearance"
+        app:showAsAction="never">
+        <menu>
+            <item
+                android:id="@+id/action_disable_keyboard_lift"
+                android:checkable="true"
+                android:checked="false"
+                android:title="@string/termux_action_disable_keyboard_lift"
+                app:showAsAction="never" />
+
+            <item
+                android:id="@+id/action_show_keyboard_at_start"
+                android:checkable="true"
+                android:checked="false"
+                android:title="@string/termux_action_show_keyboard_at_start"
+                app:showAsAction="never" />
+
+            <item
+                android:id="@+id/action_disable_cmatrix"
+                android:checkable="true"
+                android:checked="false"
+                android:title="@string/termux_action_disable_cmatrix"
+                app:showAsAction="never" />
+
+            <item
+                android:id="@+id/action_halo_background"
+                android:checkable="true"
+                android:checked="true"
+                android:title="@string/termux_action_halo_background"
+                app:showAsAction="never" />
+        </menu>
+    </item>
+
+    <item
+        android:id="@+id/action_setup_storage"
+        android:title="@string/termux_action_setup_storage"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_reinstall_env"
+        android:title="@string/termux_action_reinstall_env"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_about_terminal"
+        android:title="@string/termux_action_about"
+        app:showAsAction="never" />
+
+</menu>

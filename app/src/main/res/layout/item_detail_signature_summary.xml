@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginVertical="4dp"
+    android:background="@drawable/bg_glass_card"
+    android:clickable="true"
+    android:focusable="true"
+    android:foreground="?attr/selectableItemBackground"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/signature_schemes_label"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/signatures_schemes_label"
+        android:textAppearance="?attr/textAppearanceLabelSmall"
+        android:textColor="@color/md_theme_onSurfaceVariant" />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/signature_schemes_value"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:textAppearance="?attr/textAppearanceTitleSmall"
+        android:textColor="@color/color_sanctum_halo"
+        android:textStyle="bold"
+        tools:text="V1 + V2 + V3 + V3.1" />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/signature_verification_status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:textAppearance="?attr/textAppearanceBodySmall"
+        android:textColor="@color/color_debloat_safe"
+        android:textStyle="bold"
+        android:visibility="gone"
+        tools:text="Verified — SourceStamp verified and identified to be from Google Play"
+        tools:visibility="visible" />
+</LinearLayout>

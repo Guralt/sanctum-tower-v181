@@ -1,0 +1,479 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/dialog_neural_backdrop"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#80050A14"
+    android:clickable="true"
+    android:focusable="true">
+
+    <LinearLayout
+        android:id="@+id/dialog_neural_card"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginVertical="24dp"
+        android:background="@drawable/bg_glass_dialog"
+        android:clickable="true"
+        android:elevation="14dp"
+        android:focusable="true"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <!-- Sticky Modal Header -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageButton
+                android:id="@+id/btn_neural_back"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:layout_marginEnd="6dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/autoclick_submenu_back"
+                android:padding="6dp"
+                android:src="@drawable/ic_outline_arrow_back"
+                android:visibility="gone"
+                app:tint="@color/md_theme_onSurface" />
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/tv_neural_title"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/autoclick_neural_panel_title"
+                android:textAppearance="?attr/textAppearanceTitleMedium"
+                android:textColor="@color/md_theme_onSurface"
+                android:textStyle="bold" />
+
+            <ImageButton
+                android:id="@+id/btn_neural_close"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/autoclick_picker_cancel_desc"
+                android:padding="6dp"
+                android:src="@drawable/ic_outline_close"
+                app:tint="@color/md_theme_onSurfaceVariant" />
+        </LinearLayout>
+
+        <ScrollView
+            android:id="@+id/scroll_neural_body"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <!-- MODE A: Sequence Overview (Events, Triggers, Preferences, Detection Resolution) -->
+                <LinearLayout
+                    android:id="@+id/layout_neural_overview"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <com.google.android.material.textview.MaterialTextView
+                        android:id="@+id/tv_neural_warning_banner"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="10dp"
+                        android:background="@drawable/bg_glass_warning_card"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="10dp"
+                        android:textAppearance="?attr/textAppearanceBodySmall"
+                        android:textColor="@color/md_theme_error"
+                        android:visibility="gone"
+                        tools:text="Screen capture is not started"
+                        tools:visibility="visible" />
+
+                    <LinearLayout
+                        android:id="@+id/card_neural_live_status"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="12dp"
+                        android:background="@drawable/bg_glass_tile"
+                        android:orientation="vertical"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="10dp">
+
+                        <com.google.android.material.textview.MaterialTextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/autoclick_neural_status_header"
+                            android:textAppearance="?attr/textAppearanceTitleSmall"
+                            android:textColor="@color/md_theme_onSurface"
+                            android:textStyle="bold" />
+
+                        <com.google.android.material.textview.MaterialTextView
+                            android:id="@+id/tv_neural_status_state_cycles"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:textAppearance="?attr/textAppearanceBodySmall"
+                            android:textColor="@color/color_sanctum_halo"
+                            android:textStyle="bold"
+                            tools:text="READY • Cycles: 0" />
+
+                        <com.google.android.material.textview.MaterialTextView
+                            android:id="@+id/tv_neural_status_last_match"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:textAppearance="?attr/textAppearanceBodySmall"
+                            android:textColor="@color/md_theme_onSurface"
+                            tools:text="Last match: None yet" />
+
+                        <com.google.android.material.textview.MaterialTextView
+                            android:id="@+id/tv_neural_status_last_image"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:textAppearance="?attr/textAppearanceBodySmall"
+                            android:textColor="@color/md_theme_onSurfaceVariant"
+                            tools:text="Last image check: —" />
+                    </LinearLayout>
+
+                    <!-- Events Section -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.textview.MaterialTextView
+                            android:id="@+id/tv_neural_events_header"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:textAppearance="?attr/textAppearanceTitleSmall"
+                            android:textColor="@color/md_theme_onSurface"
+                            android:textStyle="bold"
+                            tools:text="Events (1)" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_neural_add_event"
+                            style="@style/Widget.SanctumTower.Button.OutlinedButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="32dp"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:paddingHorizontal="10dp"
+                            android:paddingVertical="0dp"
+                            android:text="@string/autoclick_add_event"
+                            android:textColor="@color/color_sanctum_halo"
+                            android:textSize="12sp"
+                            app:icon="@drawable/ic_outline_add"
+                            app:iconSize="16dp"
+                            app:iconTint="@color/color_sanctum_halo"
+                            app:strokeColor="@color/color_glass_border_strong" />
+                    </LinearLayout>
+
+                    <com.google.android.material.textview.MaterialTextView
+                        android:id="@+id/tv_neural_events_empty"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:background="@drawable/bg_glass_tile"
+                        android:gravity="center"
+                        android:padding="12dp"
+                        android:text="@string/autoclick_neural_events_empty"
+                        android:textAppearance="?attr/textAppearanceBodySmall"
+                        android:textColor="@color/md_theme_onSurfaceVariant"
+                        android:visibility="gone" />
+
+                    <LinearLayout
+                        android:id="@+id/container_neural_events"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:orientation="vertical" />
+
+                    <!-- Triggers Section -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.textview.MaterialTextView
+                            android:id="@+id/tv_neural_triggers_header"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:textAppearance="?attr/textAppearanceTitleSmall"
+                            android:textColor="@color/md_theme_onSurface"
+                            android:textStyle="bold"
+                            tools:text="Triggers (0)" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_neural_add_trigger"
+                            style="@style/Widget.SanctumTower.Button.OutlinedButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="32dp"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:paddingHorizontal="10dp"
+                            android:paddingVertical="0dp"
+                            android:text="@string/autoclick_add_trigger"
+                            android:textColor="@color/color_sanctum_halo"
+                            android:textSize="12sp"
+                            app:icon="@drawable/ic_outline_add"
+                            app:iconSize="16dp"
+                            app:iconTint="@color/color_sanctum_halo"
+                            app:strokeColor="@color/color_glass_border_strong" />
+                    </LinearLayout>
+
+                    <com.google.android.material.textview.MaterialTextView
+                        android:id="@+id/tv_neural_triggers_empty"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:background="@drawable/bg_glass_tile"
+                        android:gravity="center"
+                        android:padding="12dp"
+                        android:text="@string/autoclick_neural_triggers_empty"
+                        android:textAppearance="?attr/textAppearanceBodySmall"
+                        android:textColor="@color/md_theme_onSurfaceVariant"
+                        android:visibility="gone" />
+
+                    <LinearLayout
+                        android:id="@+id/container_neural_triggers"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:orientation="vertical" />
+
+                    <!-- Preferences Section -->
+                    <com.google.android.material.textview.MaterialTextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:text="@string/autoclick_neural_prefs_section"
+                        android:textAppearance="?attr/textAppearanceTitleSmall"
+                        android:textColor="@color/md_theme_onSurface"
+                        android:textStyle="bold" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:background="@drawable/bg_glass_tile"
+                        android:orientation="vertical"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="6dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingVertical="2dp">
+
+                            <com.google.android.material.textview.MaterialTextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="@string/autoclick_neural_pref_anti_detection"
+                                android:textAppearance="?attr/textAppearanceBodyMedium"
+                                android:textColor="@color/md_theme_onSurface" />
+
+                            <com.google.android.material.materialswitch.MaterialSwitch
+                                android:id="@+id/switch_neural_anti_detection"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content" />
+                        </LinearLayout>
+
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:layout_marginVertical="2dp"
+                            android:background="@color/color_glass_border" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingVertical="2dp">
+
+                            <com.google.android.material.textview.MaterialTextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="@string/autoclick_neural_pref_keep_screen_on"
+                                android:textAppearance="?attr/textAppearanceBodyMedium"
+                                android:textColor="@color/md_theme_onSurface" />
+
+                            <com.google.android.material.materialswitch.MaterialSwitch
+                                android:id="@+id/switch_neural_keep_screen_on"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content" />
+                        </LinearLayout>
+
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:layout_marginVertical="2dp"
+                            android:background="@color/color_glass_border" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingVertical="2dp">
+
+                            <com.google.android.material.textview.MaterialTextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="@string/autoclick_neural_pref_max_duration_unlimited"
+                                android:textAppearance="?attr/textAppearanceBodyMedium"
+                                android:textColor="@color/md_theme_onSurface" />
+
+                            <com.google.android.material.materialswitch.MaterialSwitch
+                                android:id="@+id/switch_neural_max_duration_unlimited"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content" />
+                        </LinearLayout>
+
+                        <com.google.android.material.textfield.TextInputLayout
+                            android:id="@+id/til_neural_max_duration"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:layout_marginBottom="4dp"
+                            android:hint="@string/autoclick_neural_pref_max_duration_min">
+
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/et_neural_max_duration"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:inputType="number"
+                                android:maxLines="1" />
+                        </com.google.android.material.textfield.TextInputLayout>
+                    </LinearLayout>
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_neural_counters"
+                        style="@style/Widget.SanctumTower.Button.OutlinedButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="38dp"
+                        android:layout_marginTop="10dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:paddingVertical="0dp"
+                        android:text="@string/title_autoclick_counters"
+                        android:textColor="@color/color_sanctum_halo"
+                        app:icon="@drawable/ic_outline_format_list_numbered"
+                        app:iconSize="18dp"
+                        app:iconTint="@color/color_sanctum_halo"
+                        app:strokeColor="@color/color_glass_border_strong" />
+
+                    <!-- Detection Resolution Section (Klick'r Style) -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.textview.MaterialTextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/autoclick_neural_detection_resolution"
+                            android:textAppearance="?attr/textAppearanceTitleSmall"
+                            android:textColor="@color/md_theme_onSurface"
+                            android:textStyle="bold" />
+
+                        <com.google.android.material.textview.MaterialTextView
+                            android:id="@+id/tv_neural_resolution_value"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textAppearance="?attr/textAppearanceLabelLarge"
+                            android:textColor="@color/color_sanctum_halo"
+                            android:textStyle="bold"
+                            tools:text="1600 × 720" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:background="@drawable/bg_glass_tile"
+                        android:orientation="vertical"
+                        android:paddingHorizontal="10dp"
+                        android:paddingVertical="8dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <ImageButton
+                                android:id="@+id/btn_neural_res_minus"
+                                android:layout_width="32dp"
+                                android:layout_height="32dp"
+                                android:background="?attr/selectableItemBackgroundBorderless"
+                                android:contentDescription="@string/autoclick_neural_decrease_res"
+                                android:padding="4dp"
+                                android:src="@drawable/ic_arrow_left"
+                                app:tint="@color/color_sanctum_halo" />
+
+                            <com.google.android.material.slider.Slider
+                                android:id="@+id/slider_neural_resolution"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                app:thumbColor="@color/color_sanctum_halo"
+                                app:trackColorActive="@color/color_sanctum_halo"
+                                app:trackColorInactive="@color/md_theme_outlineVariant" />
+
+                            <ImageButton
+                                android:id="@+id/btn_neural_res_plus"
+                                android:layout_width="32dp"
+                                android:layout_height="32dp"
+                                android:background="?attr/selectableItemBackgroundBorderless"
+                                android:contentDescription="@string/autoclick_neural_increase_res"
+                                android:padding="4dp"
+                                android:src="@drawable/ic_arrow_right"
+                                app:tint="@color/color_sanctum_halo" />
+                        </LinearLayout>
+
+                        <com.google.android.material.textview.MaterialTextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:paddingHorizontal="4dp"
+                            android:text="@string/autoclick_neural_detection_desc"
+                            android:textAppearance="?attr/textAppearanceBodySmall"
+                            android:textColor="@color/md_theme_onSurfaceVariant" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- MODE B: Inline Detail Container (Event Detail, Trigger Detail, Action Detail, Choices) -->
+                <LinearLayout
+                    android:id="@+id/layout_neural_detail"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone" />
+            </LinearLayout>
+        </ScrollView>
+    </LinearLayout>
+</FrameLayout>

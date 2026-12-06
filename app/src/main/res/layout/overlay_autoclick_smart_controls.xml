@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/overlay_controls_root"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_glass_dialog"
+    android:elevation="8dp"
+    android:minWidth="172dp"
+    android:orientation="vertical"
+    android:padding="10dp">
+
+    <LinearLayout
+        android:id="@+id/overlay_drag_header"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_outline_touch_app"
+            app:tint="@color/color_sanctum_halo" />
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/tv_overlay_scenario_name"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textAppearance="?attr/textAppearanceLabelLarge"
+            android:textColor="@color/md_theme_onSurface"
+            android:textStyle="bold"
+            tools:text="Auto Click" />
+
+        <ImageButton
+            android:id="@+id/btn_overlay_minimize"
+            android:layout_width="26dp"
+            android:layout_height="26dp"
+            android:layout_marginStart="4dp"
+            android:background="?selectableItemBackgroundBorderless"
+            android:contentDescription="@null"
+            android:padding="4dp"
+            android:src="@drawable/ic_outline_close"
+            app:tint="@color/md_theme_onSurfaceVariant" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/overlay_body"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:orientation="vertical">
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/tv_overlay_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="?attr/textAppearanceLabelSmall"
+            android:textColor="@color/color_sanctum_halo"
+            tools:text="Ready" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageButton
+                android:id="@+id/btn_overlay_play_pause"
+                android:layout_width="40dp"
+                android:layout_height="36dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_glass_tile"
+                android:contentDescription="@string/autoclick_action_run"
+                android:padding="6dp"
+                android:src="@drawable/ic_outline_play_arrow"
+                app:tint="@color/color_sanctum_halo" />
+
+            <ImageButton
+                android:id="@+id/btn_overlay_stop"
+                android:layout_width="40dp"
+                android:layout_height="36dp"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_glass_tile"
+                android:contentDescription="@string/autoclick_notification_stop"
+                android:padding="6dp"
+                android:src="@drawable/ic_outline_stop"
+                app:tint="@color/md_theme_error" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

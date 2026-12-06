@@ -1,0 +1,3588 @@
+{
+  "trackers": [
+    {
+      "id": "323",
+      "name": "360Dialog",
+      "category": "Analytics",
+      "signatures": [
+        "com.threesixtydialog.sdk."
+      ]
+    },
+    {
+      "id": "326",
+      "name": "Aarki",
+      "category": "Analytics",
+      "signatures": [
+        "com.aarki"
+      ]
+    },
+    {
+      "id": "324",
+      "name": "ABTasty",
+      "category": "Analytics",
+      "signatures": [
+        "com.abtasty"
+      ]
+    },
+    {
+      "id": "91",
+      "name": "AccountKit",
+      "category": "Identification",
+      "signatures": [
+        "com.facebook.accountkit"
+      ]
+    },
+    {
+      "id": "444",
+      "name": "ACRA",
+      "category": "Crash reporting",
+      "signatures": [
+        "org.acra.",
+        "ch.acra."
+      ]
+    },
+    {
+      "id": "325",
+      "name": "ACRCloud",
+      "category": "Analytics",
+      "signatures": [
+        "com.acrcloud"
+      ]
+    },
+    {
+      "id": "327",
+      "name": "Actv8me",
+      "category": "Profiling",
+      "signatures": [
+        "me.actv8"
+      ]
+    },
+    {
+      "id": "386",
+      "name": "Acuant",
+      "category": "Profiling",
+      "signatures": [
+        "com.acuant.acuantcamera"
+      ]
+    },
+    {
+      "id": "365",
+      "name": "Ad Generation",
+      "category": "Advertisement",
+      "signatures": [
+        "com.socdm.d.adgeneration."
+      ]
+    },
+    {
+      "id": "424",
+      "name": "AD(X)",
+      "category": "Advertisement",
+      "signatures": [
+        "com.adxcorp.ads",
+        "com.adxcorp.nativead"
+      ]
+    },
+    {
+      "id": "4",
+      "name": "Ad4Screen",
+      "category": "Advertisement",
+      "signatures": [
+        "com.ad4screen.sdk"
+      ]
+    },
+    {
+      "id": "272",
+      "name": "AdAdapted",
+      "category": "Analytics",
+      "signatures": [
+        "com.adadapted.android.sdk."
+      ]
+    },
+    {
+      "id": "256",
+      "name": "Adbrix",
+      "category": "Analytics",
+      "signatures": [
+        "com.igaworks.adbrix"
+      ]
+    },
+    {
+      "id": "216",
+      "name": "AdBuddiz",
+      "category": "Advertisement",
+      "signatures": [
+        "com.purplebrain.adbuddiz.sdk."
+      ]
+    },
+    {
+      "id": "274",
+      "name": "Adcash",
+      "category": "Advertisement",
+      "signatures": [
+        "com.adcash.mobileads."
+      ]
+    },
+    {
+      "id": "359",
+      "name": "Adcenix",
+      "category": "Advertisement",
+      "signatures": [
+        "com.adcenix."
+      ]
+    },
+    {
+      "id": "90",
+      "name": "AdColony",
+      "category": "Advertisement",
+      "signatures": [
+        "com.adcolony.",
+        "com.jirbo.adcolony."
+      ]
+    },
+    {
+      "id": "36",
+      "name": "Add Apt Tr",
+      "category": "",
+      "signatures": [
+        "com.intentsoftware.addapptr."
+      ]
+    },
+    {
+      "id": "295",
+      "name": "AdFalcon",
+      "category": "Advertisement",
+      "signatures": [
+        "com.noqoush.adfalcon.android.sdk"
+      ]
+    },
+    {
+      "id": "156",
+      "name": "AdFit (Daum)",
+      "category": "",
+      "signatures": [
+        "com.kakao.adfit."
+      ]
+    },
+    {
+      "id": "157",
+      "name": "Adform",
+      "category": "",
+      "signatures": [
+        "com.adform.sdk."
+      ]
+    },
+    {
+      "id": "158",
+      "name": "Adfurikun",
+      "category": "Advertisement",
+      "signatures": [
+        "jp.tjkapp.adfurikunsdk.",
+        "com.glossomads.sdk."
+      ]
+    },
+    {
+      "id": "425",
+      "name": "AdGateMedia",
+      "category": "Advertisement",
+      "signatures": [
+        "com.adgatemedia."
+      ]
+    },
+    {
+      "id": "437",
+      "name": "AdGem",
+      "category": "Advertisement",
+      "signatures": [
+        "com.adgem.android."
+      ]
+    },
+    {
+      "id": "165",
+      "name": "Adincube",
+      "category": "",
+      "signatures": [
+        "com.adincube.sdk."
+      ]
+    },
+    {
+      "id": "366",
+      "name": "Adjoe",
+      "category": "Advertisement",
+      "signatures": [
+        "io.adjoe.sdk.",
+        "io.adjoe.protection."
+      ]
+    },
+    {
+      "id": "52",
+      "name": "Adjust",
+      "category": "Analytics",
+      "signatures": [
+        "com.adjust.sdk.",
+        "com.adjust.android.sdk."
+      ]
+    },
+    {
+      "id": "428",
+      "name": "Adjust Unbotify",
+      "category": "Analytics",
+      "signatures": [
+        "com.unbotify.mobile.sdk."
+      ]
+    },
+    {
+      "id": "177",
+      "name": "ADLIB",
+      "category": "",
+      "signatures": [
+        "com.mocoplex.adlib."
+      ]
+    },
+    {
+      "id": "358",
+      "name": "AdLocus",
+      "category": "Profiling",
+      "signatures": [
+        "com.adlocus."
+      ]
+    },
+    {
+      "id": "426",
+      "name": "AdMarvel",
+      "category": "Advertisement",
+      "signatures": [
+        "com.admarvel."
+      ]
+    },
+    {
+      "id": "360",
+      "name": "Admitad",
+      "category": "Advertisement",
+      "signatures": [
+        "ru.tachos.admitadstatisticsdk"
+      ]
+    },
+    {
+      "id": "275",
+      "name": "Admixer",
+      "category": "Advertisement",
+      "signatures": [
+        "com.admixer",
+        "net.admixer.sdk"
+      ]
+    },
+    {
+      "id": "276",
+      "name": "Admost",
+      "category": "Advertisement",
+      "signatures": [
+        "admost.sdk.",
+        "admost.adserver."
+      ]
+    },
+    {
+      "id": "273",
+      "name": "AdMuing",
+      "category": "Advertisement",
+      "signatures": [
+        "com.admuing.danmaku."
+      ]
+    },
+    {
+      "id": "229",
+      "name": "Adobe Experience Cloud",
+      "category": "",
+      "signatures": [
+        "com.adobe.marketing.mobile"
+      ]
+    },
+    {
+      "id": "161",
+      "name": "Adot",
+      "category": "",
+      "signatures": [
+        "com.adotmob"
+      ]
+    },
+    {
+      "id": "321",
+      "name": "adPOPcorn",
+      "category": "Advertisement",
+      "signatures": [
+        "com.igaworks.adpopcorn",
+        "com.igaworks.ssp."
+      ]
+    },
+    {
+      "id": "41",
+      "name": "AdsWizz",
+      "category": "",
+      "signatures": [
+        ".adswizz."
+      ]
+    },
+    {
+      "id": "427",
+      "name": "AdTiming",
+      "category": "Advertisement",
+      "signatures": [
+        "com.aiming.mdt.",
+        "com.adtiming."
+      ]
+    },
+    {
+      "id": "438",
+      "name": "AdTrial",
+      "category": "Advertisement",
+      "signatures": [
+        "com.adtrial.sdk."
+      ]
+    },
+    {
+      "id": "196",
+      "name": "AerServ",
+      "category": "Advertisement",
+      "signatures": [
+        "com.aerserv.sdk."
+      ]
+    },
+    {
+      "id": "337",
+      "name": "Airpush",
+      "category": "Advertisement",
+      "signatures": [
+        "com.airpush."
+      ]
+    },
+    {
+      "id": "334",
+      "name": "Akamai MAP",
+      "category": "Analytics",
+      "signatures": [
+        "com.akamai.android.sdk.AkaMap"
+      ]
+    },
+    {
+      "id": "338",
+      "name": "Alimama (formerly AdsMogo)",
+      "category": "Advertisement",
+      "signatures": [
+        "com.adsmogo.",
+        "com.alimama."
+      ]
+    },
+    {
+      "id": "277",
+      "name": "Alohalytics",
+      "category": "Analytics",
+      "signatures": [
+        "org.alohalytics."
+      ]
+    },
+    {
+      "id": "400",
+      "name": "Alooma",
+      "category": "Analytics",
+      "signatures": [
+        "com.github.aloomaio.androidsdk"
+      ]
+    },
+    {
+      "id": "82",
+      "name": "Alphonso",
+      "category": "Analytics",
+      "signatures": [
+        "tv.alphonso.service"
+      ]
+    },
+    {
+      "id": "269",
+      "name": "Altamob",
+      "category": "Advertisement",
+      "signatures": [
+        "com.altamob.sdk"
+      ]
+    },
+    {
+      "id": "219",
+      "name": "AltBeacon",
+      "category": "",
+      "signatures": [
+        "org.altbeacon.beacon.",
+        "com.altbeacon.beacon.",
+        "org.altbeacon.bluetooth."
+      ]
+    },
+    {
+      "id": "92",
+      "name": "Amazon Advertisement",
+      "category": "",
+      "signatures": [
+        "com.amazon.device.ads"
+      ]
+    },
+    {
+      "id": "95",
+      "name": "Amazon Analytics (Amazon insights)",
+      "category": "Analytics",
+      "signatures": [
+        "com.amazon.insights",
+        "com.amazonaws.mobileconnectors.pinpoint.analytics.",
+        "com.amazonaws.mobileconnectors.amazonmobileanalytics"
+      ]
+    },
+    {
+      "id": "423",
+      "name": "Amazon Mobile Analytics (Amplify)",
+      "category": "Analytics",
+      "signatures": [
+        "com.amplifyframework.analytics."
+      ]
+    },
+    {
+      "id": "93",
+      "name": "Amazon Mobile Associates",
+      "category": "",
+      "signatures": [
+        "com.amazon.device.associates"
+      ]
+    },
+    {
+      "id": "271",
+      "name": "AMoAd",
+      "category": "",
+      "signatures": [
+        "com.amoad."
+      ]
+    },
+    {
+      "id": "278",
+      "name": "Amobee",
+      "category": "",
+      "signatures": [
+        "com.amobee."
+      ]
+    },
+    {
+      "id": "125",
+      "name": "Amplitude",
+      "category": "Analytics",
+      "signatures": [
+        "com.amplitude."
+      ]
+    },
+    {
+      "id": "279",
+      "name": "Anagog",
+      "category": "Analytics",
+      "signatures": [
+        "com.anagog.jedai"
+      ]
+    },
+    {
+      "id": "401",
+      "name": "Analytics by NPAW (Youbora Suite)",
+      "category": "Analytics",
+      "signatures": [
+        "com.npaw.youbora."
+      ]
+    },
+    {
+      "id": "387",
+      "name": "Anvato (A Google Company)",
+      "category": "Analytics",
+      "signatures": [
+        "com.anvato.androidsdk."
+      ]
+    },
+    {
+      "id": "339",
+      "name": "AnySDK",
+      "category": "Analytics",
+      "signatures": [
+        "com.anysdk.framework.AnalyticsWrapper",
+        "com.anysdk.framework.AdsWrapper"
+      ]
+    },
+    {
+      "id": "131",
+      "name": "AppAnalytics",
+      "category": "Analytics",
+      "signatures": [
+        "io.appanalytics.sdk"
+      ]
+    },
+    {
+      "id": "136",
+      "name": "AppBrain",
+      "category": "",
+      "signatures": [
+        "com.appbrain."
+      ]
+    },
+    {
+      "id": "255",
+      "name": "Appcelerator Analytics",
+      "category": "Analytics",
+      "signatures": [
+        "com.appcelerator.aps.",
+        "org.appcelerator.titanium.analytics"
+      ]
+    },
+    {
+      "id": "194",
+      "name": "Appdynamics",
+      "category": "Analytics",
+      "signatures": [
+        "com.appdynamics."
+      ]
+    },
+    {
+      "id": "132",
+      "name": "Applause",
+      "category": "Crash reporting",
+      "signatures": [
+        "com.applause.android."
+      ]
+    },
+    {
+      "id": "72",
+      "name": "AppLovin (MAX and SparkLabs)",
+      "category": "Analytics",
+      "signatures": [
+        "com.applovin"
+      ]
+    },
+    {
+      "id": "140",
+      "name": "AppMetrica",
+      "category": "",
+      "signatures": [
+        "com.yandex.metrica."
+      ]
+    },
+    {
+      "id": "163",
+      "name": "AppMonet",
+      "category": "",
+      "signatures": [
+        "com.monet."
+      ]
+    },
+    {
+      "id": "184",
+      "name": "Appnext",
+      "category": "",
+      "signatures": [
+        "com.appnext.sdk"
+      ]
+    },
+    {
+      "id": "15",
+      "name": "AppNexus",
+      "category": "",
+      "signatures": [
+        "com.appnexus.opensdk."
+      ]
+    },
+    {
+      "id": "162",
+      "name": "Appodeal",
+      "category": "",
+      "signatures": [
+        "com.appodeal.ads.",
+        "com.appodealx."
+      ]
+    },
+    {
+      "id": "368",
+      "name": "Appodeal Stack",
+      "category": "Analytics",
+      "signatures": [
+        "com.explorestack."
+      ]
+    },
+    {
+      "id": "126",
+      "name": "AppSee",
+      "category": "Analytics",
+      "signatures": [
+        "com.appsee."
+      ]
+    },
+    {
+      "id": "12",
+      "name": "AppsFlyer",
+      "category": "Analytics",
+      "signatures": [
+        "com.appsflyer."
+      ]
+    },
+    {
+      "id": "369",
+      "name": "AppsGeyser",
+      "category": "Advertisement",
+      "signatures": [
+        "com.appsgeyser.sdk",
+        "com.appsgeyser.multiTabApp.VideoPlayerActivity"
+      ]
+    },
+    {
+      "id": "115",
+      "name": "Apptentive",
+      "category": "Analytics",
+      "signatures": [
+        "com.apptentive."
+      ]
+    },
+    {
+      "id": "135",
+      "name": "Apptimize",
+      "category": "Analytics",
+      "signatures": [
+        "com.apptimize."
+      ]
+    },
+    {
+      "id": "367",
+      "name": "AppVador",
+      "category": "Advertisement",
+      "signatures": [
+        "com.appvador.ads."
+      ]
+    },
+    {
+      "id": "260",
+      "name": "Apsalar",
+      "category": "Analytics",
+      "signatures": [
+        "com.apsalar.sdk."
+      ]
+    },
+    {
+      "id": "155",
+      "name": "Apteligent by VMWare (formerly Crittercism)",
+      "category": "",
+      "signatures": [
+        "com.crittercism.app.Crittercism"
+      ]
+    },
+    {
+      "id": "55",
+      "name": "Areametrics",
+      "category": "Analytics",
+      "signatures": [
+        "com.areametrics.areametricssdk",
+        "com.areametrics.nosdkandroid"
+      ]
+    },
+    {
+      "id": "31",
+      "name": "ATInternet",
+      "category": "Analytics",
+      "signatures": [
+        "com.atinternet."
+      ]
+    },
+    {
+      "id": "3",
+      "name": "Audience Studio (Krux)",
+      "category": "Analytics",
+      "signatures": [
+        "com.krux.androidsdk"
+      ]
+    },
+    {
+      "id": "203",
+      "name": "Auditude",
+      "category": "",
+      "signatures": [
+        "com.auditude.ads"
+      ]
+    },
+    {
+      "id": "361",
+      "name": "AutoNavi / Amap",
+      "category": "Location",
+      "signatures": [
+        "com.amap.api"
+      ]
+    },
+    {
+      "id": "226",
+      "name": "Axonix",
+      "category": "",
+      "signatures": [
+        "com.axonix.android.sdk",
+        "com.mobclix.android.sdk"
+      ]
+    },
+    {
+      "id": "54",
+      "name": "Backelite",
+      "category": "Analytics",
+      "signatures": [
+        "com.backelite.android.",
+        "com.backelite.bkdroid."
+      ]
+    },
+    {
+      "id": "445",
+      "name": "Backtrace",
+      "category": "Crash reporting",
+      "signatures": [
+        "com.github.backtrace-labs.",
+        "backtraceio.library."
+      ]
+    },
+    {
+      "id": "96",
+      "name": "Baidu APPX",
+      "category": "",
+      "signatures": [
+        "com.baidu.appx"
+      ]
+    },
+    {
+      "id": "97",
+      "name": "Baidu Location",
+      "category": "",
+      "signatures": [
+        "com.baidu.location"
+      ]
+    },
+    {
+      "id": "99",
+      "name": "Baidu Map",
+      "category": "",
+      "signatures": [
+        "com.baidu.mapapi"
+      ]
+    },
+    {
+      "id": "75",
+      "name": "Baidu Maps",
+      "category": "",
+      "signatures": [
+        "com.baidu.BaiduMap"
+      ]
+    },
+    {
+      "id": "100",
+      "name": "Baidu Mobile Ads",
+      "category": "",
+      "signatures": [
+        "com.baidu.mobads"
+      ]
+    },
+    {
+      "id": "101",
+      "name": "Baidu Mobile Stat",
+      "category": "Analytics",
+      "signatures": [
+        "com.baidu.mobstat"
+      ]
+    },
+    {
+      "id": "103",
+      "name": "Baidu Navigation",
+      "category": "",
+      "signatures": [
+        "com.baidu.navi"
+      ]
+    },
+    {
+      "id": "23",
+      "name": "Batch",
+      "category": "Analytics",
+      "signatures": [
+        "com.batch.android."
+      ]
+    },
+    {
+      "id": "280",
+      "name": "Bazaarvoice",
+      "category": "Analytics",
+      "signatures": [
+        "com.bazaarvoice.bvandroidsdk"
+      ]
+    },
+    {
+      "id": "281",
+      "name": "BeaconsInSpace (Fysical)",
+      "category": "Location",
+      "signatures": [
+        "com.beaconsinspace.android.beacon.detector."
+      ]
+    },
+    {
+      "id": "402",
+      "name": "Beintoo",
+      "category": "Analytics",
+      "signatures": [
+        "com.beintoo.nucleon"
+      ]
+    },
+    {
+      "id": "370",
+      "name": "BidMachine",
+      "category": "Advertisement",
+      "signatures": [
+        "io.bidmachine."
+      ]
+    },
+    {
+      "id": "296",
+      "name": "Bitly",
+      "category": "",
+      "signatures": [
+        "com.bitly.Bitly"
+      ]
+    },
+    {
+      "id": "388",
+      "name": "Blesh",
+      "category": "Location",
+      "signatures": [
+        "com.blesh.sdk."
+      ]
+    },
+    {
+      "id": "389",
+      "name": "Bluecats",
+      "category": "Location",
+      "signatures": [
+        "com.bluecats.sdk"
+      ]
+    },
+    {
+      "id": "154",
+      "name": "BlueConic",
+      "category": "Analytics",
+      "signatures": [
+        "com.blueconic"
+      ]
+    },
+    {
+      "id": "153",
+      "name": "BlueKai (acquired by Oracle)",
+      "category": "Analytics",
+      "signatures": [
+        "com.bluekai.sdk."
+      ]
+    },
+    {
+      "id": "403",
+      "name": "Bolts",
+      "category": "Analytics",
+      "signatures": [
+        "com.parse.bolts"
+      ]
+    },
+    {
+      "id": "167",
+      "name": "Branch",
+      "category": "Analytics",
+      "signatures": [
+        "io.branch."
+      ]
+    },
+    {
+      "id": "17",
+      "name": "Braze (formerly Appboy)",
+      "category": "Analytics",
+      "signatures": [
+        "com.appboy"
+      ]
+    },
+    {
+      "id": "178",
+      "name": "Brightcove",
+      "category": "",
+      "signatures": [
+        "com.brightcove"
+      ]
+    },
+    {
+      "id": "233",
+      "name": "Bugfender",
+      "category": "Crash reporting",
+      "signatures": [
+        "com.bugfender.sdk."
+      ]
+    },
+    {
+      "id": "190",
+      "name": "Bugly",
+      "category": "",
+      "signatures": [
+        "com.tencent.bugly."
+      ]
+    },
+    {
+      "id": "241",
+      "name": "Bugsee",
+      "category": "Crash reporting",
+      "signatures": [
+        "com.bugsee.library.Bugsee"
+      ]
+    },
+    {
+      "id": "371",
+      "name": "BugSense",
+      "category": "Crash reporting",
+      "signatures": [
+        "com.bugsense.trace."
+      ]
+    },
+    {
+      "id": "207",
+      "name": "Bugsnag",
+      "category": "Crash reporting",
+      "signatures": [
+        "com.bugsnag."
+      ]
+    },
+    {
+      "id": "340",
+      "name": "Button",
+      "category": "Analytics",
+      "signatures": [
+        "com.usebutton.sdk."
+      ]
+    },
+    {
+      "id": "372",
+      "name": "BuzzAd Benefit",
+      "category": "Advertisement",
+      "signatures": [
+        "com.buzzvil."
+      ]
+    },
+    {
+      "id": "252",
+      "name": "CallDorado",
+      "category": "Advertisement",
+      "signatures": [
+        "com.calldorado.android"
+      ]
+    },
+    {
+      "id": "111",
+      "name": "Carnival",
+      "category": "Analytics",
+      "signatures": [
+        "com.carnival.sdk",
+        "com.carnivalmobile"
+      ]
+    },
+    {
+      "id": "341",
+      "name": "Carto (formerly Nutiteq)",
+      "category": "Advertisement",
+      "signatures": [
+        "com.nutiteq",
+        "com.carto"
+      ]
+    },
+    {
+      "id": "257",
+      "name": "Cauly",
+      "category": "Advertisement",
+      "signatures": [
+        "com.fsn.cauly",
+        "com.trid.tridad",
+        "com.cauly.android.ad."
+      ]
+    },
+    {
+      "id": "404",
+      "name": "Cedexis Radar",
+      "category": "Location",
+      "signatures": [
+        "com.cedexis"
+      ]
+    },
+    {
+      "id": "267",
+      "name": "Chartbeat",
+      "category": "Analytics",
+      "signatures": [
+        "com.chartbeat.androidsdk"
+      ]
+    },
+    {
+      "id": "53",
+      "name": "ChartBoost",
+      "category": "",
+      "signatures": [
+        "com.chartboost.sdk."
+      ]
+    },
+    {
+      "id": "168",
+      "name": "Cheetah Ads",
+      "category": "",
+      "signatures": [
+        "com.cmcm."
+      ]
+    },
+    {
+      "id": "405",
+      "name": "Cifrasoft",
+      "category": "Identification",
+      "signatures": [
+        "com.cifrasoft."
+      ]
+    },
+    {
+      "id": "174",
+      "name": "CleverTap",
+      "category": "Analytics",
+      "signatures": [
+        "com.clevertap."
+      ]
+    },
+    {
+      "id": "176",
+      "name": "Cloudmobi",
+      "category": "",
+      "signatures": [
+        "com.cloudtech."
+      ]
+    },
+    {
+      "id": "64",
+      "name": "Colocator",
+      "category": "Analytics",
+      "signatures": [
+        "net.crowdconnected.androidcolocator"
+      ]
+    },
+    {
+      "id": "56",
+      "name": "ComScore",
+      "category": "Analytics",
+      "signatures": [
+        "com.comscore."
+      ]
+    },
+    {
+      "id": "282",
+      "name": "Conversant",
+      "category": "",
+      "signatures": [
+        "com.conversantmedia",
+        "com.greystripe.android."
+      ]
+    },
+    {
+      "id": "202",
+      "name": "Conviva",
+      "category": "",
+      "signatures": [
+        "com.conviva."
+      ]
+    },
+    {
+      "id": "390",
+      "name": "CoolaData",
+      "category": "Analytics",
+      "signatures": [
+        "com.cooladata.android."
+      ]
+    },
+    {
+      "id": "443",
+      "name": "Coulus Coelib",
+      "category": "Advertisement",
+      "signatures": [
+        "coelib.c.couluslibrary"
+      ]
+    },
+    {
+      "id": "122",
+      "name": "Countly",
+      "category": "Analytics",
+      "signatures": [
+        "ly.count.android."
+      ]
+    },
+    {
+      "id": "170",
+      "name": "Criteo",
+      "category": "",
+      "signatures": [
+        "com.criteo."
+      ]
+    },
+    {
+      "id": "57",
+      "name": "Cuebiq",
+      "category": "Analytics",
+      "signatures": [
+        "com.cuebiq.cuebiqsdk.model.Collector",
+        "com.cuebiq.cuebiqsdk.receiver.CoverageReceiver"
+      ]
+    },
+    {
+      "id": "187",
+      "name": "deltaDNA",
+      "category": "Analytics",
+      "signatures": [
+        "com.deltadna"
+      ]
+    },
+    {
+      "id": "40",
+      "name": "Demdex",
+      "category": "Analytics",
+      "signatures": [
+        "com.adobe.mobile.Analytics",
+        "com.adobe.mobile.Config."
+      ]
+    },
+    {
+      "id": "342",
+      "name": "Didomi",
+      "category": "Analytics",
+      "signatures": [
+        "io.didomi.sdk."
+      ]
+    },
+    {
+      "id": "188",
+      "name": "Display",
+      "category": "",
+      "signatures": [
+        "io.display."
+      ]
+    },
+    {
+      "id": "179",
+      "name": "DOV-E",
+      "category": "Advertisement",
+      "signatures": [
+        "com.dv.DVSDK"
+      ]
+    },
+    {
+      "id": "191",
+      "name": "Duapps",
+      "category": "",
+      "signatures": [
+        "com.duapps."
+      ]
+    },
+    {
+      "id": "152",
+      "name": "Dynamic Yield",
+      "category": "Analytics",
+      "signatures": [
+        "com.dynamicyield."
+      ]
+    },
+    {
+      "id": "137",
+      "name": "Dynatrace",
+      "category": "Analytics",
+      "signatures": [
+        "com.dynatrace.android.app",
+        "com.dynatrace.agent",
+        "com.dynatrace.tools"
+      ]
+    },
+    {
+      "id": "264",
+      "name": "Emarsys Predict",
+      "category": "",
+      "signatures": [
+        "com.emarsys.predict"
+      ]
+    },
+    {
+      "id": "297",
+      "name": "Enhance",
+      "category": "",
+      "signatures": [
+        "co.enhance.Enhance"
+      ]
+    },
+    {
+      "id": "151",
+      "name": "Ensighten",
+      "category": "Analytics",
+      "signatures": [
+        "com.ensighten."
+      ]
+    },
+    {
+      "id": "298",
+      "name": "Esri ArcGIS",
+      "category": "Location",
+      "signatures": [
+        "com.esri.arcgisruntime."
+      ]
+    },
+    {
+      "id": "102",
+      "name": "Estimote",
+      "category": "Analytics",
+      "signatures": [
+        "com.estimote."
+      ]
+    },
+    {
+      "id": "51",
+      "name": "Eulerian",
+      "category": "Analytics",
+      "signatures": [
+        "com.eulerian.android.sdk"
+      ]
+    },
+    {
+      "id": "42",
+      "name": "ExactTarget",
+      "category": "Analytics",
+      "signatures": [
+        "com.exacttarget."
+      ]
+    },
+    {
+      "id": "350",
+      "name": "Exponea",
+      "category": "Analytics",
+      "signatures": [
+        "com.infinario.android.infinariosdk.",
+        "com.exponea.sdk",
+        "com.sygic.aura."
+      ]
+    },
+    {
+      "id": "65",
+      "name": "Facebook Ads",
+      "category": "Advertisement",
+      "signatures": [
+        "com.facebook.ads"
+      ]
+    },
+    {
+      "id": "66",
+      "name": "Facebook Analytics",
+      "category": "Analytics",
+      "signatures": [
+        "com.facebook.appevents",
+        "com.facebook.marketing.",
+        "com.facebook.CampaignTrackingReceiver"
+      ]
+    },
+    {
+      "id": "47",
+      "name": "Facebook Audience",
+      "category": "Analytics",
+      "signatures": [
+        "com.facebook.audiencenetwork"
+      ]
+    },
+    {
+      "id": "392",
+      "name": "Facebook Flipper",
+      "category": "Analytics",
+      "signatures": [
+        "com.facebook.flipper"
+      ]
+    },
+    {
+      "id": "67",
+      "name": "Facebook Login",
+      "category": "Identification",
+      "signatures": [
+        "com.facebook.login"
+      ]
+    },
+    {
+      "id": "68",
+      "name": "Facebook Notifications",
+      "category": "",
+      "signatures": [
+        "com.facebook.notifications"
+      ]
+    },
+    {
+      "id": "69",
+      "name": "Facebook Places",
+      "category": "",
+      "signatures": [
+        "com.facebook.places"
+      ]
+    },
+    {
+      "id": "70",
+      "name": "Facebook Share",
+      "category": "",
+      "signatures": [
+        "com.facebook.share"
+      ]
+    },
+    {
+      "id": "314",
+      "name": "Factual",
+      "category": "",
+      "signatures": [
+        "com.factual.engine",
+        "com.factual.Factual"
+      ]
+    },
+    {
+      "id": "2",
+      "name": "FidZup",
+      "category": "Analytics",
+      "signatures": [
+        "com.fidzup."
+      ]
+    },
+    {
+      "id": "150",
+      "name": "Fiksu",
+      "category": "",
+      "signatures": [
+        "com.fiksu.asotracking"
+      ]
+    },
+    {
+      "id": "385",
+      "name": "fineboost",
+      "category": "Analytics",
+      "signatures": [
+        "com.fineboost."
+      ]
+    },
+    {
+      "id": "406",
+      "name": "Flowsense",
+      "category": "Analytics",
+      "signatures": [
+        "com.flowsense.flowsensesdk."
+      ]
+    },
+    {
+      "id": "25",
+      "name": "Flurry",
+      "category": "Advertisement",
+      "signatures": [
+        "com.flurry."
+      ]
+    },
+    {
+      "id": "391",
+      "name": "FLUZO",
+      "category": "Analytics",
+      "signatures": [
+        "com.fluzo.sdk."
+      ]
+    },
+    {
+      "id": "294",
+      "name": "flymob",
+      "category": "",
+      "signatures": [
+        "com.flymob.sdk."
+      ]
+    },
+    {
+      "id": "266",
+      "name": "FollowAnalytics",
+      "category": "",
+      "signatures": [
+        "com.followanalytics."
+      ]
+    },
+    {
+      "id": "315",
+      "name": "Footmarks",
+      "category": "Location",
+      "signatures": [
+        "com.footmarks.footmarkssdkm2"
+      ]
+    },
+    {
+      "id": "149",
+      "name": "Foresee",
+      "category": "Analytics",
+      "signatures": [
+        "com.foresee.sdk.ForeSee"
+      ]
+    },
+    {
+      "id": "224",
+      "name": "FreeWheel",
+      "category": "Advertisement",
+      "signatures": [
+        "tv.freewheel.ad."
+      ]
+    },
+    {
+      "id": "415",
+      "name": "fullstory",
+      "category": "Analytics",
+      "signatures": [
+        "com.fullstory.instrumentation.",
+        "com.fullstory.util.",
+        "com.fullstory.jni.",
+        "com.fullstory.FS",
+        "com.fullstory.rust.",
+        "com.fullstory.FSSessionData"
+      ]
+    },
+    {
+      "id": "104",
+      "name": "Fyber",
+      "category": "Advertisement",
+      "signatures": [
+        "com.fyber."
+      ]
+    },
+    {
+      "id": "109",
+      "name": "Fyber SponsorPay",
+      "category": "",
+      "signatures": [
+        "com.sponsorpay"
+      ]
+    },
+    {
+      "id": "205",
+      "name": "GameAnalytics",
+      "category": "Analytics",
+      "signatures": [
+        "com.gameanalytics.sdk"
+      ]
+    },
+    {
+      "id": "227",
+      "name": "Gemius HeatMap",
+      "category": "",
+      "signatures": [
+        "com.gemius.sdk"
+      ]
+    },
+    {
+      "id": "407",
+      "name": "Geniee",
+      "category": "Advertisement",
+      "signatures": [
+        "jp.co.geniee.gnadsdk."
+      ]
+    },
+    {
+      "id": "201",
+      "name": "Gimbal",
+      "category": "",
+      "signatures": [
+        "com.gimbal.android"
+      ]
+    },
+    {
+      "id": "299",
+      "name": "GIPHY Analytics",
+      "category": "Analytics",
+      "signatures": [
+        "com.giphy.sdk.analytics",
+        "com.giphy.sdk.tracking"
+      ]
+    },
+    {
+      "id": "73",
+      "name": "Glispa Connect (Formerly Avocarrot)",
+      "category": "",
+      "signatures": [
+        "com.avocarrot.sdk"
+      ]
+    },
+    {
+      "id": "283",
+      "name": "Glympse",
+      "category": "Location",
+      "signatures": [
+        "com.glympse.android."
+      ]
+    },
+    {
+      "id": "373",
+      "name": "GOM Factory AdPie",
+      "category": "Advertisement",
+      "signatures": [
+        "com.gomfactory.adpie."
+      ]
+    },
+    {
+      "id": "312",
+      "name": "Google AdMob",
+      "category": "Advertisement",
+      "signatures": [
+        "com.google.ads.",
+        "com.google.android.gms.ads.AdView",
+        "com.google.android.gms.ads.AdActivity",
+        "com.google.android.gms.ads.AdRequest",
+        "com.google.android.gms.ads.mediation",
+        "com.google.android.gms.ads.doubleclick",
+        "com.google.android.ads.",
+        "com.google.unity.ads.",
+        "com.google.android.gms.admob",
+        "com.google.firebase.firebase_ads."
+      ]
+    },
+    {
+      "id": "48",
+      "name": "Google Analytics",
+      "category": "Analytics",
+      "signatures": [
+        "com.google.android.apps.analytics.",
+        "com.google.android.gms.analytics.",
+        "com.google.analytics."
+      ]
+    },
+    {
+      "id": "240",
+      "name": "Google Analytics Plugin (Cordova)",
+      "category": "Analytics",
+      "signatures": [
+        "com.danielcwilson.plugins.analytics"
+      ]
+    },
+    {
+      "id": "27",
+      "name": "Google CrashLytics",
+      "category": "Crash reporting",
+      "signatures": [
+        "io.fabric.",
+        "com.crashlytics.",
+        "com.google.firebase.crashlytics",
+        "com.google.firebase.crash.",
+        "io.invertase.firebase.crashlytics."
+      ]
+    },
+    {
+      "id": "49",
+      "name": "Google Firebase Analytics",
+      "category": "Analytics",
+      "signatures": [
+        "com.google.firebase.analytics.FirebaseAnalytics",
+        "com.google.android.gms.measurement.",
+        "com.google.firebase.firebase_analytics"
+      ]
+    },
+    {
+      "id": "105",
+      "name": "Google Tag Manager",
+      "category": "Analytics",
+      "signatures": [
+        "com.google.tagmanager",
+        "com.google.android.gms.tagmanager"
+      ]
+    },
+    {
+      "id": "393",
+      "name": "GPShopper",
+      "category": "Analytics",
+      "signatures": [
+        "com.gpshopper"
+      ]
+    },
+    {
+      "id": "300",
+      "name": "Heap",
+      "category": "Analytics",
+      "signatures": [
+        "com.heapanalytics"
+      ]
+    },
+    {
+      "id": "58",
+      "name": "HelpShift",
+      "category": "",
+      "signatures": [
+        "com.helpshift"
+      ]
+    },
+    {
+      "id": "284",
+      "name": "Herow",
+      "category": "Analytics",
+      "signatures": [
+        "com.connecthings.herow"
+      ]
+    },
+    {
+      "id": "147",
+      "name": "Heyzap (bought by Fyber)",
+      "category": "",
+      "signatures": [
+        "com.heyzap.sdk.ads.",
+        "com.heyzap.mediation."
+      ]
+    },
+    {
+      "id": "26",
+      "name": "HockeyApp",
+      "category": "Crash reporting",
+      "signatures": [
+        "net.hockeyapp."
+      ]
+    },
+    {
+      "id": "209",
+      "name": "Houndify",
+      "category": "Identification",
+      "signatures": [
+        "com.hound"
+      ]
+    },
+    {
+      "id": "333",
+      "name": "Huawei Mobile Services (HMS) Core",
+      "category": "Analytics",
+      "signatures": [
+        "com.huawei.hms.analytics",
+        "com.huawei.hms.location",
+        "com.huawei.hms.plugin.analytics",
+        "com.huawei.hms.plugin.ads",
+        "com.huawei.updatesdk.",
+        "com.huawei.agconnect.",
+        "com.huawei.hms.support.api.push.",
+        "com.huawei.hms.flutter.analytics."
+      ]
+    },
+    {
+      "id": "408",
+      "name": "Huq Sourcekit",
+      "category": "Analytics",
+      "signatures": [
+        "io.huq.sourcekit."
+      ]
+    },
+    {
+      "id": "77",
+      "name": "HyperTrack",
+      "category": "Location",
+      "signatures": [
+        "com.hypertrack",
+        "com.hypertracklive.",
+        "io.hypertrack"
+      ]
+    },
+    {
+      "id": "189",
+      "name": "HyprMX",
+      "category": "Advertisement",
+      "signatures": [
+        "com.hyprmx.android.sdk."
+      ]
+    },
+    {
+      "id": "328",
+      "name": "IAB Open Measurement",
+      "category": "Identification",
+      "signatures": [
+        "com.iab.omid.library",
+        "com.prime31.util.IabHelperImpl",
+        "com.prime31.IAB."
+      ]
+    },
+    {
+      "id": "362",
+      "name": "IBM Digital Analytics",
+      "category": "Analytics",
+      "signatures": [
+        "com.digitalanalytics."
+      ]
+    },
+    {
+      "id": "420",
+      "name": "IBM Mobile Marketing (Acoustic)",
+      "category": "Analytics",
+      "signatures": [
+        "com.ibm.mce.sdk.",
+        "co.acoustic.mobile.push.sdk.",
+        "com.xtify.mce.sdk.",
+        "com.xtify.android.sdk."
+      ]
+    },
+    {
+      "id": "231",
+      "name": "In Loco",
+      "category": "",
+      "signatures": [
+        "com.inlocomedia.android"
+      ]
+    },
+    {
+      "id": "394",
+      "name": "IndoorAtlas",
+      "category": "Analytics",
+      "signatures": [
+        "com.indooratlas.android.sdk"
+      ]
+    },
+    {
+      "id": "197",
+      "name": "INFOnline",
+      "category": "",
+      "signatures": [
+        "de.infonline."
+      ]
+    },
+    {
+      "id": "180",
+      "name": "InMarket",
+      "category": "",
+      "signatures": [
+        "com.inmarket"
+      ]
+    },
+    {
+      "id": "106",
+      "name": "Inmobi",
+      "category": "",
+      "signatures": [
+        "com.inmobi",
+        "in.inmobi."
+      ]
+    },
+    {
+      "id": "301",
+      "name": "Inneractive",
+      "category": "Advertisement",
+      "signatures": [
+        "com.inneractive.api.ads"
+      ]
+    },
+    {
+      "id": "85",
+      "name": "Inrix",
+      "category": "",
+      "signatures": [
+        "com.inrix.sdk"
+      ]
+    },
+    {
+      "id": "409",
+      "name": "Insider",
+      "category": "Analytics",
+      "signatures": [
+        "com.useinsider.insider"
+      ]
+    },
+    {
+      "id": "206",
+      "name": "Instabug",
+      "category": "Crash reporting",
+      "signatures": [
+        "com.instabug."
+      ]
+    },
+    {
+      "id": "204",
+      "name": "Instreamatic (Adman)",
+      "category": "Analytics",
+      "signatures": [
+        "com.instreamatic"
+      ]
+    },
+    {
+      "id": "218",
+      "name": "Integral Ad Science",
+      "category": "",
+      "signatures": [
+        "com.integralads.avid.library"
+      ]
+    },
+    {
+      "id": "351",
+      "name": "IPQualityScore",
+      "category": "Profiling",
+      "signatures": [
+        "com.ipqualityscore."
+      ]
+    },
+    {
+      "id": "232",
+      "name": "IQzone",
+      "category": "Advertisement",
+      "signatures": [
+        "com.iqzone"
+      ]
+    },
+    {
+      "id": "146",
+      "name": "ironSource",
+      "category": "Analytics",
+      "signatures": [
+        "com.ironsource."
+      ]
+    },
+    {
+      "id": "395",
+      "name": "Janrain",
+      "category": "Identification",
+      "signatures": [
+        "com.janrain.android",
+        "com.janrain.android.engage",
+        "com.janrain.android.capture"
+      ]
+    },
+    {
+      "id": "343",
+      "name": "JiGuang Aurora Mobile JPush",
+      "category": "Analytics",
+      "signatures": [
+        "cn.jpush.android"
+      ]
+    },
+    {
+      "id": "344",
+      "name": "Jumio",
+      "category": "Identification",
+      "signatures": [
+        "com.jumio.MobileSDK"
+      ]
+    },
+    {
+      "id": "374",
+      "name": "JumpTap",
+      "category": "Advertisement",
+      "signatures": [
+        "com.jumptap.adtag."
+      ]
+    },
+    {
+      "id": "8",
+      "name": "JW Player",
+      "category": "",
+      "signatures": [
+        "com.longtailvideo.jwplayer."
+      ]
+    },
+    {
+      "id": "262",
+      "name": "Keen",
+      "category": "Analytics",
+      "signatures": [
+        "io.keen.client."
+      ]
+    },
+    {
+      "id": "235",
+      "name": "KIDOZ",
+      "category": "Advertisement",
+      "signatures": [
+        "com.kidoz.sdk"
+      ]
+    },
+    {
+      "id": "214",
+      "name": "Kiip",
+      "category": "Advertisement",
+      "signatures": [
+        "me.kiip.sdk"
+      ]
+    },
+    {
+      "id": "237",
+      "name": "Kissmetrics",
+      "category": "Analytics",
+      "signatures": [
+        "com.kissmetrics"
+      ]
+    },
+    {
+      "id": "127",
+      "name": "Kochava",
+      "category": "Analytics",
+      "signatures": [
+        "com.kochava.base.",
+        "com.kochava.android.tracker.",
+        ".kochavaccpa."
+      ]
+    },
+    {
+      "id": "59",
+      "name": "Kontakt",
+      "category": "Analytics",
+      "signatures": [
+        "com.kontakt.sdk.android."
+      ]
+    },
+    {
+      "id": "28",
+      "name": "LeanPlum",
+      "category": "Analytics",
+      "signatures": [
+        "com.leanplum."
+      ]
+    },
+    {
+      "id": "345",
+      "name": "Lenddo",
+      "category": "Analytics",
+      "signatures": [
+        "com.lenddo.mobile"
+      ]
+    },
+    {
+      "id": "13",
+      "name": "Ligatus",
+      "category": "",
+      "signatures": [
+        ".LigatusManager",
+        ".LigatusViewClient",
+        "com.ligatus.android.adframework"
+      ]
+    },
+    {
+      "id": "79",
+      "name": "Lisnr",
+      "category": "Analytics",
+      "signatures": [
+        "com.lisnr."
+      ]
+    },
+    {
+      "id": "16",
+      "name": "Localytics",
+      "category": "Analytics",
+      "signatures": [
+        "com.localytics.android.",
+        "com.localytics.androidx",
+        "com.localytics.react."
+      ]
+    },
+    {
+      "id": "60",
+      "name": "Locuslabs",
+      "category": "",
+      "signatures": [
+        "com.locuslabs.sdk"
+      ]
+    },
+    {
+      "id": "9",
+      "name": "Loggly",
+      "category": "Analytics",
+      "signatures": [
+        "com.github.tony19.timber.loggly",
+        "com.github.tony19.loggly",
+        "com.visiware.sync2ad.logger.loggly."
+      ]
+    },
+    {
+      "id": "375",
+      "name": "LoopMe",
+      "category": "Advertisement",
+      "signatures": [
+        "com.loopme."
+      ]
+    },
+    {
+      "id": "429",
+      "name": "LotaData",
+      "category": "Analytics",
+      "signatures": [
+        "com.lotadata.moments."
+      ]
+    },
+    {
+      "id": "265",
+      "name": "Lotame",
+      "category": "",
+      "signatures": [
+        "com.lotame.android"
+      ]
+    },
+    {
+      "id": "89",
+      "name": "MAdvertise",
+      "category": "",
+      "signatures": [
+        "com.mngads.sdk",
+        "com.mngads.views",
+        "com.mngads."
+      ]
+    },
+    {
+      "id": "336",
+      "name": "Mail.ru",
+      "category": "",
+      "signatures": [
+        "ru.mail.mrgservice.advertising",
+        "ru.mail.mrgservice.analytics"
+      ]
+    },
+    {
+      "id": "322",
+      "name": "maio by i-mobile",
+      "category": "",
+      "signatures": [
+        "jp.maio.sdk."
+      ]
+    },
+    {
+      "id": "171",
+      "name": "Mapbox",
+      "category": "",
+      "signatures": [
+        "com.mapbox.mapboxsdk.module.telemetry",
+        "com.mapbox.mapboxsdk.maps.TelemetryDefinition",
+        "com.mapbox.android.telemetry."
+      ]
+    },
+    {
+      "id": "430",
+      "name": "Marketo (an Adobe Company)",
+      "category": "Analytics",
+      "signatures": [
+        "com.marketo."
+      ]
+    },
+    {
+      "id": "138",
+      "name": "Matomo (Piwik)",
+      "category": "Analytics",
+      "signatures": [
+        "org.piwik",
+        "org.piwik.mobile",
+        "org.matomo"
+      ]
+    },
+    {
+      "id": "302",
+      "name": "MDOTM",
+      "category": "Advertisement",
+      "signatures": [
+        "com.mdotm.android"
+      ]
+    },
+    {
+      "id": "311",
+      "name": "mediba",
+      "category": "Advertisement",
+      "signatures": [
+        "com.mediba.jp",
+        "mediba.ad.sdk.android.openx"
+      ]
+    },
+    {
+      "id": "303",
+      "name": "Metaps",
+      "category": "Advertisement",
+      "signatures": [
+        "com.metaps"
+      ]
+    },
+    {
+      "id": "246",
+      "name": "Metrics",
+      "category": "Analytics",
+      "signatures": [
+        "com.codahale.metrics"
+      ]
+    },
+    {
+      "id": "243",
+      "name": "Microsoft Visual Studio App Center Analytics",
+      "category": "Analytics",
+      "signatures": [
+        "com.microsoft.appcenter.analytics",
+        "com.microsoft.azure.mobile.analytics"
+      ]
+    },
+    {
+      "id": "238",
+      "name": "Microsoft Visual Studio App Center Crashes",
+      "category": "Crash reporting",
+      "signatures": [
+        "com.microsoft.appcenter.crashes"
+      ]
+    },
+    {
+      "id": "107",
+      "name": "Millennial Media",
+      "category": "",
+      "signatures": [
+        "com.millennialmedia."
+      ]
+    },
+    {
+      "id": "200",
+      "name": "Mintegral",
+      "category": "Analytics",
+      "signatures": [
+        "com.mintegral.",
+        "com.mbridge.msdk."
+      ]
+    },
+    {
+      "id": "118",
+      "name": "MixPanel",
+      "category": "Analytics",
+      "signatures": [
+        "com.mixpanel."
+      ]
+    },
+    {
+      "id": "61",
+      "name": "Moat",
+      "category": "Analytics",
+      "signatures": [
+        "com.moat.analytics.mobile."
+      ]
+    },
+    {
+      "id": "185",
+      "name": "MobFox",
+      "category": "Analytics",
+      "signatures": [
+        "com.mobfox.",
+        "com.adsdk.sdk."
+      ]
+    },
+    {
+      "id": "63",
+      "name": "Mobile Engagement",
+      "category": "Analytics",
+      "signatures": [
+        "com.ubikod.capptain.",
+        "com.microsoft.azure.engagement."
+      ]
+    },
+    {
+      "id": "215",
+      "name": "MobPower",
+      "category": "Advertisement",
+      "signatures": [
+        "com.mobpower."
+      ]
+    },
+    {
+      "id": "159",
+      "name": "Mobvista",
+      "category": "Analytics",
+      "signatures": [
+        "com.mobvista."
+      ]
+    },
+    {
+      "id": "396",
+      "name": "MOCA",
+      "category": "Analytics",
+      "signatures": [
+        "com.innoquant.moca"
+      ]
+    },
+    {
+      "id": "268",
+      "name": "MoEngage",
+      "category": "Analytics",
+      "signatures": [
+        "com.moengage."
+      ]
+    },
+    {
+      "id": "208",
+      "name": "Moodmedia",
+      "category": "Advertisement",
+      "signatures": [
+        "com.moodmedia"
+      ]
+    },
+    {
+      "id": "410",
+      "name": "Mopinion",
+      "category": "Analytics",
+      "signatures": [
+        "com.mopinion.mopinionsdk"
+      ]
+    },
+    {
+      "id": "221",
+      "name": "Mozilla Telemetry",
+      "category": "",
+      "signatures": [
+        "org.mozilla.telemetry",
+        "org.mozilla.gecko.telemetry",
+        "mozilla.telemetry.glean.",
+        "org.mozilla.fenix.GleanMetrics",
+        "org.mozilla.fenix.components.metrics"
+      ]
+    },
+    {
+      "id": "18",
+      "name": "mParticle",
+      "category": "Analytics",
+      "signatures": [
+        "com.mparticle"
+      ]
+    },
+    {
+      "id": "198",
+      "name": "myTarget",
+      "category": "Advertisement",
+      "signatures": [
+        "com.my.target."
+      ]
+    },
+    {
+      "id": "175",
+      "name": "myTracker",
+      "category": "",
+      "signatures": [
+        "com.my.tracker."
+      ]
+    },
+    {
+      "id": "74",
+      "name": "NativeX",
+      "category": "",
+      "signatures": [
+        "com.nativex"
+      ]
+    },
+    {
+      "id": "222",
+      "name": "nend",
+      "category": "Advertisement",
+      "signatures": [
+        "net.nend.android",
+        "net.nend.unity."
+      ]
+    },
+    {
+      "id": "130",
+      "name": "New Relic",
+      "category": "Analytics",
+      "signatures": [
+        "com.newrelic.agent.",
+        "com.newrelic.mobile."
+      ]
+    },
+    {
+      "id": "33",
+      "name": "Nexage",
+      "category": "",
+      "signatures": [
+        "com.nexage.android.",
+        "org.nexage."
+      ]
+    },
+    {
+      "id": "244",
+      "name": "Nielsen",
+      "category": "Analytics",
+      "signatures": [
+        "com.nielsen.app"
+      ]
+    },
+    {
+      "id": "411",
+      "name": "OfferToro",
+      "category": "Advertisement",
+      "signatures": [
+        "com.offertoro.sdk."
+      ]
+    },
+    {
+      "id": "34",
+      "name": "Ogury Presage",
+      "category": "",
+      "signatures": [
+        "io.presage."
+      ]
+    },
+    {
+      "id": "43",
+      "name": "Omniture",
+      "category": "Analytics",
+      "signatures": [
+        "com.omniture.",
+        "com.adobe.adms.measurement."
+      ]
+    },
+    {
+      "id": "355",
+      "name": "OneAudience",
+      "category": "Analytics",
+      "signatures": [
+        "com.oneaudience.sdk."
+      ]
+    },
+    {
+      "id": "193",
+      "name": "OneSignal",
+      "category": "",
+      "signatures": [
+        "com.onesignal."
+      ]
+    },
+    {
+      "id": "213",
+      "name": "Ooyala",
+      "category": "Advertisement",
+      "signatures": [
+        "com.ooyala"
+      ]
+    },
+    {
+      "id": "356",
+      "name": "OpenBack",
+      "category": "",
+      "signatures": [
+        "com.openback"
+      ]
+    },
+    {
+      "id": "44",
+      "name": "OpenLocate",
+      "category": "Location",
+      "signatures": [
+        "com.safegraph.",
+        "com.openlocate"
+      ]
+    },
+    {
+      "id": "352",
+      "name": "Opensignal",
+      "category": "Analytics",
+      "signatures": [
+        "com.opensignal.datacollection."
+      ]
+    },
+    {
+      "id": "412",
+      "name": "OpenTelemetry (OpenCensus, OpenTracing)",
+      "category": "Analytics",
+      "signatures": [
+        "io.opencensus",
+        "io.opentelemetry"
+      ]
+    },
+    {
+      "id": "210",
+      "name": "OpenX",
+      "category": "Analytics",
+      "signatures": [
+        "com.openx.view.plugplay",
+        "com.openx.android_sdk_openx"
+      ]
+    },
+    {
+      "id": "172",
+      "name": "Optimizely",
+      "category": "Analytics",
+      "signatures": [
+        "com.optimizely."
+      ]
+    },
+    {
+      "id": "182",
+      "name": "OtherLevels",
+      "category": "",
+      "signatures": [
+        "com.otherlevels."
+      ]
+    },
+    {
+      "id": "11",
+      "name": "OutBrain",
+      "category": "",
+      "signatures": [
+        "com.outbrain."
+      ]
+    },
+    {
+      "id": "316",
+      "name": "OzTAM",
+      "category": "Analytics",
+      "signatures": [
+        "au.com.oztam."
+      ]
+    },
+    {
+      "id": "363",
+      "name": "Pangle",
+      "category": "Advertisement",
+      "signatures": [
+        "com.bytedance",
+        "com.pgl",
+        "com.pangle.global"
+      ]
+    },
+    {
+      "id": "304",
+      "name": "Parse.ly",
+      "category": "Analytics",
+      "signatures": [
+        "com.parsely.parselyandroid"
+      ]
+    },
+    {
+      "id": "416",
+      "name": "Pendo",
+      "category": "Analytics",
+      "signatures": [
+        "sdk.insert.io.",
+        "sdk.pendo.io."
+      ]
+    },
+    {
+      "id": "166",
+      "name": "Persona.ly",
+      "category": "",
+      "signatures": [
+        "ly.persona.sdk"
+      ]
+    },
+    {
+      "id": "181",
+      "name": "Pilgrim by Foursquare",
+      "category": "Location",
+      "signatures": [
+        "com.foursquare.pilgrim",
+        "com.foursquare.pilgrimsdk.android"
+      ]
+    },
+    {
+      "id": "439",
+      "name": "Pincrux",
+      "category": "Advertisement",
+      "signatures": [
+        "com.pincrux."
+      ]
+    },
+    {
+      "id": "261",
+      "name": "PingStart",
+      "category": "Advertisement",
+      "signatures": [
+        "com.pingstart.adsdk."
+      ]
+    },
+    {
+      "id": "160",
+      "name": "Placed",
+      "category": "",
+      "signatures": [
+        "com.placed.client"
+      ]
+    },
+    {
+      "id": "285",
+      "name": "Placer",
+      "category": "Analytics",
+      "signatures": [
+        "com.placer.client.Placer"
+      ]
+    },
+    {
+      "id": "431",
+      "name": "PlaytestCloud Event Tracking",
+      "category": "Analytics",
+      "signatures": [
+        "com.playtestcloud.Analytics"
+      ]
+    },
+    {
+      "id": "417",
+      "name": "Plexure",
+      "category": "Analytics",
+      "signatures": [
+        "co.vmob.sdk"
+      ]
+    },
+    {
+      "id": "397",
+      "name": "Point Inside",
+      "category": "Analytics",
+      "signatures": [
+        "com.pointinside"
+      ]
+    },
+    {
+      "id": "346",
+      "name": "POKKT",
+      "category": "Advertisement",
+      "signatures": [
+        "com.pokkt.sdk."
+      ]
+    },
+    {
+      "id": "305",
+      "name": "Pollfish",
+      "category": "Profiling",
+      "signatures": [
+        "com.pollfish"
+      ]
+    },
+    {
+      "id": "347",
+      "name": "Prebid Mobile",
+      "category": "Advertisement",
+      "signatures": [
+        "org.prebid.mobile"
+      ]
+    },
+    {
+      "id": "357",
+      "name": "PredicIO",
+      "category": "Identification",
+      "signatures": [
+        "com.telescope.android",
+        "io.predic.tracker"
+      ]
+    },
+    {
+      "id": "398",
+      "name": "Proximi.io",
+      "category": "Analytics",
+      "signatures": [
+        "io.proximi.proximiiolibrary"
+      ]
+    },
+    {
+      "id": "236",
+      "name": "PubMatic",
+      "category": "Advertisement",
+      "signatures": [
+        "com.pubmatic.sdk"
+      ]
+    },
+    {
+      "id": "183",
+      "name": "PubNative",
+      "category": "Advertisement",
+      "signatures": [
+        "net.pubnative"
+      ]
+    },
+    {
+      "id": "223",
+      "name": "Pusher",
+      "category": "",
+      "signatures": [
+        "com.pusher.client."
+      ]
+    },
+    {
+      "id": "286",
+      "name": "PushSpring",
+      "category": "",
+      "signatures": [
+        "com.pushspring.sdk.PushSpring"
+      ]
+    },
+    {
+      "id": "39",
+      "name": "Pushwoosh",
+      "category": "",
+      "signatures": [
+        "com.pushwoosh"
+      ]
+    },
+    {
+      "id": "287",
+      "name": "Pyze",
+      "category": "Analytics",
+      "signatures": [
+        "com.pyze."
+      ]
+    },
+    {
+      "id": "306",
+      "name": "Qualtrics",
+      "category": "",
+      "signatures": [
+        "com.qualtrics.digital."
+      ]
+    },
+    {
+      "id": "133",
+      "name": "Quantcast",
+      "category": "Analytics",
+      "signatures": [
+        "com.quantcast.measurement.service."
+      ]
+    },
+    {
+      "id": "288",
+      "name": "Radar",
+      "category": "",
+      "signatures": [
+        "io.radar.sdk.Radar"
+      ]
+    },
+    {
+      "id": "94",
+      "name": "Radius Networks",
+      "category": "Analytics",
+      "signatures": [
+        "com.radiusnetworks"
+      ]
+    },
+    {
+      "id": "376",
+      "name": "Raygun",
+      "category": "Crash reporting",
+      "signatures": [
+        "com.mindscapehq.android.raygun4android"
+      ]
+    },
+    {
+      "id": "317",
+      "name": "Receptiv (formerly Mediabrix)",
+      "category": "Advertisement",
+      "signatures": [
+        "com.mediabrix.android"
+      ]
+    },
+    {
+      "id": "247",
+      "name": "Repro",
+      "category": "Analytics",
+      "signatures": [
+        "io.repro.android."
+      ]
+    },
+    {
+      "id": "88",
+      "name": "Retency",
+      "category": "Analytics",
+      "signatures": [
+        "com.retency.sdk.android"
+      ]
+    },
+    {
+      "id": "245",
+      "name": "Reveal Mobile",
+      "category": "Analytics",
+      "signatures": [
+        "com.stepleaderdigital.reveal"
+      ]
+    },
+    {
+      "id": "263",
+      "name": "Revmob",
+      "category": "Advertisement",
+      "signatures": [
+        "com.revmob.ads."
+      ]
+    },
+    {
+      "id": "377",
+      "name": "RjFun",
+      "category": "Advertisement",
+      "signatures": [
+        "com.rjfun.cordova.ad",
+        "com.rjfun.cordova.admob"
+      ]
+    },
+    {
+      "id": "432",
+      "name": "Rollbar",
+      "category": "Crash reporting",
+      "signatures": [
+        "com.rollbar.android."
+      ]
+    },
+    {
+      "id": "289",
+      "name": "Roximity",
+      "category": "Location",
+      "signatures": [
+        "com.roximity.sdk."
+      ]
+    },
+    {
+      "id": "145",
+      "name": "Rubicon Project",
+      "category": "Analytics",
+      "signatures": [
+        "com.rfm.sdk"
+      ]
+    },
+    {
+      "id": "20",
+      "name": "S4M",
+      "category": "Analytics",
+      "signatures": [
+        "com.sam4mobile.",
+        ".S4MAnalytic"
+      ]
+    },
+    {
+      "id": "220",
+      "name": "Salesforce Marketing Cloud",
+      "category": "",
+      "signatures": [
+        "com.salesforce.marketingcloud"
+      ]
+    },
+    {
+      "id": "148",
+      "name": "SAP CDC (Gigya)",
+      "category": "Analytics",
+      "signatures": [
+        "com.gigya."
+      ]
+    },
+    {
+      "id": "84",
+      "name": "Scandit",
+      "category": "Analytics",
+      "signatures": [
+        "com.scandit."
+      ]
+    },
+    {
+      "id": "30",
+      "name": "Schibsted",
+      "category": "",
+      "signatures": [
+        ".schibsted."
+      ]
+    },
+    {
+      "id": "399",
+      "name": "ScoreLoop",
+      "category": "",
+      "signatures": [
+        "com.scoreloop.client.android"
+      ]
+    },
+    {
+      "id": "62",
+      "name": "Segment",
+      "category": "Analytics",
+      "signatures": [
+        "com.segment.analytics."
+      ]
+    },
+    {
+      "id": "144",
+      "name": "Sense360",
+      "category": "Analytics",
+      "signatures": [
+        "com.sense360.android."
+      ]
+    },
+    {
+      "id": "143",
+      "name": "Sensoro",
+      "category": "",
+      "signatures": [
+        "com.sensoro.beacon.kit.",
+        "com.sensoro.cloud"
+      ]
+    },
+    {
+      "id": "248",
+      "name": "Sensors Analytics",
+      "category": "Analytics",
+      "signatures": [
+        "com.sensorsdata.analytics.android.sdk"
+      ]
+    },
+    {
+      "id": "290",
+      "name": "Sentiance",
+      "category": "",
+      "signatures": [
+        "com.sentiance.sdk."
+      ]
+    },
+    {
+      "id": "447",
+      "name": "Sentry",
+      "category": "Crash reporting",
+      "signatures": [
+        "io.sentry.",
+        "com.joshdholtz.sentry"
+      ]
+    },
+    {
+      "id": "186",
+      "name": "ShallWeAD",
+      "category": "",
+      "signatures": [
+        "com.jm.co.shallwead.sdk.",
+        "com.co.shallwead.sdk."
+      ]
+    },
+    {
+      "id": "81",
+      "name": "Shopkick",
+      "category": "Analytics",
+      "signatures": [
+        "com.shopkick.sdk.api.",
+        "com.shopkick.fetchers."
+      ]
+    },
+    {
+      "id": "86",
+      "name": "Signal360",
+      "category": "Analytics",
+      "signatures": [
+        "com.signal360.sdk.core.",
+        "com.sonicnotify.sdk.core.",
+        "com.rnsignal360"
+      ]
+    },
+    {
+      "id": "353",
+      "name": "SignalFrame",
+      "category": "Location",
+      "signatures": [
+        "com.wirelessregistry.observersdk."
+      ]
+    },
+    {
+      "id": "80",
+      "name": "SilverPush",
+      "category": "Analytics",
+      "signatures": [
+        "com.silverpush."
+      ]
+    },
+    {
+      "id": "142",
+      "name": "Singlespot",
+      "category": "Analytics",
+      "signatures": [
+        "com.sptproximitykit."
+      ]
+    },
+    {
+      "id": "251",
+      "name": "Singular",
+      "category": "Analytics",
+      "signatures": [
+        "com.singular.sdk"
+      ]
+    },
+    {
+      "id": "22",
+      "name": "Sizmek",
+      "category": "Analytics",
+      "signatures": [
+        ".sizmek."
+      ]
+    },
+    {
+      "id": "348",
+      "name": "SK planet Tad",
+      "category": "Advertisement",
+      "signatures": [
+        "com.skplanet.tad"
+      ]
+    },
+    {
+      "id": "83",
+      "name": "Smaato",
+      "category": "",
+      "signatures": [
+        "com.smaato."
+      ]
+    },
+    {
+      "id": "7",
+      "name": "Smart",
+      "category": "",
+      "signatures": [
+        "com.smartadserver."
+      ]
+    },
+    {
+      "id": "291",
+      "name": "SmartLook",
+      "category": "Profiling",
+      "signatures": [
+        "com.smartlook.sdk.smartlook."
+      ]
+    },
+    {
+      "id": "433",
+      "name": "Snap Ad Kit",
+      "category": "Advertisement",
+      "signatures": [
+        "com.snap.adkit",
+        "com.snap.appadskit"
+      ]
+    },
+    {
+      "id": "413",
+      "name": "Snapchat Login Kit",
+      "category": "Identification",
+      "signatures": [
+        "com.snapchat.kit.sdk.SnapLogin"
+      ]
+    },
+    {
+      "id": "108",
+      "name": "Snowplow",
+      "category": "Analytics",
+      "signatures": [
+        "com.snowplowanalytics."
+      ]
+    },
+    {
+      "id": "422",
+      "name": "Solar2D (Corona)",
+      "category": "Analytics",
+      "signatures": [
+        "com.ansca.corona"
+      ]
+    },
+    {
+      "id": "164",
+      "name": "Soomla",
+      "category": "",
+      "signatures": [
+        "com.soomla."
+      ]
+    },
+    {
+      "id": "349",
+      "name": "Split",
+      "category": "Analytics",
+      "signatures": [
+        "io.split.android."
+      ]
+    },
+    {
+      "id": "242",
+      "name": "Splunk MINT",
+      "category": "Analytics",
+      "signatures": [
+        "com.splunk.mint"
+      ]
+    },
+    {
+      "id": "292",
+      "name": "Square Metrics",
+      "category": "",
+      "signatures": [
+        "com.beaconinside.proximitysdk.ProximityService"
+      ]
+    },
+    {
+      "id": "195",
+      "name": "Startapp",
+      "category": "Analytics",
+      "signatures": [
+        "com.startapp."
+      ]
+    },
+    {
+      "id": "378",
+      "name": "SuperAwesome",
+      "category": "Advertisement",
+      "signatures": [
+        "tv.superawesome.sdk",
+        "tv.superawesome.lib."
+      ]
+    },
+    {
+      "id": "110",
+      "name": "Supersonic Ads",
+      "category": "",
+      "signatures": [
+        "com.supersonic.adapters.supersonicads",
+        "com.supersonicads.sdk"
+      ]
+    },
+    {
+      "id": "418",
+      "name": "Swirl",
+      "category": "",
+      "signatures": [
+        "com.swirl"
+      ]
+    },
+    {
+      "id": "192",
+      "name": "Swrve",
+      "category": "Analytics",
+      "signatures": [
+        "com.swrve.sdk"
+      ]
+    },
+    {
+      "id": "24",
+      "name": "Sync2Ad",
+      "category": "Analytics",
+      "signatures": [
+        "com.visiware.sync2ad.dmp."
+      ]
+    },
+    {
+      "id": "434",
+      "name": "Synerise",
+      "category": "Profiling",
+      "signatures": [
+        "com.synerise.sdk"
+      ]
+    },
+    {
+      "id": "173",
+      "name": "Taboola",
+      "category": "",
+      "signatures": [
+        "com.taboola."
+      ]
+    },
+    {
+      "id": "45",
+      "name": "TagCommander (Commanders Act.)",
+      "category": "Analytics",
+      "signatures": [
+        "com.tagcommander."
+      ]
+    },
+    {
+      "id": "293",
+      "name": "TalkingData",
+      "category": "Analytics",
+      "signatures": [
+        "com.talkingdata.sdk.",
+        "com.tendcloud.tenddata.",
+        "com.talkingdata.appanalytics.",
+        "com.talkingdata.adtracking.",
+        "com.tendcloud.appcpa.",
+        "com.apptalkingdata.push.",
+        "com.gametalkingdata.push."
+      ]
+    },
+    {
+      "id": "307",
+      "name": "Tamoco",
+      "category": "Location",
+      "signatures": [
+        "com.tamoco.sdk"
+      ]
+    },
+    {
+      "id": "258",
+      "name": "Tapdaq",
+      "category": "Advertisement",
+      "signatures": [
+        "com.tapdaq.sdk.",
+        "com.tapdaq.adapters."
+      ]
+    },
+    {
+      "id": "199",
+      "name": "Tapjoy",
+      "category": "",
+      "signatures": [
+        "com.tapjoy."
+      ]
+    },
+    {
+      "id": "211",
+      "name": "Taplytics",
+      "category": "Analytics",
+      "signatures": [
+        "com.taplytics.sdk"
+      ]
+    },
+    {
+      "id": "380",
+      "name": "Tappx",
+      "category": "Advertisement",
+      "signatures": [
+        "com.tappx.sdk.android"
+      ]
+    },
+    {
+      "id": "379",
+      "name": "TapResearch",
+      "category": "Analytics",
+      "signatures": [
+        "com.tapr.sdk.",
+        "com.tapr.internal.",
+        "com.tapr.helpers."
+      ]
+    },
+    {
+      "id": "250",
+      "name": "Tapstream",
+      "category": "Analytics",
+      "signatures": [
+        "com.tapstream.sdk"
+      ]
+    },
+    {
+      "id": "230",
+      "name": "Teads",
+      "category": "Advertisement",
+      "signatures": [
+        "tv.teads.",
+        "teads.tv."
+      ]
+    },
+    {
+      "id": "270",
+      "name": "Tealeaf",
+      "category": "Analytics",
+      "signatures": [
+        "com.tl.uic.Tealeaf"
+      ]
+    },
+    {
+      "id": "32",
+      "name": "Tealium",
+      "category": "Analytics",
+      "signatures": [
+        ".tealium."
+      ]
+    },
+    {
+      "id": "1",
+      "name": "Teemo",
+      "category": "Analytics",
+      "signatures": [
+        "com.databerries.",
+        "com.geolocstation."
+      ]
+    },
+    {
+      "id": "87",
+      "name": "TeleQuid",
+      "category": "",
+      "signatures": [
+        "com.telequid."
+      ]
+    },
+    {
+      "id": "112",
+      "name": "Tencent Map LBS",
+      "category": "",
+      "signatures": [
+        "com.tencent.lbs"
+      ]
+    },
+    {
+      "id": "113",
+      "name": "Tencent MobWin",
+      "category": "",
+      "signatures": [
+        "com.tencent.mobwin"
+      ]
+    },
+    {
+      "id": "114",
+      "name": "Tencent MTA",
+      "category": "Analytics",
+      "signatures": [
+        "com.tencent.mta"
+      ]
+    },
+    {
+      "id": "116",
+      "name": "Tencent Stats",
+      "category": "Analytics",
+      "signatures": [
+        "com.tencent.stat",
+        "com.tencent.wxop.stat"
+      ]
+    },
+    {
+      "id": "117",
+      "name": "Tencent Weiyun",
+      "category": "",
+      "signatures": [
+        "com.tencent.weiyun"
+      ]
+    },
+    {
+      "id": "249",
+      "name": "Tenjin",
+      "category": "Analytics",
+      "signatures": [
+        "com.tenjin.android."
+      ]
+    },
+    {
+      "id": "381",
+      "name": "ThinkingData Analytics",
+      "category": "Analytics",
+      "signatures": [
+        "cn.thinkingdata."
+      ]
+    },
+    {
+      "id": "29",
+      "name": "Tinder Analytics",
+      "category": "Analytics",
+      "signatures": [
+        "com.tinder.analytics",
+        "com.tinder.ads"
+      ]
+    },
+    {
+      "id": "225",
+      "name": "TNK Factory",
+      "category": "Advertisement",
+      "signatures": [
+        "com.tnkfactory.ad"
+      ]
+    },
+    {
+      "id": "419",
+      "name": "Treasure Data",
+      "category": "Analytics",
+      "signatures": [
+        "com.treasuredata"
+      ]
+    },
+    {
+      "id": "38",
+      "name": "Tune",
+      "category": "Analytics",
+      "signatures": [
+        "com.tune",
+        "com.mobileapptracker"
+      ]
+    },
+    {
+      "id": "318",
+      "name": "Tutela",
+      "category": "",
+      "signatures": [
+        "com.tutelatechnologies.sdk"
+      ]
+    },
+    {
+      "id": "440",
+      "name": "Tutucloud",
+      "category": "",
+      "signatures": [
+        "org.lasque.tusdk.core",
+        "org.lasque.tusdkpulse.core"
+      ]
+    },
+    {
+      "id": "319",
+      "name": "Twine Data",
+      "category": "",
+      "signatures": [
+        "com.twine.sdk"
+      ]
+    },
+    {
+      "id": "35",
+      "name": "Twitter MoPub",
+      "category": "Analytics",
+      "signatures": [
+        "com.mopub."
+      ]
+    },
+    {
+      "id": "78",
+      "name": "Uber Analytics",
+      "category": "Analytics",
+      "signatures": [
+        "com.ubercab.analytics.",
+        "com.ubercab.library.metrics.analytics.",
+        "com.ubercab.client.core.analytics."
+      ]
+    },
+    {
+      "id": "119",
+      "name": "Umeng Analytics",
+      "category": "",
+      "signatures": [
+        "com.umeng.analytics"
+      ]
+    },
+    {
+      "id": "120",
+      "name": "Umeng Feedback",
+      "category": "",
+      "signatures": [
+        "com.umeng.fb"
+      ]
+    },
+    {
+      "id": "313",
+      "name": "Unacast Pure",
+      "category": "Location",
+      "signatures": [
+        "com.pure.internal.",
+        "com.pure.sdk."
+      ]
+    },
+    {
+      "id": "121",
+      "name": "Unity3d Ads",
+      "category": "Advertisement",
+      "signatures": [
+        "com.unity3d.services",
+        "com.unity3d.ads"
+      ]
+    },
+    {
+      "id": "254",
+      "name": "Upsight",
+      "category": "Analytics",
+      "signatures": [
+        "com.upsight.android"
+      ]
+    },
+    {
+      "id": "123",
+      "name": "Urbanairship",
+      "category": "",
+      "signatures": [
+        "com.urbanairship"
+      ]
+    },
+    {
+      "id": "435",
+      "name": "UserExperior",
+      "category": "Crash reporting",
+      "signatures": [
+        "com.userexperior"
+      ]
+    },
+    {
+      "id": "253",
+      "name": "UXCam",
+      "category": "Analytics",
+      "signatures": [
+        "com.uxcam."
+      ]
+    },
+    {
+      "id": "436",
+      "name": "Vdopia",
+      "category": "Advertisement",
+      "signatures": [
+        "com.vdopia.client.android.",
+        "com.vdopia.ads."
+      ]
+    },
+    {
+      "id": "37",
+      "name": "Vectaury",
+      "category": "Analytics",
+      "signatures": [
+        "io.vectaury."
+      ]
+    },
+    {
+      "id": "441",
+      "name": "Veloxity",
+      "category": "Advertisement",
+      "signatures": [
+        "net.veloxity."
+      ]
+    },
+    {
+      "id": "320",
+      "name": "Verizon Ads",
+      "category": "Analytics",
+      "signatures": [
+        "com.verizon.ads",
+        "com.verizondigitalmedia.mobile.",
+        "com.oath.mobile."
+      ]
+    },
+    {
+      "id": "259",
+      "name": "Verve",
+      "category": "Advertisement",
+      "signatures": [
+        "com.vervewireless.advert."
+      ]
+    },
+    {
+      "id": "383",
+      "name": "Virgo Mobile",
+      "category": "Advertisement",
+      "signatures": [
+        "com.virgo.ads."
+      ]
+    },
+    {
+      "id": "382",
+      "name": "VKontakte SDK",
+      "category": "Identification",
+      "signatures": [
+        "com.vk.sdk.",
+        "com.vk.api.sdk."
+      ]
+    },
+    {
+      "id": "308",
+      "name": "Vpon",
+      "category": "Analytics",
+      "signatures": [
+        "com.vpon.ads",
+        "com.vpadn.analytics",
+        "com.vpadn.ads.",
+        "com.vpadn.widget."
+      ]
+    },
+    {
+      "id": "169",
+      "name": "Vungle",
+      "category": "Advertisement",
+      "signatures": [
+        "com.vungle.publisher.",
+        "com.vungle.warren."
+      ]
+    },
+    {
+      "id": "6",
+      "name": "Weborama",
+      "category": "Analytics",
+      "signatures": [
+        "com.weborama."
+      ]
+    },
+    {
+      "id": "239",
+      "name": "Webtrekk",
+      "category": "Analytics",
+      "signatures": [
+        "com.webtrekk.webtrekksdk"
+      ]
+    },
+    {
+      "id": "129",
+      "name": "Webtrends",
+      "category": "Analytics",
+      "signatures": [
+        "com.webtrends.mobile.analytics.",
+        "com.webtrends.mobile.android"
+      ]
+    },
+    {
+      "id": "76",
+      "name": "WeChat Location",
+      "category": "",
+      "signatures": [
+        "com.tencent.map.geolocation",
+        "com.tencent.mm.plugin.location.",
+        "com.tencent.mm.plugin.location_soso.",
+        "com.tencent.mm.plugin.location_google"
+      ]
+    },
+    {
+      "id": "14",
+      "name": "Widespace",
+      "category": "",
+      "signatures": [
+        "com.widespace."
+      ]
+    },
+    {
+      "id": "234",
+      "name": "Wootric",
+      "category": "Analytics",
+      "signatures": [
+        "com.wootric.androidsdk."
+      ]
+    },
+    {
+      "id": "354",
+      "name": "X-Mode",
+      "category": "Analytics",
+      "signatures": [
+        "io.xmode.BcnConfig",
+        "io.xmode.locationsdk",
+        "io.mysdk."
+      ]
+    },
+    {
+      "id": "124",
+      "name": "Yandex Ad",
+      "category": "Advertisement",
+      "signatures": [
+        "com.yandex.mobile.ads"
+      ]
+    },
+    {
+      "id": "212",
+      "name": "Yinzcam Sobek",
+      "category": "Analytics",
+      "signatures": [
+        "com.yinzcam.sobek"
+      ]
+    },
+    {
+      "id": "442",
+      "name": "Yoadx",
+      "category": "Advertisement",
+      "signatures": [
+        "com.yoadx.yoadx."
+      ]
+    },
+    {
+      "id": "364",
+      "name": "YOC VIS.X",
+      "category": "Advertisement",
+      "signatures": [
+        "com.yoc.visx"
+      ]
+    },
+    {
+      "id": "228",
+      "name": "YouAppi",
+      "category": "",
+      "signatures": [
+        "com.youappi.sdk."
+      ]
+    },
+    {
+      "id": "448",
+      "name": "Yueying Crash SDK",
+      "category": "Crash reporting",
+      "signatures": [
+        "com.uc.crashsdk",
+        "com.uc2.crashsdk"
+      ]
+    },
+    {
+      "id": "309",
+      "name": "YuMe",
+      "category": "Advertisement",
+      "signatures": [
+        "com.yume.android"
+      ]
+    },
+    {
+      "id": "310",
+      "name": "Zapr",
+      "category": "Analytics",
+      "signatures": [
+        "com.redbricklane.zapr"
+      ]
+    },
+    {
+      "id": "414",
+      "name": "Zendrive",
+      "category": "Analytics",
+      "signatures": [
+        "com.zendrive.sdk."
+      ]
+    },
+    {
+      "id": "384",
+      "name": "Zoho Analytics",
+      "category": "Analytics",
+      "signatures": [
+        "com.zoho.zanalytics."
+      ]
+    }
+  ]
+}

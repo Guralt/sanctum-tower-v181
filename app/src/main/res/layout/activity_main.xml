@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_sanctum_night">
+
+    <ImageView
+        android:id="@+id/halo_motif"
+        android:layout_width="320dp"
+        android:layout_height="320dp"
+        android:contentDescription="@null"
+        android:src="@drawable/bg_halo_motif"
+        app:layout_constraintBottom_toTopOf="@id/bottom_dock_container"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <include
+        android:id="@+id/app_bar_main"
+        layout="@layout/app_bar_main"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <com.sanctum.tower.views.FloatingGlassDockLayout
+        android:id="@+id/bottom_dock_container"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="10dp"
+        android:layout_marginEnd="10dp"
+        android:layout_marginBottom="8dp"
+        app:layout_constraintBottom_toBottomOf="parent">
+
+        <com.sanctum.tower.views.BottomDockBackdropView
+            android:id="@+id/bottom_dock_backdrop"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <com.google.android.material.bottomnavigation.BottomNavigationView
+            android:id="@+id/bottom_nav"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@android:color/transparent"
+            android:paddingTop="2dp"
+            android:paddingBottom="8dp"
+            app:elevation="0dp"
+            app:itemActiveIndicatorStyle="@style/Widget.SanctumTower.BottomNavigationView.ActiveIndicator"
+            app:itemIconTint="@color/nav_item_icon_tint"
+            app:itemTextColor="@color/nav_item_icon_tint"
+            app:labelVisibilityMode="labeled"
+            app:menu="@menu/nav_main" />
+    </com.sanctum.tower.views.FloatingGlassDockLayout>
+</androidx.constraintlayout.widget.ConstraintLayout>

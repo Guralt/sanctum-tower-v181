@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@android:color/transparent">
+
+    <FrameLayout
+        android:id="@+id/picker_canvas_host"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <LinearLayout
+        android:id="@+id/layout_picker_instructions"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|center_horizontal"
+        android:layout_marginHorizontal="20dp"
+        android:layout_marginTop="40dp"
+        android:background="@drawable/bg_glass_dialog"
+        android:elevation="6dp"
+        android:gravity="center"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="8dp">
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/tv_picker_instructions"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:maxWidth="320dp"
+            android:textAppearance="?attr/textAppearanceBodySmall"
+            android:textColor="@color/md_theme_onSurface"
+            tools:text="Tap anywhere or drag the ring to position the click" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/card_zoom_top"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|end"
+        android:layout_marginTop="48dp"
+        android:layout_marginEnd="16dp"
+        android:background="@drawable/bg_glass_dialog"
+        android:elevation="8dp"
+        android:orientation="vertical"
+        android:padding="4dp"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <com.sanctum.tower.autoclick.overlay.ZoomedImageView
+            android:id="@+id/zoomed_view_top"
+            android:layout_width="160dp"
+            android:layout_height="120dp" />
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/tv_zoom_coords_top"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:paddingVertical="2dp"
+            android:textAppearance="?attr/textAppearanceLabelSmall"
+            android:textColor="@color/color_sanctum_halo"
+            tools:text="540, 960" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/card_zoom_bottom"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_marginEnd="16dp"
+        android:layout_marginBottom="40dp"
+        android:background="@drawable/bg_glass_dialog"
+        android:elevation="8dp"
+        android:orientation="vertical"
+        android:padding="4dp"
+        android:visibility="gone">
+
+        <com.sanctum.tower.autoclick.overlay.ZoomedImageView
+            android:id="@+id/zoomed_view_bottom"
+            android:layout_width="160dp"
+            android:layout_height="120dp" />
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/tv_zoom_coords_bottom"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:paddingVertical="2dp"
+            android:textAppearance="?attr/textAppearanceLabelSmall"
+            android:textColor="@color/color_sanctum_halo"
+            tools:text="540, 960" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/layout_fine_tune"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|start"
+        android:layout_marginStart="16dp"
+        android:layout_marginBottom="40dp"
+        android:background="@drawable/bg_glass_dialog"
+        android:elevation="8dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="10dp"
+        android:paddingVertical="6dp"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/tv_fine_tune_coords"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minWidth="86dp"
+            android:textAppearance="?attr/textAppearanceLabelMedium"
+            android:textColor="@color/color_sanctum_halo"
+            tools:text="540, 960" />
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/btn_nudge_step"
+            android:layout_width="wrap_content"
+            android:layout_height="32dp"
+            android:layout_marginStart="4dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:gravity="center"
+            android:minWidth="36dp"
+            android:paddingHorizontal="6dp"
+            android:text="@string/autoclick_picker_step_1px"
+            android:textAppearance="?attr/textAppearanceLabelSmall"
+            android:textColor="@color/md_theme_onSurface" />
+
+        <ImageButton
+            android:id="@+id/btn_nudge_left"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/autoclick_picker_fine_tune"
+            android:src="@drawable/ic_arrow_left"
+            app:tint="@color/md_theme_onSurface" />
+
+        <ImageButton
+            android:id="@+id/btn_nudge_up"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/autoclick_picker_fine_tune"
+            android:src="@drawable/ic_arrow_up"
+            app:tint="@color/md_theme_onSurface" />
+
+        <ImageButton
+            android:id="@+id/btn_nudge_down"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/autoclick_picker_fine_tune"
+            android:src="@drawable/ic_arrow_down"
+            app:tint="@color/md_theme_onSurface" />
+
+        <ImageButton
+            android:id="@+id/btn_nudge_right"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/autoclick_picker_fine_tune"
+            android:src="@drawable/ic_arrow_right"
+            app:tint="@color/md_theme_onSurface" />
+    </LinearLayout>
+</FrameLayout>

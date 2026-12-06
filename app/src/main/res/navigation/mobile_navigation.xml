@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/mobile_navigation"
+    app:startDestination="@+id/nav_home">
+
+    <fragment
+        android:id="@+id/nav_home"
+        android:name="com.sanctum.tower.ui.home.HomeFragment"
+        android:label="@string/app_name" />
+
+    <fragment
+        android:id="@+id/nav_apps"
+        android:name="com.sanctum.tower.ui.apps.AppsFragment"
+        android:label="@string/title_apps" />
+
+    <fragment
+        android:id="@+id/nav_settings"
+        android:name="com.sanctum.tower.ui.settings.SettingsFragment"
+        android:label="@string/title_settings" />
+
+    <fragment
+        android:id="@+id/nav_about"
+        android:name="com.sanctum.tower.ui.about.AboutFragment"
+        android:label="@string/title_about" />
+
+    <fragment
+        android:id="@+id/nav_details"
+        android:name="com.sanctum.tower.ui.details.AppDetailsFragment"
+        android:label="@string/title_app_details">
+        <argument
+            android:name="packageName"
+            app:argType="string" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/nav_rules"
+        android:name="com.sanctum.tower.ui.rules.RulesFragment"
+        android:label="@string/title_rules" />
+
+    <fragment
+        android:id="@+id/nav_running"
+        android:name="com.sanctum.tower.ui.running.RunningFragment"
+        android:label="@string/title_running_apps" />
+
+    <fragment
+        android:id="@+id/nav_usage"
+        android:name="com.sanctum.tower.ui.usage.UsageFragment"
+        android:label="@string/title_usage_stats" />
+
+    <fragment
+        android:id="@+id/nav_debloat"
+        android:name="com.sanctum.tower.ui.debloat.DebloatFragment"
+        android:label="@string/title_debloat" />
+
+    <fragment
+        android:id="@+id/nav_one_click"
+        android:name="com.sanctum.tower.ui.oneclick.OneClickFragment"
+        android:label="@string/title_one_click" />
+
+    <fragment
+        android:id="@+id/nav_auto_click"
+        android:name="com.sanctum.tower.autoclick.ui.AutoClickListFragment"
+        android:label="@string/title_auto_click" />
+
+    <fragment
+        android:id="@+id/nav_autoclick_regular"
+        android:name="com.sanctum.tower.autoclick.ui.RegularConfigFragment"
+        android:label="@string/title_autoclick_regular">
+        <argument
+            android:name="scenarioId"
+            app:argType="string" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/nav_autoclick_smart"
+        android:name="com.sanctum.tower.autoclick.ui.SmartConfigFragment"
+        android:label="@string/title_autoclick_smart">
+        <argument
+            android:name="scenarioId"
+            app:argType="string" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/nav_autoclick_event"
+        android:name="com.sanctum.tower.autoclick.ui.SmartEventFragment"
+        android:label="@string/title_autoclick_event">
+        <argument
+            android:name="scenarioId"
+            app:argType="string" />
+        <argument
+            android:name="eventId"
+            app:argType="string" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/nav_autoclick_counters"
+        android:name="com.sanctum.tower.autoclick.ui.SmartCountersFragment"
+        android:label="@string/title_autoclick_counters">
+        <argument
+            android:name="scenarioId"
+            app:argType="string" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/nav_vpn"
+        android:name="com.sanctum.tower.vpn.ui.VpnFragment"
+        android:label="@string/title_vpn" />
+
+    <fragment
+        android:id="@+id/nav_split_tunnel"
+        android:name="com.sanctum.tower.vpn.ui.SplitTunnelFragment"
+        android:label="@string/vpn_split_tunneling" />
+
+    <fragment
+        android:id="@+id/nav_router_settings"
+        android:name="com.sanctum.tower.vpn.ui.RouterSettingsFragment"
+        android:label="@string/router_settings_title" />
+
+    <fragment
+        android:id="@+id/nav_split_tunnel_apps"
+        android:name="com.sanctum.tower.vpn.ui.SplitTunnelAppsFragment"
+        android:label="@string/vpn_split_apps_picker_title" />
+
+    <fragment
+        android:id="@+id/nav_split_tunnel_list"
+        android:name="com.sanctum.tower.vpn.ui.SplitTunnelListFragment"
+        android:label="@string/vpn_split_tunneling">
+        <argument
+            android:name="listType"
+            app:argType="string" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/nav_apps_with_trackers"
+        android:name="com.sanctum.tower.vpn.ui.AppsWithTrackersFragment"
+        android:label="@string/shield_inapp_apps_screen_title" />
+
+    <fragment
+        android:id="@+id/nav_browser"
+        android:name="com.sanctum.tower.ui.browser.BrowserFragment"
+        android:label="@string/browser_title" />
+
+    <fragment
+        android:id="@+id/nav_site_settings"
+        android:name="com.sanctum.tower.ui.browser.SiteSettingsFragment"
+        android:label="@string/browser_site_settings_title">
+        <argument
+            android:name="siteHost"
+            app:argType="string"
+            app:nullable="true"
+            android:defaultValue="@null" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/nav_neural_transfer"
+        android:name="com.sanctum.tower.transfer.ui.NeuralTransferFragment"
+        android:label="@string/neural_transfer_title" />
+</navigation>

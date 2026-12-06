@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="4dp"
+    android:background="@drawable/bg_glass_tile"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingHorizontal="8dp"
+    android:paddingVertical="5dp">
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/proc_line_name"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:ellipsize="middle"
+        android:maxLines="1"
+        android:textAppearance="?attr/textAppearanceLabelSmall"
+        android:textColor="@color/md_theme_onSurface"
+        tools:text="com.example.app:service" />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/proc_line_state"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="6dp"
+        android:textAppearance="?attr/textAppearanceLabelSmall"
+        android:textColor="@color/color_sanctum_halo"
+        tools:text="S" />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/proc_line_meta"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:textAppearance="?attr/textAppearanceLabelSmall"
+        android:textColor="@color/md_theme_onSurfaceVariant"
+        tools:text="PID 4120 • 18T • 92 MB" />
+</LinearLayout>

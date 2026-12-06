@@ -1,0 +1,402 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+
+    <style name="Theme.Base.Shared" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLayoutInDisplayCutoutMode" tools:targetApi="o_mr1">shortEdges</item>
+        <item name="android:forceDarkAllowed" tools:targetApi="q">false</item>
+        <item name="android:enforceStatusBarContrast" tools:targetApi="q">false</item>
+        <item name="android:enforceNavigationBarContrast" tools:targetApi="q">false</item>
+        <item name="android:windowBackground">@color/color_sanctum_night</item>
+
+        <!-- App-wide default font (body) & centralized TextAppearances -->
+        <item name="android:fontFamily">@font/dotgothic16_regular</item>
+        <item name="fontFamily">@font/dotgothic16_regular</item>
+        <item name="textAppearanceDisplayLarge">@style/TextAppearance.SanctumTower.DisplayLarge</item>
+        <item name="textAppearanceDisplayMedium">@style/TextAppearance.SanctumTower.DisplayMedium</item>
+        <item name="textAppearanceDisplaySmall">@style/TextAppearance.SanctumTower.DisplaySmall</item>
+        <item name="textAppearanceHeadlineLarge">@style/TextAppearance.SanctumTower.HeadlineLarge</item>
+        <item name="textAppearanceHeadlineMedium">@style/TextAppearance.SanctumTower.HeadlineMedium</item>
+        <item name="textAppearanceHeadlineSmall">@style/TextAppearance.SanctumTower.HeadlineSmall</item>
+        <item name="textAppearanceTitleLarge">@style/TextAppearance.SanctumTower.TitleLarge</item>
+        <item name="textAppearanceTitleMedium">@style/TextAppearance.SanctumTower.TitleMedium</item>
+        <item name="textAppearanceTitleSmall">@style/TextAppearance.SanctumTower.TitleSmall</item>
+        <item name="textAppearanceLabelLarge">@style/TextAppearance.SanctumTower.LabelLarge</item>
+        <item name="textAppearanceLabelMedium">@style/TextAppearance.SanctumTower.LabelMedium</item>
+        <item name="textAppearanceLabelSmall">@style/TextAppearance.SanctumTower.LabelSmall</item>
+        <item name="textAppearanceBodyLarge">@style/TextAppearance.SanctumTower.BodyLarge</item>
+        <item name="textAppearanceBodyMedium">@style/TextAppearance.SanctumTower.BodyMedium</item>
+        <item name="textAppearanceBodySmall">@style/TextAppearance.SanctumTower.BodySmall</item>
+        <item name="textAppearanceLargePopupMenu">@style/TextAppearance.SanctumTower.BodyMedium</item>
+        <item name="textAppearanceSmallPopupMenu">@style/TextAppearance.SanctumTower.BodySmall</item>
+
+        <!-- Widget styles: Toolbar, Tabs, Nav Dock/Rail, Buttons, Dialogs, Menus -->
+        <item name="toolbarStyle">@style/Widget.SanctumTower.Toolbar</item>
+        <item name="tabStyle">@style/Widget.SanctumTower.TabLayout</item>
+        <item name="bottomNavigationStyle">@style/Widget.SanctumTower.BottomNavigationView</item>
+        <item name="navigationRailStyle">@style/Widget.SanctumTower.NavigationRailView</item>
+        <item name="materialButtonStyle">@style/Widget.SanctumTower.Button</item>
+        <item name="materialButtonOutlinedStyle">@style/Widget.SanctumTower.Button.OutlinedButton</item>
+        <item name="materialButtonTonalStyle">@style/Widget.SanctumTower.Button.TonalButton</item>
+        <item name="borderlessButtonStyle">@style/Widget.SanctumTower.Button.TextButton</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.SanctumTower.AlertDialog</item>
+        <item name="popupMenuStyle">@style/Widget.SanctumTower.PopupMenu</item>
+    </style>
+
+    <style name="Theme.Base" parent="Theme.Base.Shared">
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">true</item>
+    </style>
+
+    <style name="Theme.SanctumTower" parent="Theme.Base">
+        <item name="colorPrimary">@color/md_theme_primary</item>
+        <item name="colorOnPrimary">@color/md_theme_onPrimary</item>
+        <item name="colorPrimaryContainer">@color/md_theme_primaryContainer</item>
+        <item name="colorOnPrimaryContainer">@color/md_theme_onPrimaryContainer</item>
+        <item name="colorSecondary">@color/md_theme_secondary</item>
+        <item name="colorOnSecondary">@color/md_theme_onSecondary</item>
+        <item name="colorSecondaryContainer">@color/md_theme_secondaryContainer</item>
+        <item name="colorOnSecondaryContainer">@color/md_theme_onSecondaryContainer</item>
+        <item name="colorTertiary">@color/md_theme_tertiary</item>
+        <item name="colorOnTertiary">@color/md_theme_onTertiary</item>
+        <item name="colorTertiaryContainer">@color/md_theme_tertiaryContainer</item>
+        <item name="colorOnTertiaryContainer">@color/md_theme_onTertiaryContainer</item>
+        <item name="colorError">@color/md_theme_error</item>
+        <item name="colorOnError">@color/md_theme_onError</item>
+        <item name="colorErrorContainer">@color/md_theme_errorContainer</item>
+        <item name="colorOnErrorContainer">@color/md_theme_onErrorContainer</item>
+        <item name="android:colorBackground">@color/md_theme_background</item>
+        <item name="colorOnBackground">@color/md_theme_onBackground</item>
+        <item name="colorSurface">@color/md_theme_surface</item>
+        <item name="colorOnSurface">@color/md_theme_onSurface</item>
+        <item name="colorSurfaceVariant">@color/md_theme_surfaceVariant</item>
+        <item name="colorOnSurfaceVariant">@color/md_theme_onSurfaceVariant</item>
+        <item name="colorOutline">@color/md_theme_outline</item>
+        <item name="colorOutlineVariant">@color/md_theme_outlineVariant</item>
+        <item name="colorSurfaceInverse">@color/md_theme_inverseSurface</item>
+        <item name="colorOnSurfaceInverse">@color/md_theme_inverseOnSurface</item>
+        <item name="colorPrimaryInverse">@color/md_theme_inversePrimary</item>
+        <item name="colorPrimaryFixed">@color/md_theme_primaryFixed</item>
+        <item name="colorOnPrimaryFixed">@color/md_theme_onPrimaryFixed</item>
+        <item name="colorPrimaryFixedDim">@color/md_theme_primaryFixedDim</item>
+        <item name="colorOnPrimaryFixedVariant">@color/md_theme_onPrimaryFixedVariant</item>
+        <item name="colorSecondaryFixed">@color/md_theme_secondaryFixed</item>
+        <item name="colorOnSecondaryFixed">@color/md_theme_onSecondaryFixed</item>
+        <item name="colorSecondaryFixedDim">@color/md_theme_secondaryFixedDim</item>
+        <item name="colorOnSecondaryFixedVariant">@color/md_theme_onSecondaryFixedVariant</item>
+        <item name="colorTertiaryFixed">@color/md_theme_tertiaryFixed</item>
+        <item name="colorOnTertiaryFixed">@color/md_theme_onTertiaryFixed</item>
+        <item name="colorTertiaryFixedDim">@color/md_theme_tertiaryFixedDim</item>
+        <item name="colorOnTertiaryFixedVariant">@color/md_theme_onTertiaryFixedVariant</item>
+        <item name="colorSurfaceDim">@color/md_theme_surfaceDim</item>
+        <item name="colorSurfaceBright">@color/md_theme_surfaceBright</item>
+        <item name="colorSurfaceContainerLowest">@color/md_theme_surfaceContainerLowest</item>
+        <item name="colorSurfaceContainerLow">@color/md_theme_surfaceContainerLow</item>
+        <item name="colorSurfaceContainer">@color/md_theme_surfaceContainer</item>
+        <item name="colorSurfaceContainerHigh">@color/md_theme_surfaceContainerHigh</item>
+        <item name="colorSurfaceContainerHighest">@color/md_theme_surfaceContainerHighest</item>
+    </style>
+
+    <!-- Isolated theme for TerminalActivity (excludes app-wide font swap; retains v1.62 VT323 + Pixelify title) -->
+    <style name="Theme.SanctumTower.Terminal" parent="Theme.SanctumTower">
+        <item name="android:fontFamily">@null</item>
+        <item name="fontFamily">@null</item>
+        <item name="textAppearanceDisplayLarge">@style/TextAppearance.Material3.DisplayLarge</item>
+        <item name="textAppearanceDisplayMedium">@style/TextAppearance.Material3.DisplayMedium</item>
+        <item name="textAppearanceDisplaySmall">@style/TextAppearance.Material3.DisplaySmall</item>
+        <item name="textAppearanceHeadlineLarge">@style/TextAppearance.Material3.HeadlineLarge</item>
+        <item name="textAppearanceHeadlineMedium">@style/TextAppearance.Material3.HeadlineMedium</item>
+        <item name="textAppearanceHeadlineSmall">@style/TextAppearance.Material3.HeadlineSmall</item>
+        <item name="textAppearanceTitleLarge">@style/TextAppearance.Material3.TitleLarge</item>
+        <item name="textAppearanceTitleMedium">@style/TextAppearance.Material3.TitleMedium</item>
+        <item name="textAppearanceTitleSmall">@style/TextAppearance.Material3.TitleSmall</item>
+        <item name="textAppearanceLabelLarge">@style/TextAppearance.Material3.LabelLarge</item>
+        <item name="textAppearanceLabelMedium">@style/TextAppearance.Material3.LabelMedium</item>
+        <item name="textAppearanceLabelSmall">@style/TextAppearance.Material3.LabelSmall</item>
+        <item name="textAppearanceBodyLarge">@style/TextAppearance.Material3.BodyLarge</item>
+        <item name="textAppearanceBodyMedium">@style/TextAppearance.Material3.BodyMedium</item>
+        <item name="textAppearanceBodySmall">@style/TextAppearance.Material3.BodySmall</item>
+        <item name="textAppearanceLargePopupMenu">@style/TextAppearance.Material3.BodyLarge</item>
+        <item name="textAppearanceSmallPopupMenu">@style/TextAppearance.Material3.BodyMedium</item>
+        <item name="toolbarStyle">@style/Widget.Material3.Toolbar</item>
+        <item name="tabStyle">@style/Widget.Material3.TabLayout</item>
+        <item name="bottomNavigationStyle">@style/Widget.Material3.BottomNavigationView</item>
+        <item name="navigationRailStyle">@style/Widget.Material3.NavigationRailView</item>
+        <item name="materialButtonStyle">@style/Widget.Material3.Button</item>
+        <item name="materialButtonOutlinedStyle">@style/Widget.Material3.Button.OutlinedButton</item>
+        <item name="materialButtonTonalStyle">@style/Widget.Material3.Button.TonalButton</item>
+        <item name="borderlessButtonStyle">@style/Widget.Material3.Button.TextButton</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.SanctumTower.Terminal.AlertDialog</item>
+        <item name="popupMenuStyle">@style/Widget.SanctumTower.PopupMenu</item>
+    </style>
+
+    <style name="ThemeOverlay.SanctumTower.Terminal.AlertDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="android:windowBackground">@drawable/bg_glass_dialog</item>
+        <item name="colorSurface">@color/color_glass_dialog</item>
+        <item name="colorSurfaceContainerHigh">@color/color_glass_dialog</item>
+    </style>
+
+    <!-- Centralized TextAppearances: Pixelify Sans for titles & labels, DotGothic16 for body -->
+    <style name="TextAppearance.SanctumTower.DisplayLarge" parent="TextAppearance.Material3.DisplayLarge">
+        <item name="android:fontFamily">@font/pixelify_sans</item>
+        <item name="fontFamily">@font/pixelify_sans</item>
+        <item name="android:fontVariationSettings" tools:targetApi="o">\'wght\' 650</item>
+    </style>
+
+    <style name="TextAppearance.SanctumTower.DisplayMedium" parent="TextAppearance.Material3.DisplayMedium">
+        <item name="android:fontFamily">@font/pixelify_sans</item>
+        <item name="fontFamily">@font/pixelify_sans</item>
+        <item name="android:fontVariationSettings" tools:targetApi="o">\'wght\' 650</item>
+    </style>
+
+    <style name="TextAppearance.SanctumTower.DisplaySmall" parent="TextAppearance.Material3.DisplaySmall">
+        <item name="android:fontFamily">@font/pixelify_sans</item>
+        <item name="fontFamily">@font/pixelify_sans</item>
+        <item name="android:fontVariationSettings" tools:targetApi="o">\'wght\' 650</item>
+    </style>
+
+    <style name="TextAppearance.SanctumTower.HeadlineLarge" parent="TextAppearance.Material3.HeadlineLarge">
+        <item name="android:fontFamily">@font/pixelify_sans</item>
+        <item name="fontFamily">@font/pixelify_sans</item>
+        <item name="android:fontVariationSettings" tools:targetApi="o">\'wght\' 650</item>
+    </style>
+
+    <style name="TextAppearance.SanctumTower.HeadlineMedium" parent="TextAppearance.Material3.HeadlineMedium">
+        <item name="android:fontFamily">@font/pixelify_sans</item>
+        <item name="fontFamily">@font/pixelify_sans</item>
+        <item name="android:fontVariationSettings" tools:targetApi="o">\'wght\' 650</item>
+    </style>
+
+    <style name="TextAppearance.SanctumTower.HeadlineSmall" parent="TextAppearance.Material3.HeadlineSmall">
+        <item name="android:fontFamily">@font/pixelify_sans</item>
+        <item name="fontFamily">@font/pixelify_sans</item>
+        <item name="android:fontVariationSettings" tools:targetApi="o">\'wght\' 650</item>
+    </style>
+
+    <style name="TextAppearance.SanctumTower.TitleLarge" parent="TextAppearance.Material3.TitleLarge">
+        <item name="android:fontFamily">@font/pixelify_sans</item>
+        <item name="fontFamily">@font/pixelify_sans</item>
+        <item name="android:fontVariationSettings" tools:targetApi="o">\'wght\' 650</item>
+    </style>
+
+    <style name="TextAppearance.SanctumTower.TitleMedium" parent="TextAppearance.Material3.TitleMedium">
+        <item name="android:fontFamily">@font/pixelify_sans</item>
+        <item name="fontFamily">@font/pixelify_sans</item>
+        <item name="android:fontVariationSettings" tools:targetApi="o">\'wght\' 650</item>
+    </style>
+
+    <style name="TextAppearance.SanctumTower.TitleSmall" parent="TextAppearance.Material3.TitleSmall">
+        <item name="android:fontFamily">@font/pixelify_sans</item>
+        <item name="fontFamily">@font/pixelify_sans</item>
+    </style>
+
+    <style name="TextAppearance.SanctumTower.LabelLarge" parent="TextAppearance.Material3.LabelLarge">
+        <item name="android:fontFamily">@font/pixelify_sans</item>
+        <item name="fontFamily">@font/pixelify_sans</item>
+    </style>
+
+    <style name="TextAppearance.SanctumTower.LabelMedium" parent="TextAppearance.Material3.LabelMedium">
+        <item name="android:fontFamily">@font/pixelify_sans</item>
+        <item name="fontFamily">@font/pixelify_sans</item>
+    </style>
+
+    <style name="TextAppearance.SanctumTower.LabelMedium.Emphasized" parent="TextAppearance.SanctumTower.LabelMedium">
+        <item name="android:fontVariationSettings" tools:targetApi="o">\'wght\' 650</item>
+    </style>
+
+    <style name="TextAppearance.SanctumTower.NavLabel" parent="TextAppearance.SanctumTower.LabelMedium">
+        <item name="android:fontFamily">@font/dotgothic16_regular</item>
+        <item name="fontFamily">@font/dotgothic16_regular</item>
+        <item name="android:textStyle">normal</item>
+    </style>
+
+    <style name="TextAppearance.SanctumTower.LabelSmall" parent="TextAppearance.Material3.LabelSmall">
+        <item name="android:fontFamily">@font/pixelify_sans</item>
+        <item name="fontFamily">@font/pixelify_sans</item>
+    </style>
+
+    <style name="TextAppearance.SanctumTower.BodyLarge" parent="TextAppearance.Material3.BodyLarge">
+        <item name="android:fontFamily">@font/dotgothic16_regular</item>
+        <item name="fontFamily">@font/dotgothic16_regular</item>
+    </style>
+
+    <style name="TextAppearance.SanctumTower.BodyMedium" parent="TextAppearance.Material3.BodyMedium">
+        <item name="android:fontFamily">@font/dotgothic16_regular</item>
+        <item name="fontFamily">@font/dotgothic16_regular</item>
+    </style>
+
+    <style name="TextAppearance.SanctumTower.BodySmall" parent="TextAppearance.Material3.BodySmall">
+        <item name="android:fontFamily">@font/dotgothic16_regular</item>
+        <item name="fontFamily">@font/dotgothic16_regular</item>
+    </style>
+
+    <!-- Centralized Widget Styles -->
+    <style name="Widget.SanctumTower.Toolbar" parent="Widget.Material3.Toolbar">
+        <item name="titleTextAppearance">@style/TextAppearance.SanctumTower.TitleLarge</item>
+        <item name="subtitleTextAppearance">@style/TextAppearance.SanctumTower.BodyMedium</item>
+    </style>
+
+    <style name="Widget.SanctumTower.TabLayout" parent="Widget.Material3.TabLayout">
+        <item name="tabTextAppearance">@style/TextAppearance.SanctumTower.TitleSmall</item>
+    </style>
+
+    <style name="Widget.SanctumTower.BottomNavigationView" parent="Widget.Material3.BottomNavigationView">
+        <item name="itemTextAppearanceActive">@style/TextAppearance.SanctumTower.NavLabel</item>
+        <item name="itemTextAppearanceInactive">@style/TextAppearance.SanctumTower.NavLabel</item>
+        <item name="itemTextAppearanceActiveBoldEnabled">false</item>
+    </style>
+
+    <style name="Widget.SanctumTower.NavigationRailView" parent="Widget.Material3.NavigationRailView">
+        <item name="itemTextAppearanceActive">@style/TextAppearance.SanctumTower.NavLabel</item>
+        <item name="itemTextAppearanceInactive">@style/TextAppearance.SanctumTower.NavLabel</item>
+        <item name="itemTextAppearanceActiveBoldEnabled">false</item>
+    </style>
+
+    <style name="Widget.SanctumTower.Button" parent="Widget.Material3.Button">
+        <item name="android:textAppearance">@style/TextAppearance.SanctumTower.LabelLarge</item>
+        <item name="android:fontFamily">@font/pixelify_sans</item>
+        <item name="fontFamily">@font/pixelify_sans</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+
+    <style name="Widget.SanctumTower.Button.OutlinedButton" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:textAppearance">@style/TextAppearance.SanctumTower.LabelLarge</item>
+        <item name="android:fontFamily">@font/pixelify_sans</item>
+        <item name="fontFamily">@font/pixelify_sans</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+
+    <style name="Widget.SanctumTower.Button.TonalButton" parent="Widget.Material3.Button.TonalButton">
+        <item name="android:textAppearance">@style/TextAppearance.SanctumTower.LabelLarge</item>
+        <item name="android:fontFamily">@font/pixelify_sans</item>
+        <item name="fontFamily">@font/pixelify_sans</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+
+    <style name="Widget.SanctumTower.Button.TextButton" parent="Widget.Material3.Button.TextButton">
+        <item name="android:textAppearance">@style/TextAppearance.SanctumTower.LabelLarge</item>
+        <item name="android:fontFamily">@font/pixelify_sans</item>
+        <item name="fontFamily">@font/pixelify_sans</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+
+    <style name="Widget.SanctumTower.Button.TextButton.Dialog" parent="Widget.Material3.Button.TextButton.Dialog">
+        <item name="android:textAppearance">@style/TextAppearance.SanctumTower.LabelLarge</item>
+        <item name="android:fontFamily">@font/pixelify_sans</item>
+        <item name="fontFamily">@font/pixelify_sans</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+
+    <style name="MaterialAlertDialog.SanctumTower.Title.Text" parent="MaterialAlertDialog.Material3.Title.Text">
+        <item name="android:textAppearance">@style/TextAppearance.SanctumTower.HeadlineSmall</item>
+        <item name="android:fontFamily">@font/pixelify_sans</item>
+        <item name="fontFamily">@font/pixelify_sans</item>
+        <item name="android:fontVariationSettings" tools:targetApi="o">\'wght\' 650</item>
+    </style>
+
+    <style name="MaterialAlertDialog.SanctumTower.Body.Text" parent="MaterialAlertDialog.Material3.Body.Text">
+        <item name="android:textAppearance">@style/TextAppearance.SanctumTower.BodyMedium</item>
+        <item name="android:fontFamily">@font/dotgothic16_regular</item>
+        <item name="fontFamily">@font/dotgothic16_regular</item>
+    </style>
+
+    <style name="ThemeOverlay.SanctumTower.AlertDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="android:windowBackground">@drawable/bg_glass_dialog</item>
+        <item name="colorSurface">@color/color_glass_dialog</item>
+        <item name="colorSurfaceContainerHigh">@color/color_glass_dialog</item>
+        <item name="android:fontFamily">@font/dotgothic16_regular</item>
+        <item name="fontFamily">@font/dotgothic16_regular</item>
+        <item name="materialAlertDialogTitleTextStyle">@style/MaterialAlertDialog.SanctumTower.Title.Text</item>
+        <item name="materialAlertDialogBodyTextStyle">@style/MaterialAlertDialog.SanctumTower.Body.Text</item>
+        <item name="buttonBarPositiveButtonStyle">@style/Widget.SanctumTower.Button.TextButton.Dialog</item>
+        <item name="buttonBarNegativeButtonStyle">@style/Widget.SanctumTower.Button.TextButton.Dialog</item>
+        <item name="buttonBarNeutralButtonStyle">@style/Widget.SanctumTower.Button.TextButton.Dialog</item>
+        <item name="android:textAppearanceListItem">@style/TextAppearance.SanctumTower.BodyLarge</item>
+        <item name="android:textAppearanceListItemSmall">@style/TextAppearance.SanctumTower.BodyMedium</item>
+    </style>
+
+    <style name="Widget.SanctumTower.PopupMenu" parent="Widget.Material3.PopupMenu">
+        <item name="android:popupBackground">@drawable/bg_glass_card</item>
+        <item name="android:popupElevation">0dp</item>
+    </style>
+
+    <style name="Widget.SanctumTower.BottomNavigationView.ActiveIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+        <item name="android:color">@color/md_theme_secondaryContainer</item>
+    </style>
+
+    <style name="Widget.SanctumTower.NavigationRailView.ActiveIndicator" parent="Widget.Material3.NavigationRailView.ActiveIndicator">
+        <item name="android:color">@color/md_theme_secondaryContainer</item>
+    </style>
+
+    <style name="Theme.SanctumTower.Translucent">
+        <item name="android:colorBackgroundCacheHint">@null</item>
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:windowDisablePreview">true</item>
+        <item name="android:windowIsTranslucent">true</item>
+    </style>
+
+    <style name="Theme.SanctumTower.AppBarOverlay" parent="ThemeOverlay.Material3.ActionBar">
+        <item name="toolbarStyle">@style/Widget.SanctumTower.Toolbar</item>
+        <item name="textAppearanceTitleLarge">@style/TextAppearance.SanctumTower.TitleLarge</item>
+    </style>
+
+    <style name="Theme.SanctumTower.PopupOverlay" parent="ThemeOverlay.Material3.Light">
+        <item name="android:popupBackground">@drawable/bg_glass_card</item>
+        <item name="android:fontFamily">@font/dotgothic16_regular</item>
+        <item name="fontFamily">@font/dotgothic16_regular</item>
+        <item name="textAppearanceLargePopupMenu">@style/TextAppearance.SanctumTower.BodyMedium</item>
+        <item name="textAppearanceSmallPopupMenu">@style/TextAppearance.SanctumTower.BodySmall</item>
+    </style>
+
+    <style name="TextAppearance.SanctumTower.Terminal.PopupMenuItem" parent="TextAppearance.SanctumTower.BodyLarge">
+        <item name="android:fontFamily">@font/dotgothic16_regular</item>
+        <item name="fontFamily">@font/dotgothic16_regular</item>
+        <item name="android:textColor">#EEF5FF</item>
+    </style>
+
+    <style name="Widget.SanctumTower.Terminal.PopupMenu" parent="Widget.Material3.PopupMenu">
+        <item name="android:popupBackground">@drawable/bg_terminal_glass_menu</item>
+        <item name="android:popupElevation">0dp</item>
+    </style>
+
+    <style name="Widget.SanctumTower.Terminal.PopupMenu.Overflow" parent="Widget.Material3.PopupMenu.Overflow">
+        <item name="android:popupBackground">@drawable/bg_terminal_glass_menu</item>
+        <item name="android:popupElevation">0dp</item>
+    </style>
+
+    <style name="Theme.SanctumTower.Terminal.PopupOverlay" parent="ThemeOverlay.Material3.Dark">
+        <item name="actionOverflowMenuStyle">@style/Widget.SanctumTower.Terminal.PopupMenu.Overflow</item>
+        <item name="popupMenuStyle">@style/Widget.SanctumTower.Terminal.PopupMenu</item>
+        <item name="android:popupMenuStyle">@style/Widget.SanctumTower.Terminal.PopupMenu</item>
+        <item name="listPopupWindowStyle">@style/Widget.SanctumTower.Terminal.PopupMenu</item>
+        <item name="android:popupBackground">@drawable/bg_terminal_glass_menu</item>
+        <item name="android:popupElevation">0dp</item>
+        <item name="android:fontFamily">@font/dotgothic16_regular</item>
+        <item name="fontFamily">@font/dotgothic16_regular</item>
+        <item name="android:itemTextAppearance">@style/TextAppearance.SanctumTower.Terminal.PopupMenuItem</item>
+        <item name="textAppearanceLargePopupMenu">@style/TextAppearance.SanctumTower.Terminal.PopupMenuItem</item>
+        <item name="textAppearanceSmallPopupMenu">@style/TextAppearance.SanctumTower.Terminal.PopupMenuItem</item>
+        <item name="android:textAppearanceListItem">@style/TextAppearance.SanctumTower.Terminal.PopupMenuItem</item>
+        <item name="android:textAppearanceListItemSmall">@style/TextAppearance.SanctumTower.Terminal.PopupMenuItem</item>
+        <item name="colorPrimary">#5CC8FF</item>
+        <item name="colorSecondary">#5CC8FF</item>
+        <item name="colorOnPrimary">#031D30</item>
+        <item name="colorOnSecondary">#031D30</item>
+        <item name="colorOnSurface">#EEF5FF</item>
+        <item name="colorOnSurfaceVariant">#9CB4D4</item>
+        <item name="colorControlActivated">#5CC8FF</item>
+        <item name="android:colorControlActivated">#5CC8FF</item>
+        <item name="colorControlNormal">#9CB4D4</item>
+        <item name="android:colorControlNormal">#9CB4D4</item>
+        <item name="colorControlHighlight">#335CC8FF</item>
+        <item name="android:colorControlHighlight">#335CC8FF</item>
+        <item name="android:textColorPrimary">#EEF5FF</item>
+    </style>
+</resources>

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Outer broken halo ring -->
+    <path
+        android:pathData="M31,34 A29,29 0 1,1 77,34"
+        android:strokeWidth="3.2"
+        android:strokeColor="#5CC8FF"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M79,41 A29,29 0 0,1 29,41"
+        android:strokeWidth="2.2"
+        android:strokeColor="#99CBEFFF"
+        android:strokeLineCap="round" />
+    <!-- Tilted secondary halo arc -->
+    <path
+        android:pathData="M24,57 C24,47 37,40 54,40 C71,40 84,47 84,57"
+        android:strokeWidth="2"
+        android:strokeColor="#668CD6FF"
+        android:strokeLineCap="round" />
+    <!-- Sanctum Tower central spire -->
+    <path
+        android:fillColor="#CBEFFF"
+        android:pathData="M54,26 L62,48 L54,54 L46,48 Z" />
+    <path
+        android:fillColor="#5CC8FF"
+        android:pathData="M46,50 L54,56 L62,50 L65,75 L54,82 L43,75 Z" />
+    <!-- Inner core diamond -->
+    <path
+        android:fillColor="#0A1224"
+        android:pathData="M54,58 L58,64 L54,71 L50,64 Z" />
+    <!-- Cardinal halo ticks -->
+    <path
+        android:pathData="M54,19 L54,24 M54,84 L54,89 M19,54 L24,54 M84,54 L89,54"
+        android:strokeWidth="2.4"
+        android:strokeColor="#8CD6FF"
+        android:strokeLineCap="round" />
+</vector>

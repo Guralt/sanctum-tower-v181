@@ -1,0 +1,290 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+          xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-sdk tools:overrideLibrary="rikka.shizuku.api, com.rosan.dhizuku.api, go.srp.gojni"/>
+
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE"/>
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <uses-feature android:name="android.hardware.location.gps" android:required="false"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <uses-feature android:name="android.hardware.microphone" android:required="false"/>
+
+    <uses-permission
+            android:name="com.android.launcher.permission.INSTALL_SHORTCUT"
+            android:maxSdkVersion="25"/>
+    <uses-permission
+            android:name="android.permission.QUERY_ALL_PACKAGES"
+            tools:ignore="QueryAllPackagesPermission"/>
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"/>
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
+    <uses-permission
+            android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+            tools:ignore="ScopedStorage"/>
+    <uses-permission
+            android:name="android.permission.PACKAGE_USAGE_STATS"
+            tools:ignore="ProtectedPermissions"/>
+    <uses-permission
+            android:name="android.permission.FORCE_STOP_PACKAGES"
+            tools:ignore="ProtectedPermissions"/>
+    <uses-permission
+            android:name="android.permission.CHANGE_COMPONENT_ENABLED_STATE"
+            tools:ignore="ProtectedPermissions"/>
+    <uses-permission
+            android:name="android.permission.MANAGE_APP_OPS_MODES"
+            tools:ignore="ProtectedPermissions"/>
+    <uses-permission
+            android:name="android.permission.READ_LOGS"
+            tools:ignore="ProtectedPermissions"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <uses-permission android:name="com.oasisfeng.island.permission.FREEZE_PACKAGE"/>
+    <uses-permission android:name="com.oasisfeng.island.permission.SUSPEND_PACKAGE"/>
+    <uses-permission android:name="moe.shizuku.manager.permission.API"/>
+
+    <permission
+            android:name="${applicationId}.permission.CONTROL_APP"
+            android:protectionLevel="signature"/>
+    <uses-permission android:name="${applicationId}.permission.CONTROL_APP"/>
+
+    <application
+            android:name=".HailApp"
+            android:allowBackup="true"
+            android:fullBackupContent="@xml/backup_rules"
+            android:dataExtractionRules="@xml/data_extraction_rules"
+            android:enableOnBackInvokedCallback="true"
+            android:extractNativeLibs="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="@string/app_name"
+            android:description="@string/xposed_description"
+            android:networkSecurityConfig="@xml/network_security_config"
+            android:supportsRtl="true"
+            android:theme="@style/Theme.SanctumTower"
+            tools:targetApi="tiramisu">
+        <activity
+                android:name=".ui.main.MainActivity"
+                android:exported="true"
+                android:launchMode="singleTask">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.ASSIST"/>
+                <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES"/>
+
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+        </activity>
+        <activity
+                android:name=".ui.api.ApiActivity"
+                android:excludeFromRecents="true"
+                android:exported="true"
+                android:launchMode="singleInstance"
+                android:theme="@style/Theme.SanctumTower.Translucent">
+            <intent-filter>
+                <action android:name="android.intent.action.SHOW_APP_INFO"/>
+                <action android:name="${applicationId}.action.LAUNCH"/>
+                <action android:name="${applicationId}.action.FREEZE"/>
+                <action android:name="${applicationId}.action.UNFREEZE"/>
+                <action android:name="${applicationId}.action.FREEZE_TAG"/>
+                <action android:name="${applicationId}.action.UNFREEZE_TAG"/>
+                <action android:name="${applicationId}.action.FREEZE_ALL"/>
+                <action android:name="${applicationId}.action.UNFREEZE_ALL"/>
+                <action android:name="${applicationId}.action.FREEZE_NON_WHITELISTED"/>
+                <action android:name="${applicationId}.action.FREEZE_AUTO"/>
+                <action android:name="${applicationId}.action.LOCK"/>
+                <action android:name="${applicationId}.action.LOCK_FREEZE"/>
+
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:scheme="sanctum"/>
+            </intent-filter>
+        </activity>
+
+        <activity
+                android:name=".ui.terminal.TerminalActivity"
+                android:exported="false"
+                android:hardwareAccelerated="false"
+                android:launchMode="singleTop"
+                android:configChanges="orientation|screenSize|keyboard|keyboardHidden|smallestScreenSize"
+                android:windowSoftInputMode="adjustResize|stateHidden"
+                android:theme="@style/Theme.SanctumTower.Terminal"/>
+
+        <activity
+                android:name=".ui.terminal.SshConnectionsActivity"
+                android:exported="false"
+                android:windowSoftInputMode="adjustResize|stateHidden"
+                android:theme="@style/Theme.SanctumTower"/>
+
+        <activity
+                android:name=".ui.terminal.SftpBrowserActivity"
+                android:exported="false"
+                android:windowSoftInputMode="adjustResize|stateHidden"
+                android:theme="@style/Theme.SanctumTower"/>
+
+        <provider
+                android:name="rikka.shizuku.ShizukuProvider"
+                android:authorities="${applicationId}.shizuku"
+                android:exported="true"
+                android:multiprocess="false"
+                android:enabled="true"/>
+
+        <provider
+                android:name=".terminal.filepicker.VeritasDocumentsProvider"
+                android:authorities="${applicationId}.documents"
+                android:exported="true"
+                android:grantUriPermissions="true"
+                android:permission="android.permission.MANAGE_DOCUMENTS">
+            <intent-filter>
+                <action android:name="android.content.action.DOCUMENTS_PROVIDER"/>
+            </intent-filter>
+        </provider>
+
+        <receiver
+                android:name=".receiver.DeviceAdminReceiver"
+                android:description="@string/action_lock"
+                android:exported="false"
+                android:permission="android.permission.BIND_DEVICE_ADMIN">
+            <meta-data
+                    android:name="android.app.device_admin"
+                    android:resource="@xml/device_admin"/>
+            <intent-filter>
+                <action android:name="android.app.action.DEVICE_ADMIN_ENABLED"/>
+            </intent-filter>
+        </receiver>
+        <receiver
+                android:name=".receiver.ScreenOffReceiver"
+                android:exported="false"/>
+        <receiver
+                android:name=".receiver.UnsuspendedReceiver"
+                android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.PACKAGE_UNSUSPENDED_MANUALLY"/>
+            </intent-filter>
+        </receiver>
+        <receiver
+                android:name=".receiver.BootCompletedReceiver"
+                android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+            </intent-filter>
+        </receiver>
+
+        <service
+                android:name=".services.QSTileService"
+                android:exported="true"
+                android:icon="@drawable/ic_round_frozen"
+                android:label="@string/tile_action"
+                android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE"/>
+            </intent-filter>
+        </service>
+        <service
+                android:name=".services.AutoFreezeService"
+                android:foregroundServiceType="specialUse"
+                android:exported="true"
+                android:label="@string/auto_freeze"
+                android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <property
+                    android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                    android:value="auto_freeze"/>
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService"/>
+            </intent-filter>
+        </service>
+
+        <activity
+                android:name=".autoclick.service.AutoClickProjectionActivity"
+                android:excludeFromRecents="true"
+                android:exported="false"
+                android:theme="@style/Theme.SanctumTower.Translucent"/>
+
+        <service
+                android:name=".autoclick.service.AutoClickAccessibilityService"
+                android:exported="false"
+                android:label="@string/autoclick_accessibility_label"
+                android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService"/>
+            </intent-filter>
+            <meta-data
+                    android:name="android.accessibilityservice"
+                    android:resource="@xml/autoclick_accessibility_service"/>
+        </service>
+
+        <service
+                android:name=".autoclick.service.AutoClickForegroundService"
+                android:exported="false"
+                android:foregroundServiceType="specialUse|mediaProjection">
+            <property
+                    android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                    android:value="autoclicker"/>
+        </service>
+
+        <service
+                android:name=".autoclick.service.AutoClickQSTileService"
+                android:exported="true"
+                android:icon="@drawable/ic_outline_touch_app"
+                android:label="@string/autoclick_qs_tile_label"
+                android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE"/>
+            </intent-filter>
+        </service>
+
+        <service
+                android:name=".terminal.VeritasTerminalService"
+                android:exported="false"
+                android:foregroundServiceType="specialUse">
+            <property
+                    android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                    android:value="veritas_terminal"/>
+        </service>
+
+        <service
+                android:name=".terminal.shizuku.ShizukuPtyService"
+                android:exported="false"
+                android:process=":shizuku_pty"/>
+
+        <service
+                android:name=".services.VeritasQSTileService"
+                android:exported="true"
+                android:icon="@drawable/ic_baseline_terminal"
+                android:label="@string/terminal_tile_label"
+                android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE"/>
+            </intent-filter>
+        </service>
+
+        <service
+                android:name=".vpn.service.SanctumVpnService"
+                android:exported="false"
+                android:foregroundServiceType="specialUse"
+                android:permission="android.permission.BIND_VPN_SERVICE">
+            <property
+                    android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                    android:value="vpn"/>
+            <intent-filter>
+                <action android:name="android.net.VpnService"/>
+            </intent-filter>
+        </service>
+    </application>
+
+</manifest>

@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginHorizontal="@dimen/padding_small"
+    android:layout_marginVertical="@dimen/padding_extra_small"
+    android:background="@drawable/bg_glass_card"
+    android:foreground="?selectableItemBackground"
+    android:gravity="center_vertical"
+    android:paddingHorizontal="@dimen/padding_small"
+    android:paddingVertical="@dimen/padding_extra_small">
+
+    <ImageView
+        android:id="@+id/app_icon"
+        android:layout_width="@dimen/app_icon_size"
+        android:layout_height="@dimen/app_icon_size"
+        android:contentDescription="@null"
+        android:padding="@dimen/padding_small"
+        tools:src="@mipmap/ic_launcher" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/app_name"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textAppearance="?attr/textAppearanceBodyMedium"
+                tools:text="@string/app_name" />
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/badge_split"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:background="@drawable/bg_glass_tile"
+                android:paddingHorizontal="6dp"
+                android:paddingVertical="1dp"
+                android:text="@string/badge_split"
+                android:textAppearance="?attr/textAppearanceLabelSmall"
+                android:textColor="@color/color_sanctum_halo"
+                android:visibility="gone"
+                tools:visibility="visible" />
+        </LinearLayout>
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/app_desc"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:textAppearance="?attr/textAppearanceBodySmall"
+            tools:text="com.sanctum.tower" />
+    </LinearLayout>
+
+    <ImageButton
+        android:id="@+id/btn_info"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:layout_marginEnd="@dimen/padding_extra_small"
+        android:background="?selectableItemBackgroundBorderless"
+        android:contentDescription="@string/action_app_details"
+        android:padding="6dp"
+        android:src="@drawable/ic_outline_info"
+        app:tint="@color/color_sanctum_halo" />
+
+    <com.google.android.material.checkbox.MaterialCheckBox
+        android:id="@+id/app_star"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content" />
+
+    <ImageView
+        android:id="@+id/batch_check"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:contentDescription="@string/batch_check_cd"
+        android:padding="6dp"
+        android:src="@drawable/ic_batch_unchecked"
+        android:visibility="gone"
+        tools:visibility="visible" />
+</LinearLayout>

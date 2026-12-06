@@ -1,0 +1,22 @@
+Sanctum Tower (GPL-3.0)
+Based on Hail — Copyright (C) Hail contributors
+AppManager inspector & features — Copyright (C) MuntashirAkon and AppManager contributors
+Smart-AutoClicker (Klick'r) — Copyright (C) Kevin Buzeau / Nain57 and contributors
+go-vpn-lib — Copyright (C) Proton AG
+Licensed under the GNU General Public License, Version 3.0.
+
+Third-Party Libraries:
+- Android Jetpack (Apache 2.0)
+- Chinese to Pinyin / pinyin4j (BSD)
+- Material Components for Android (Apache 2.0)
+- Insetter (Apache 2.0)
+- Shizuku & Shizuku-API (Apache 2.0 / MIT)
+- Dhizuku-API (MIT)
+- AppIconLoader (Apache 2.0)
+- Compose Preference (Apache 2.0)
+- Apache Commons Text (Apache 2.0)
+- Kotlin (Apache 2.0)
+- AndroidHiddenApiBypass (Apache 2.0)
+- libxposed API (Apache 2.0)
+- WireGuard Android (Apache 2.0)
+- OkHttp (Apache 2.0)

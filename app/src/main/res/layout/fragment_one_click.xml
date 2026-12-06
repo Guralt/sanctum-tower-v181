@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/oneclick_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/color_sanctum_night">
+
+    <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+        android:id="@+id/oneclick_refresh"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/oneclick_recycler_view"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:paddingHorizontal="@dimen/padding_medium"
+            android:paddingTop="@dimen/padding_small"
+            android:paddingBottom="@dimen/padding_medium" />
+    </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+
+    <com.sanctum.tower.views.HaloLoadingView
+        android:id="@+id/oneclick_refresh_halo"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:layout_gravity="top|center_horizontal"
+        android:clickable="false"
+        android:focusable="false"
+        android:visibility="gone"
+        tools:visibility="visible" />
+
+    <com.sanctum.tower.views.HaloLoadingView
+        android:id="@+id/oneclick_initial_loading"
+        android:layout_width="56dp"
+        android:layout_height="56dp"
+        android:layout_gravity="center"
+        android:translationY="-46dp"
+        android:visibility="gone"
+        tools:visibility="visible" />
+
+    <!-- Running macro scrim & cancellable HaloLoadingView progress card (zero blur) -->
+    <FrameLayout
+        android:id="@+id/oneclick_execution_overlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#B3060C18"
+        android:clickable="true"
+        android:focusable="true"
+        android:visibility="gone"
+        tools:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:layout_marginHorizontal="28dp"
+            android:background="@drawable/bg_glass_dialog"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:padding="20dp">
+
+            <com.sanctum.tower.views.HaloLoadingView
+                android:id="@+id/oneclick_execution_halo"
+                android:layout_width="56dp"
+                android:layout_height="56dp" />
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/oneclick_progress_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:gravity="center"
+                android:textAppearance="?attr/textAppearanceTitleSmall"
+                android:textColor="@color/md_theme_onSurface"
+                android:textStyle="bold"
+                tools:text="Freeze All Non-Whitelisted Apps" />
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/oneclick_progress_detail"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:ellipsize="end"
+                android:gravity="center"
+                android:maxLines="2"
+                android:textAppearance="?attr/textAppearanceBodySmall"
+                android:textColor="@color/md_theme_onSurfaceVariant"
+                tools:text="4 / 28 • YouTube" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_oneclick_cancel"
+                style="@style/Widget.SanctumTower.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:layout_marginTop="14dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:paddingHorizontal="20dp"
+                android:paddingVertical="0dp"
+                android:text="@android:string/cancel"
+                android:textColor="@color/md_theme_error"
+                app:strokeColor="@color/md_theme_error" />
+        </LinearLayout>
+    </FrameLayout>
+</FrameLayout>

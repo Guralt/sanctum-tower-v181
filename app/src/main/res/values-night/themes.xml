@@ -1,0 +1,20 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+
+    <style name="Theme.Base" parent="Theme.Base.Shared">
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">false</item>
+    </style>
+
+    <style name="Theme.SanctumTower.AppBarOverlay" parent="ThemeOverlay.Material3.Dark.ActionBar">
+        <item name="toolbarStyle">@style/Widget.SanctumTower.Toolbar</item>
+        <item name="textAppearanceTitleLarge">@style/TextAppearance.SanctumTower.TitleLarge</item>
+    </style>
+
+    <style name="Theme.SanctumTower.PopupOverlay" parent="ThemeOverlay.Material3.Dark">
+        <item name="android:popupBackground">@drawable/bg_glass_card</item>
+        <item name="android:fontFamily">@font/dotgothic16_regular</item>
+        <item name="fontFamily">@font/dotgothic16_regular</item>
+        <item name="textAppearanceLargePopupMenu">@style/TextAppearance.SanctumTower.BodyMedium</item>
+        <item name="textAppearanceSmallPopupMenu">@style/TextAppearance.SanctumTower.BodySmall</item>
+    </style>
+</resources>

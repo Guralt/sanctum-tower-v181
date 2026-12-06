@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Primary light-blue halo ring with top break -->
+    <path
+        android:pathData="M31.61,7.69 A18,18 0 1,1 16.39,7.69"
+        android:strokeWidth="2.4"
+        android:strokeColor="@color/color_sanctum_halo"
+        android:strokeLineCap="round" />
+    <!-- Top halo break diamond accent -->
+    <path
+        android:fillColor="@color/color_sanctum_halo"
+        android:pathData="M24,3.4 L26.6,6.0 L24,8.6 L21.4,6.0 Z" />
+    <!-- Inner subtle secondary arc -->
+    <path
+        android:pathData="M34.2,29.8 A11.8,11.8 0 0,1 13.8,29.8"
+        android:strokeAlpha="0.72"
+        android:strokeWidth="1.6"
+        android:strokeColor="@color/md_theme_secondary"
+        android:strokeLineCap="round" />
+    <!-- Bottom fine crosshair tick -->
+    <path
+        android:pathData="M24,38.5 L24,44.5"
+        android:strokeAlpha="0.85"
+        android:strokeWidth="1.6"
+        android:strokeColor="@color/md_theme_secondary"
+        android:strokeLineCap="round" />
+</vector>

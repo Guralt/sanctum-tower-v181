@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingHorizontal="20dp"
+    android:paddingTop="12dp"
+    android:paddingBottom="4dp">
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/debloat_dangerous_message"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textAppearance="?attr/textAppearanceBodyMedium"
+        android:textColor="@color/md_theme_onSurfaceVariant"
+        tools:text="This package is marked DANGEROUS." />
+
+    <com.google.android.material.checkbox.MaterialCheckBox
+        android:id="@+id/debloat_dangerous_checkbox"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:text="@string/debloat_dangerous_ack"
+        android:textAppearance="?attr/textAppearanceBodySmall"
+        android:textColor="@color/color_debloat_dangerous"
+        app:buttonTint="@color/color_debloat_dangerous" />
+</LinearLayout>

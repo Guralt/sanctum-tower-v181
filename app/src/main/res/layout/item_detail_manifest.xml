@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <!-- Structured Manifest Summary Card -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginVertical="4dp"
+        android:background="@drawable/bg_glass_card"
+        android:orientation="vertical"
+        android:padding="12dp">
+
+        <com.google.android.material.textview.MaterialTextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/label_manifest_summary"
+            android:textAppearance="?attr/textAppearanceTitleSmall"
+            android:textColor="@color/color_sanctum_halo"
+            android:textStyle="bold" />
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/manifest_stats"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:textAppearance="?attr/textAppearanceBodySmall"
+            android:textColor="@color/md_theme_onSurface"
+            tools:text="Activities: 12  •  Services: 4  •  Receivers: 6  •  Providers: 2" />
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/manifest_shared_uid"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="3dp"
+            android:textAppearance="?attr/textAppearanceBodySmall"
+            android:textColor="@color/md_theme_onSurfaceVariant"
+            tools:text="Shared User ID: None" />
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/manifest_metadata"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:textAppearance="?attr/textAppearanceBodySmall"
+            android:textColor="@color/md_theme_outline"
+            tools:text="Meta-data: 3 entries" />
+    </LinearLayout>
+
+    <!-- Raw AndroidManifest XML Card -->
+    <LinearLayout
+        android:id="@+id/raw_manifest_card"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginVertical="4dp"
+        android:background="@drawable/bg_glass_card"
+        android:orientation="vertical"
+        android:padding="12dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <com.google.android.material.textview.MaterialTextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/label_raw_manifest"
+                android:textAppearance="?attr/textAppearanceTitleSmall"
+                android:textColor="@color/color_sanctum_halo"
+                android:textStyle="bold" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_copy_manifest"
+                style="@style/Widget.SanctumTower.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="0dp"
+                android:text="@string/action_copy_manifest"
+                android:textColor="@color/color_sanctum_halo"
+                app:icon="@drawable/ic_outline_search"
+                app:iconSize="16dp"
+                app:iconTint="@color/color_sanctum_halo"
+                app:strokeColor="@color/color_glass_border" />
+        </LinearLayout>
+
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp">
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/raw_manifest_text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/dotgothic16_regular"
+                android:lineSpacingExtra="2dp"
+                android:textAppearance="?attr/textAppearanceBodySmall"
+                android:textColor="@color/md_theme_onSurface"
+                android:textIsSelectable="true"
+                tools:text="&lt;manifest package=&quot;com.sanctum.tower&quot;&gt;\n    &lt;application ...&gt;\n&lt;/manifest&gt;" />
+        </HorizontalScrollView>
+    </LinearLayout>
+</LinearLayout>

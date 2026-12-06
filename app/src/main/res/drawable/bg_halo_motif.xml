@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="320dp"
+    android:viewportWidth="320"
+    android:viewportHeight="320">
+    <!-- Outer segmented halo ring -->
+    <path
+        android:pathData="M160,24 A136,136 0 1,1 24,160"
+        android:strokeWidth="1.5"
+        android:strokeColor="#225CC8FF"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M48,74 A136,136 0 0,1 138,26"
+        android:strokeWidth="1.5"
+        android:strokeColor="#1A8CD6FF"
+        android:strokeLineCap="round" />
+    <!-- Inner tactical halo circle -->
+    <path
+        android:pathData="M160,56 A104,104 0 1,0 160,264 A104,104 0 1,0 160,56 Z"
+        android:strokeWidth="1.2"
+        android:strokeColor="#1C5CC8FF" />
+    <!-- Inner dashed arcs -->
+    <path
+        android:pathData="M160,84 A76,76 0 0,1 236,160"
+        android:strokeWidth="2"
+        android:strokeColor="#265CC8FF"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M160,236 A76,76 0 0,1 84,160"
+        android:strokeWidth="2"
+        android:strokeColor="#265CC8FF"
+        android:strokeLineCap="round" />
+    <!-- Cardinal crosshair ticks -->
+    <path
+        android:pathData="M160,12 L160,36 M160,284 L160,308 M12,160 L36,160 M284,160 L308,160"
+        android:strokeWidth="1.5"
+        android:strokeColor="#265CC8FF"
+        android:strokeLineCap="round" />
+</vector>

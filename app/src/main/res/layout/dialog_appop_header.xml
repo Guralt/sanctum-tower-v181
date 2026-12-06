@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingHorizontal="24dp"
+    android:paddingTop="20dp"
+    android:paddingBottom="8dp">
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/dialog_appop_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textAppearance="?attr/textAppearanceTitleMedium"
+        android:textColor="@color/md_theme_onSurface"
+        android:textStyle="bold"
+        tools:text="#70 RUN_ANY_IN_BACKGROUND" />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/dialog_appop_name"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:fontFamily="@font/dotgothic16_regular"
+        android:textAppearance="?attr/textAppearanceBodySmall"
+        android:textColor="@color/color_sanctum_halo"
+        tools:text="android:run_any_in_background" />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/dialog_appop_description"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:textAppearance="?attr/textAppearanceBodySmall"
+        android:textColor="@color/md_theme_onSurfaceVariant"
+        tools:text="Allow unrestricted background execution" />
+</LinearLayout>

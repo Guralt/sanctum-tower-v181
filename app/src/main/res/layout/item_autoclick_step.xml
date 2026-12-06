@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginVertical="3dp"
+    android:background="@drawable/bg_glass_card"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:padding="10dp">
+
+    <ImageView
+        android:id="@+id/iv_step_icon"
+        android:layout_width="22dp"
+        android:layout_height="22dp"
+        android:contentDescription="@null"
+        android:src="@drawable/ic_outline_touch_app"
+        app:tint="@color/color_sanctum_halo" />
+
+    <ImageView
+        android:id="@+id/iv_step_thumb"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:layout_marginStart="8dp"
+        android:background="@drawable/bg_glass_tile"
+        android:contentDescription="@null"
+        android:padding="2dp"
+        android:scaleType="centerCrop"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="10dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/tv_step_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textAppearance="?attr/textAppearanceBodyMedium"
+            android:textColor="@color/md_theme_onSurface"
+            android:textStyle="bold"
+            tools:text="Click (540, 960)" />
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/tv_step_subtitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textAppearance="?attr/textAppearanceBodySmall"
+            android:textColor="@color/md_theme_onSurfaceVariant"
+            tools:text="Press 50 ms" />
+    </LinearLayout>
+
+    <ImageButton
+        android:id="@+id/btn_step_pick"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:layout_marginStart="4dp"
+        android:background="@drawable/bg_glass_tile"
+        android:contentDescription="@string/autoclick_pick_on_screen"
+        android:padding="6dp"
+        android:src="@drawable/ic_outline_crop_free"
+        app:tint="@color/color_sanctum_halo" />
+
+    <ImageButton
+        android:id="@+id/btn_step_edit"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:layout_marginStart="4dp"
+        android:background="@drawable/bg_glass_tile"
+        android:contentDescription="@string/autoclick_action_edit"
+        android:padding="6dp"
+        android:src="@drawable/ic_outline_edit"
+        app:tint="@color/md_theme_onSurface" />
+
+    <ImageButton
+        android:id="@+id/btn_step_delete"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:layout_marginStart="4dp"
+        android:background="@drawable/bg_glass_tile"
+        android:contentDescription="@string/autoclick_action_delete"
+        android:padding="6dp"
+        android:src="@drawable/ic_outline_delete"
+        app:tint="@color/md_theme_error" />
+</LinearLayout>

@@ -1,0 +1,295 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginVertical="4dp"
+    android:background="@drawable/bg_glass_card"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <!-- Certificate Algorithm, Role & Serial -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/cert_algorithm"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textAppearance="?attr/textAppearanceTitleSmall"
+            android:textColor="@color/color_sanctum_halo"
+            android:textStyle="bold"
+            tools:text="SHA256withRSA" />
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/cert_role_badge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="6dp"
+            android:background="@drawable/bg_glass_tile"
+            android:paddingHorizontal="6dp"
+            android:paddingVertical="2dp"
+            android:textAppearance="?attr/textAppearanceLabelSmall"
+            android:textColor="@color/color_sanctum_halo"
+            android:visibility="gone"
+            tools:text="SourceStamp"
+            tools:visibility="visible" />
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/cert_serial"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_glass_tile"
+            android:paddingHorizontal="6dp"
+            android:paddingVertical="2dp"
+            android:textAppearance="?attr/textAppearanceLabelSmall"
+            android:textColor="@color/md_theme_onSurfaceVariant"
+            tools:text="Serial: 0x1A2B3C" />
+    </LinearLayout>
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/cert_verified_note"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:textAppearance="?attr/textAppearanceLabelSmall"
+        android:textColor="@color/color_debloat_safe"
+        android:textStyle="bold"
+        android:visibility="gone"
+        tools:text="Verified — SourceStamp verified and identified to be from Google Play"
+        tools:visibility="visible" />
+
+    <!-- Subject -->
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/cert_subject"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:textAppearance="?attr/textAppearanceBodySmall"
+        android:textColor="@color/md_theme_onSurface"
+        tools:text="Subject: CN=Android, OU=Android, O=Google Inc." />
+
+    <!-- Issuer -->
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/cert_issuer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:textAppearance="?attr/textAppearanceBodySmall"
+        android:textColor="@color/md_theme_onSurfaceVariant"
+        tools:text="Issuer: CN=Android, OU=Android, O=Google Inc." />
+
+    <!-- Validity -->
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/cert_validity"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:textAppearance="?attr/textAppearanceLabelSmall"
+        android:textColor="@color/md_theme_outline"
+        tools:text="Valid: Jan 1, 2020  to  Jan 1, 2050" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginVertical="8dp"
+        android:background="@color/color_glass_border" />
+
+    <!-- Fingerprints Section -->
+    <com.google.android.material.textview.MaterialTextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="MD5 Fingerprint:"
+        android:textAppearance="?attr/textAppearanceLabelSmall"
+        android:textColor="@color/color_sanctum_halo" />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/cert_md5"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="1dp"
+        android:background="?selectableItemBackground"
+        android:fontFamily="@font/dotgothic16_regular"
+        android:textAppearance="?attr/textAppearanceBodySmall"
+        android:textColor="@color/md_theme_onSurface"
+        android:textIsSelectable="true"
+        tools:text="A1:B2:C3:D4:E5:F6:11:22:33:44:55:66:77:88:99:00" />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:text="SHA-1 Fingerprint:"
+        android:textAppearance="?attr/textAppearanceLabelSmall"
+        android:textColor="@color/color_sanctum_halo" />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/cert_sha1"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="1dp"
+        android:background="?selectableItemBackground"
+        android:fontFamily="@font/dotgothic16_regular"
+        android:textAppearance="?attr/textAppearanceBodySmall"
+        android:textColor="@color/md_theme_onSurface"
+        android:textIsSelectable="true"
+        tools:text="A1:B2:C3:D4:E5:F6:11:22:33:44:55:66:77:88:99:00:AA:BB:CC:DD" />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:text="SHA-256 Fingerprint:"
+        android:textAppearance="?attr/textAppearanceLabelSmall"
+        android:textColor="@color/color_sanctum_halo" />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/cert_sha256"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="1dp"
+        android:background="?selectableItemBackground"
+        android:fontFamily="@font/dotgothic16_regular"
+        android:textAppearance="?attr/textAppearanceBodySmall"
+        android:textColor="@color/md_theme_onSurface"
+        android:textIsSelectable="true"
+        tools:text="A1:B2:C3:D4:E5:F6:11:22:33:44:55:66:77:88:99:00" />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:text="SHA-384 Fingerprint:"
+        android:textAppearance="?attr/textAppearanceLabelSmall"
+        android:textColor="@color/color_sanctum_halo" />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/cert_sha384"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="1dp"
+        android:background="?selectableItemBackground"
+        android:fontFamily="@font/dotgothic16_regular"
+        android:textAppearance="?attr/textAppearanceBodySmall"
+        android:textColor="@color/md_theme_onSurface"
+        android:textIsSelectable="true"
+        tools:text="SHA-384 digest" />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:text="SHA-512 Fingerprint:"
+        android:textAppearance="?attr/textAppearanceLabelSmall"
+        android:textColor="@color/color_sanctum_halo" />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/cert_sha512"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="1dp"
+        android:background="?selectableItemBackground"
+        android:fontFamily="@font/dotgothic16_regular"
+        android:textAppearance="?attr/textAppearanceBodySmall"
+        android:textColor="@color/md_theme_onSurface"
+        android:textIsSelectable="true"
+        tools:text="SHA-512 digest" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginVertical="8dp"
+        android:background="@color/color_glass_border" />
+
+    <!-- Public Key Details -->
+    <com.google.android.material.textview.MaterialTextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/signatures_public_key_label"
+        android:textAppearance="?attr/textAppearanceLabelSmall"
+        android:textColor="@color/color_sanctum_halo" />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/cert_public_key_meta"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="1dp"
+        android:textAppearance="?attr/textAppearanceBodySmall"
+        android:textColor="@color/md_theme_onSurfaceVariant"
+        tools:text="RSA • X.509 • 2048-bit • Exponent: 65537" />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/cert_public_key_modulus"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:background="?selectableItemBackground"
+        android:fontFamily="@font/dotgothic16_regular"
+        android:textAppearance="?attr/textAppearanceBodySmall"
+        android:textColor="@color/md_theme_onSurface"
+        android:textIsSelectable="true"
+        android:visibility="gone"
+        tools:text="Modulus: a1b2c3..."
+        tools:visibility="visible" />
+
+    <!-- Signature Details -->
+    <com.google.android.material.textview.MaterialTextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/signatures_signature_details_label"
+        android:textAppearance="?attr/textAppearanceLabelSmall"
+        android:textColor="@color/color_sanctum_halo" />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/cert_signature_meta"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="1dp"
+        android:textAppearance="?attr/textAppearanceBodySmall"
+        android:textColor="@color/md_theme_onSurfaceVariant"
+        tools:text="SHA256withRSA (OID 1.2.840.113549.1.1.11)" />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/cert_signature_bytes"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:background="?selectableItemBackground"
+        android:fontFamily="@font/dotgothic16_regular"
+        android:textAppearance="?attr/textAppearanceBodySmall"
+        android:textColor="@color/md_theme_onSurface"
+        android:textIsSelectable="true"
+        android:visibility="gone"
+        tools:text="01:02:03..."
+        tools:visibility="visible" />
+
+    <!-- Extensions -->
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/cert_extensions_label"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/signatures_extensions_label"
+        android:textAppearance="?attr/textAppearanceLabelSmall"
+        android:textColor="@color/color_sanctum_halo"
+        android:visibility="gone"
+        tools:visibility="visible" />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/cert_extensions_value"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="1dp"
+        android:fontFamily="@font/dotgothic16_regular"
+        android:textAppearance="?attr/textAppearanceBodySmall"
+        android:textColor="@color/md_theme_onSurfaceVariant"
+        android:textIsSelectable="true"
+        android:visibility="gone"
+        tools:text="Non-critical: basicConstraints (2.5.29.19)"
+        tools:visibility="visible" />
+</LinearLayout>

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginVertical="4dp"
+    android:background="@drawable/bg_glass_card"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <com.google.android.material.textview.MaterialTextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/scanner_summary_title"
+        android:textAppearance="?attr/textAppearanceTitleSmall"
+        android:textColor="@color/color_sanctum_halo"
+        android:textStyle="bold" />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/scanner_summary_stats"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:textAppearance="?attr/textAppearanceBodySmall"
+        android:textColor="@color/md_theme_onSurface"
+        tools:text="Trackers: 3  •  Native libraries: 8\nArchitectures: arm64-v8a, armeabi-v7a\nAPKs scanned: 2  •  DEX files: 3" />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/scanner_truncated_notice"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:text="@string/scanner_truncated_note"
+        android:textAppearance="?attr/textAppearanceLabelSmall"
+        android:textColor="@color/md_theme_error"
+        android:visibility="gone"
+        tools:visibility="visible" />
+</LinearLayout>
