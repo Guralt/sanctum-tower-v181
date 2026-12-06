@@ -185,10 +185,34 @@ class SanctumVpnService : VpnService() {
         }
 
         private fun dispatchStart(context: Context, intent: Intent) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                context.startForegroundService(intent)
-            } else {
-                context.startService(intent)
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    context.startForegroundService(intent)
+                } else {
+                    context.startService(intent)
+                }
+            } catch (e: IllegalStateException) {
+                Log.w(TAG, "Unable to dispatch foreground VPN start: ${e.message}")
+            } catch (e: SecurityException) {
+                Log.w(TAG, "Unable to dispatch foreground VPN start: ${e.message}")
+            }
+        }
+
+        fun restoreDesiredSessionIfInterrupted(context: Context) {
+            if (activeServiceRef != null || isAnySessionActive()) return
+            if (_runtimeState.value.state != VpnTunnelState.DISCONNECTED) return
+            val appCtx = context.applicationContext
+            val vpnVault = VpnVault.get(appCtx)
+            if (!vpnVault.isDesiredSessionFromCurrentBoot()) return
+            if (VpnService.prepare(appCtx) != null) return
+            when (vpnVault.getDesiredSessionMode()) {
+                DesiredVpnSession.WIREGUARD -> startService(appCtx)
+                DesiredVpnSession.SHIELD_STANDALONE -> {
+                    if (ShieldVault.get(appCtx).getMode().isEnabled) {
+                        startStandaloneShield(appCtx)
+                    }
+                }
+                DesiredVpnSession.NONE -> Unit
             }
         }
 
@@ -343,7 +367,11 @@ class SanctumVpnService : VpnService() {
         when (intent?.action) {
             ACTION_CONNECT -> {
                 vault.setDesiredSessionMode(DesiredVpnSession.WIREGUARD)
-                startForegroundNotification()
+                if (!startForegroundNotification()) {
+                    postReconnectNotification(DesiredVpnSession.WIREGUARD)
+                    stopSelf()
+                    return START_NOT_STICKY
+                }
                 val desiredIdentity = buildDesiredConnectionIdentity()
                 if (!isWireGuardSessionActiveOrConnecting(desiredIdentity)) {
                     connectTunnel()
@@ -357,7 +385,11 @@ class SanctumVpnService : VpnService() {
                 disconnectWireGuardOnly()
                 if (shieldVault.getMode().isEnabled && VpnService.prepare(this) == null) {
                     vault.setDesiredSessionMode(DesiredVpnSession.SHIELD_STANDALONE)
-                    startForegroundNotification()
+                    if (!startForegroundNotification()) {
+                        postReconnectNotification(DesiredVpnSession.SHIELD_STANDALONE)
+                        stopSelf()
+                        return START_NOT_STICKY
+                    }
                     startStandaloneShieldInternal()
                     return START_STICKY
                 }
@@ -404,7 +436,11 @@ class SanctumVpnService : VpnService() {
                     connectionJob?.isActive == true && _runtimeState.value.state == VpnTunnelState.CONNECTING
                 if (activeTunMode == ActiveTunMode.WIREGUARD || isWireGuardConnecting) {
                     vault.setDesiredSessionMode(DesiredVpnSession.WIREGUARD)
-                    startForegroundNotification()
+                    if (!startForegroundNotification()) {
+                        postReconnectNotification(DesiredVpnSession.WIREGUARD)
+                        stopSelf()
+                        return START_NOT_STICKY
+                    }
                     val desiredIdentity = buildDesiredConnectionIdentity()
                     if (isWireGuardSessionActiveOrConnecting(desiredIdentity)) {
                         refreshShieldForLiveWireGuard(desiredIdentity)
@@ -414,7 +450,11 @@ class SanctumVpnService : VpnService() {
                     return START_STICKY
                 }
                 vault.setDesiredSessionMode(DesiredVpnSession.SHIELD_STANDALONE)
-                startForegroundNotification()
+                if (!startForegroundNotification()) {
+                    postReconnectNotification(DesiredVpnSession.SHIELD_STANDALONE)
+                    stopSelf()
+                    return START_NOT_STICKY
+                }
                 val desiredStandalone = buildDesiredStandaloneIdentity()
                 if (isStandaloneShieldActiveOrStarting(desiredStandalone)) {
                     refreshLiveStandaloneShield(desiredStandalone)
@@ -433,7 +473,11 @@ class SanctumVpnService : VpnService() {
                 when {
                     activeTunMode == ActiveTunMode.WIREGUARD || isWireGuardConnecting -> {
                         vault.setDesiredSessionMode(DesiredVpnSession.WIREGUARD)
-                        startForegroundNotification()
+                        if (!startForegroundNotification()) {
+                            postReconnectNotification(DesiredVpnSession.WIREGUARD)
+                            stopSelf()
+                            return START_NOT_STICKY
+                        }
                         val desiredIdentity = buildDesiredConnectionIdentity()
                         if (isWireGuardSessionActiveOrConnecting(desiredIdentity)) {
                             refreshShieldForLiveWireGuard(desiredIdentity)
@@ -458,7 +502,11 @@ class SanctumVpnService : VpnService() {
                             return START_NOT_STICKY
                         }
                         vault.setDesiredSessionMode(DesiredVpnSession.SHIELD_STANDALONE)
-                        startForegroundNotification()
+                        if (!startForegroundNotification()) {
+                            postReconnectNotification(DesiredVpnSession.SHIELD_STANDALONE)
+                            stopSelf()
+                            return START_NOT_STICKY
+                        }
                         val desiredStandalone = buildDesiredStandaloneIdentity(pDns = pDns)
                         if (isStandaloneShieldActiveOrStarting(desiredStandalone)) {
                             refreshLiveStandaloneShield(desiredStandalone)
@@ -469,7 +517,11 @@ class SanctumVpnService : VpnService() {
                     else -> {
                         if (shieldOn && VpnService.prepare(this) == null) {
                             vault.setDesiredSessionMode(DesiredVpnSession.SHIELD_STANDALONE)
-                            startForegroundNotification()
+                            if (!startForegroundNotification()) {
+                                postReconnectNotification(DesiredVpnSession.SHIELD_STANDALONE)
+                                stopSelf()
+                                return START_NOT_STICKY
+                            }
                             startStandaloneShieldInternal()
                         } else {
                             vault.setDesiredSessionMode(DesiredVpnSession.NONE)
@@ -487,7 +539,11 @@ class SanctumVpnService : VpnService() {
                 when {
                     activeTunMode == ActiveTunMode.WIREGUARD || isWireGuardConnecting -> {
                         vault.setDesiredSessionMode(DesiredVpnSession.WIREGUARD)
-                        startForegroundNotification()
+                        if (!startForegroundNotification()) {
+                            postReconnectNotification(DesiredVpnSession.WIREGUARD)
+                            stopSelf()
+                            return START_NOT_STICKY
+                        }
                         val desiredIdentity = buildDesiredConnectionIdentity()
                         if (!isWireGuardSessionActiveOrConnecting(desiredIdentity)) {
                             connectTunnel(initialStatusNote = getString(R.string.vpn_applying_split_tunnel))
@@ -496,7 +552,11 @@ class SanctumVpnService : VpnService() {
                     activeTunMode == ActiveTunMode.SHIELD_STANDALONE -> {
                         if (shieldVault.getMode().isEnabled) {
                             vault.setDesiredSessionMode(DesiredVpnSession.SHIELD_STANDALONE)
-                            startForegroundNotification()
+                            if (!startForegroundNotification()) {
+                                postReconnectNotification(DesiredVpnSession.SHIELD_STANDALONE)
+                                stopSelf()
+                                return START_NOT_STICKY
+                            }
                             val desiredStandalone = buildDesiredStandaloneIdentity()
                             if (!isStandaloneShieldActiveOrStarting(desiredStandalone)) {
                                 startStandaloneShieldInternal()
@@ -519,7 +579,11 @@ class SanctumVpnService : VpnService() {
                     connectionJob?.isActive == true && _runtimeState.value.state == VpnTunnelState.CONNECTING
                 if (activeTunMode == ActiveTunMode.WIREGUARD || isWireGuardConnecting) {
                     vault.setDesiredSessionMode(DesiredVpnSession.WIREGUARD)
-                    startForegroundNotification()
+                    if (!startForegroundNotification()) {
+                        postReconnectNotification(DesiredVpnSession.WIREGUARD)
+                        stopSelf()
+                        return START_NOT_STICKY
+                    }
                     connectTunnel(forceReconnect = true)
                     return START_STICKY
                 }
@@ -538,7 +602,11 @@ class SanctumVpnService : VpnService() {
                 }
                 when (vault.getDesiredSessionMode()) {
                     DesiredVpnSession.WIREGUARD -> {
-                        startForegroundNotification()
+                        if (!startForegroundNotification()) {
+                            postReconnectNotification(DesiredVpnSession.WIREGUARD)
+                            stopSelf()
+                            return START_NOT_STICKY
+                        }
                         val desiredIdentity = buildDesiredConnectionIdentity()
                         if (!isWireGuardSessionActiveOrConnecting(desiredIdentity)) {
                             connectTunnel()
@@ -549,7 +617,11 @@ class SanctumVpnService : VpnService() {
                     }
                     DesiredVpnSession.SHIELD_STANDALONE -> {
                         if (shieldVault.getMode().isEnabled) {
-                            startForegroundNotification()
+                            if (!startForegroundNotification()) {
+                                postReconnectNotification(DesiredVpnSession.SHIELD_STANDALONE)
+                                stopSelf()
+                                return START_NOT_STICKY
+                            }
                             val desiredStandalone = buildDesiredStandaloneIdentity()
                             val shieldJob = if (!isStandaloneShieldActiveOrStarting(desiredStandalone)) {
                                 startStandaloneShieldInternal()
@@ -582,13 +654,20 @@ class SanctumVpnService : VpnService() {
                     }
                     DesiredVpnSession.NONE -> {
                         if (intent?.action == VpnService.SERVICE_INTERFACE) {
-                            if (shieldVault.getMode().isEnabled && vault.getSettings().selectedProfileId.isNullOrBlank()) {
-                                vault.setDesiredSessionMode(DesiredVpnSession.SHIELD_STANDALONE)
-                                startForegroundNotification()
+                            val mode = if (shieldVault.getMode().isEnabled && vault.getSettings().selectedProfileId.isNullOrBlank()) {
+                                DesiredVpnSession.SHIELD_STANDALONE
+                            } else {
+                                DesiredVpnSession.WIREGUARD
+                            }
+                            vault.setDesiredSessionMode(mode)
+                            if (!startForegroundNotification()) {
+                                postReconnectNotification(mode)
+                                stopSelf()
+                                return START_NOT_STICKY
+                            }
+                            if (mode == DesiredVpnSession.SHIELD_STANDALONE) {
                                 startStandaloneShieldInternal()
                             } else {
-                                vault.setDesiredSessionMode(DesiredVpnSession.WIREGUARD)
-                                startForegroundNotification()
                                 connectTunnel()
                             }
                             return START_STICKY
@@ -601,7 +680,11 @@ class SanctumVpnService : VpnService() {
 
             else -> {
                 vault.setDesiredSessionMode(DesiredVpnSession.WIREGUARD)
-                startForegroundNotification()
+                if (!startForegroundNotification()) {
+                    postReconnectNotification(DesiredVpnSession.WIREGUARD)
+                    stopSelf()
+                    return START_NOT_STICKY
+                }
                 val desiredIdentity = buildDesiredConnectionIdentity()
                 if (!isWireGuardSessionActiveOrConnecting(desiredIdentity)) {
                     connectTunnel()
@@ -613,13 +696,72 @@ class SanctumVpnService : VpnService() {
         }
     }
 
-    private fun startForegroundNotification() {
+    private fun startForegroundNotification(): Boolean {
         val notif = buildNotification(_runtimeState.value)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            startForeground(NOTIFICATION_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
-        } else {
-            startForeground(NOTIFICATION_ID, notif)
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                startForeground(NOTIFICATION_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+            } else {
+                startForeground(NOTIFICATION_ID, notif)
+            }
+            true
+        } catch (e: IllegalStateException) {
+            Log.w(TAG, "Unable to promote SanctumVpnService to foreground: ${e.message}")
+            false
+        } catch (e: SecurityException) {
+            Log.w(TAG, "Unable to promote SanctumVpnService to foreground: ${e.message}")
+            false
         }
+    }
+
+    private fun postReconnectNotification(desiredMode: DesiredVpnSession) {
+        if (desiredMode == DesiredVpnSession.NONE) return
+        val openIntent = Intent(this, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra(EXTRA_OPEN_MIRAGE, true)
+        }
+        val openPendingIntent = PendingIntent.getActivity(
+            this,
+            0,
+            openIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val reconnectIntent = Intent(this, SanctumVpnService::class.java).apply {
+            action = if (desiredMode == DesiredVpnSession.SHIELD_STANDALONE) {
+                ACTION_START_SHIELD
+            } else {
+                ACTION_CONNECT
+            }
+        }
+        val reconnectPendingIntent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            PendingIntent.getForegroundService(
+                this,
+                3,
+                reconnectIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        } else {
+            PendingIntent.getService(
+                this,
+                3,
+                reconnectIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        }
+        val notif = NotificationCompat.Builder(this, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_tower)
+            .setContentTitle(getString(R.string.vpn_notif_title_interrupted))
+            .setContentText(getString(R.string.vpn_notif_body_interrupted))
+            .setContentIntent(openPendingIntent)
+            .setAutoCancel(true)
+            .addAction(
+                R.drawable.ic_outline_shield,
+                getString(R.string.vpn_notif_reconnect),
+                reconnectPendingIntent
+            )
+            .build()
+        val nm = getSystemService(NotificationManager::class.java)
+        runCatching { nm?.notify(NOTIFICATION_ID, notif) }
     }
 
     private fun createNotificationChannel() {
@@ -2578,10 +2720,11 @@ class SanctumVpnService : VpnService() {
                     shieldVault.getMode().isEnabled &&
                     VpnService.prepare(this@SanctumVpnService) == null
                 ) {
-                    startForegroundNotification()
-                    val desired = buildDesiredStandaloneIdentity(pDns = pDns)
-                    if (!isStandaloneShieldActiveOrStarting(desired)) {
-                        startStandaloneShieldInternal()
+                    if (startForegroundNotification()) {
+                        val desired = buildDesiredStandaloneIdentity(pDns = pDns)
+                        if (!isStandaloneShieldActiveOrStarting(desired)) {
+                            startStandaloneShieldInternal()
+                        }
                     }
                 }
             }

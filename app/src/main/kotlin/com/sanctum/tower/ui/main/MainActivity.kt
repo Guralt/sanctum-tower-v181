@@ -117,6 +117,7 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
         applyFullscreen()
         dockBackdropView?.invalidateFromSource()
         navigateToMirageIfPending()
+        SanctumVpnService.restoreDesiredSessionIfInterrupted(this)
     }
 
     private fun handleQsTilePreferencesIntent(intent: Intent?, finishAfterRoute: Boolean): Boolean {

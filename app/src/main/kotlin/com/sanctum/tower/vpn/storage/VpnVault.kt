@@ -28,7 +28,8 @@ enum class DesiredVpnSession {
 
 class VpnVault(context: Context) {
 
-    private val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val appContext = context.applicationContext
+    private val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     companion object {
         private const val PREFS_NAME = "sanctum_vpn_vault"
@@ -41,6 +42,7 @@ class VpnVault(context: Context) {
         private const val KEY_SETTINGS_JSON = "vpn_settings_json"
         private const val KEY_PROFILES_JSON = "vpn_profiles_json"
         private const val KEY_DESIRED_SESSION_MODE = "vpn_desired_session_mode"
+        private const val KEY_DESIRED_SESSION_BOOT_COUNT = "vpn_desired_session_boot_count"
         private const val KEY_BRIDGE_UNSUPPORTED_VERSION = "vpn_bridge_unsupported_version"
         private const val KEY_BRIDGE_UNSUPPORTED_BOOT_COUNT = "vpn_bridge_unsupported_boot_count"
         private const val KEY_LAST_GOOD_PROTOCOLS_JSON = "vpn_last_good_protocols_json"
@@ -258,7 +260,21 @@ class VpnVault(context: Context) {
     }
 
     fun setDesiredSessionMode(mode: DesiredVpnSession) {
-        prefs.edit { putString(KEY_DESIRED_SESSION_MODE, mode.name) }
+        prefs.edit {
+            putString(KEY_DESIRED_SESSION_MODE, mode.name)
+            if (mode == DesiredVpnSession.NONE) {
+                remove(KEY_DESIRED_SESSION_BOOT_COUNT)
+            } else {
+                putInt(KEY_DESIRED_SESSION_BOOT_COUNT, readBootCount(appContext))
+            }
+        }
+    }
+
+    fun isDesiredSessionFromCurrentBoot(): Boolean {
+        if (getDesiredSessionMode() == DesiredVpnSession.NONE) return false
+        val currentBoot = readBootCount(appContext)
+        val savedBoot = prefs.getInt(KEY_DESIRED_SESSION_BOOT_COUNT, -1)
+        return currentBoot < 0 || savedBoot < 0 || savedBoot == currentBoot
     }
 
     fun getProfiles(): List<WireGuardProfile> {

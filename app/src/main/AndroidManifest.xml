@@ -50,7 +50,6 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <uses-permission android:name="com.oasisfeng.island.permission.FREEZE_PACKAGE"/>
     <uses-permission android:name="com.oasisfeng.island.permission.SUSPEND_PACKAGE"/>
-    <uses-permission android:name="moe.shizuku.manager.permission.API"/>
 
     <permission
             android:name="${applicationId}.permission.CONTROL_APP"
@@ -277,7 +276,8 @@
                 android:name=".vpn.service.SanctumVpnService"
                 android:exported="false"
                 android:foregroundServiceType="specialUse"
-                android:permission="android.permission.BIND_VPN_SERVICE">
+                android:permission="android.permission.BIND_VPN_SERVICE"
+                android:stopWithTask="false">
             <property
                     android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                     android:value="vpn"/>

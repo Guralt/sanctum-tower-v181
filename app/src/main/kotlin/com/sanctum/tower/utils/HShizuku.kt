@@ -682,13 +682,19 @@ object HShizuku {
     fun execute(command: String, root: Boolean = isRoot): Pair<Int, String?> = runCatching {
         if (!Shizuku.pingBinder()) throw IllegalStateException("Shizuku binder unavailable")
         val binder = Shizuku.getBinder() ?: throw IllegalStateException("Shizuku binder is null")
-        IShizukuService.Stub.asInterface(binder).newProcess(arrayOf(if (root) "su" else "sh"), null, null)
-            .run {
-                ParcelFileDescriptor.AutoCloseOutputStream(outputStream).use {
-                    it.write(command.toByteArray())
-                }
-                waitFor() to inputStream.text.ifBlank { errorStream.text }.also { destroy() }
+        val proc = IShizukuService.Stub.asInterface(binder)
+            .newProcess(arrayOf(if (root) "su" else "sh"), null, null)
+        try {
+            ParcelFileDescriptor.AutoCloseOutputStream(proc.outputStream).use {
+                it.write(command.toByteArray())
             }
+            val exitCode = proc.waitFor()
+            val stdout = proc.inputStream.text
+            val stderr = proc.errorStream.text
+            exitCode to stdout.ifBlank { stderr }
+        } finally {
+            runCatching { proc.destroy() }
+        }
     }.getOrElse { 1 to it.stackTraceToString() }
 
     private val ParcelFileDescriptor.text
