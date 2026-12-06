@@ -33,6 +33,7 @@ object SanctumBootstrapInstaller {
     private const val TAG = "SanctumBootstrap"
     private const val PROFILE_D_UNSET_SCRIPT = "00-sanctum-unset-ld-library-path.sh"
     private const val PROFILE_D_SPLASH_SCRIPT = "99-veritas-splash.sh"
+    private const val PROFILE_D_SHIZUKU_SCRIPT = "99z-sanctum-shizuku.sh"
     private const val PROFILE_D_SECOND_STAGE_FALLBACK = "01-termux-bootstrap-second-stage-fallback.sh"
 
     data class BootstrapTarget(
@@ -208,6 +209,7 @@ object SanctumBootstrapInstaller {
                 File(stagingDir, "etc/profile.d"),
                 isDisableCmatrixEnabled(context)
             )
+            writeShizukuProfileSnippet(context, File(stagingDir, "etc/profile.d"))
 
             // Atomic move staging -> prefix
             if (!stagingDir.renameTo(prefixDir)) {
@@ -437,6 +439,27 @@ object SanctumBootstrapInstaller {
         runCatching { Os.chmod(script.absolutePath, 0b110_000_000) } // 0600
     }
 
+    private fun writeShizukuProfileSnippet(context: Context, profileD: File) {
+        ensureDir(profileD)
+        val script = File(profileD, PROFILE_D_SHIZUKU_SCRIPT)
+        val content = """
+            # Veritas Shizuku environment & live status diagnostic
+            export RISH_APPLICATION_ID="${context.packageName}"
+            export SANCTUM_RISH_PATH="${SanctumTermuxConstants.GUEST_RISH_PATH}"
+            if [ -z "${'$'}{VERITAS_SHIZUKU_SHOWN:-}" ] && [ -t 0 ] && [ -t 1 ]; then
+                export VERITAS_SHIZUKU_SHOWN=1
+                if [ -x "${'$'}SANCTUM_RISH_PATH" ]; then
+                    "${'$'}SANCTUM_RISH_PATH" --status-line 2>/dev/null || true
+                fi
+            fi
+        """.trimIndent() + "\n"
+        val existing = if (script.isFile) runCatching { script.readText(Charsets.UTF_8) }.getOrNull() else null
+        if (existing != content) {
+            script.writeText(content, Charsets.UTF_8)
+        }
+        runCatching { Os.chmod(script.absolutePath, 0b110_000_000) } // 0600
+    }
+
     fun ensureSessionStartupFiles(context: Context) {
         val homeDir = SanctumTermuxConstants.hostHomeDir(context)
         ensureDirWithMode(homeDir, 0b111_000_000)
@@ -447,11 +470,15 @@ object SanctumBootstrapInstaller {
         val prefixDir = SanctumTermuxConstants.hostPrefixDir(context)
         if (prefixDir.isDirectory) {
             runCatching {
+                val profileD = SanctumTermuxConstants.hostProfileDDir(context)
                 writeSplashProfileSnippet(
-                    SanctumTermuxConstants.hostProfileDDir(context),
+                    profileD,
                     isDisableCmatrixEnabled(context)
                 )
+                writeShizukuProfileSnippet(context, profileD)
+                SanctumShellEnvironment.writeEnvironmentToFile(context)
             }
+            com.sanctum.tower.terminal.shizuku.ShizukuRishBridge.ensureStartedAndInstalled(context)
         }
     }
 

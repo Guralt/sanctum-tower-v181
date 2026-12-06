@@ -36,6 +36,15 @@ object BatchOpsExecutor {
                     requiresWorkingMode = true
                 )
             }
+            if (HailData.workingMode.startsWith(HailData.SHIZUKU) && !HShizuku.isReady) {
+                return@withLock BatchResult(
+                    action = action,
+                    total = 0,
+                    succeeded = 0,
+                    failed = 0,
+                    shizukuUnavailableReason = HShizuku.getUnavailableReason(appContext)
+                )
+            }
             if (HailData.workingMode == HailData.MODE_SHIZUKU_HIDE &&
                 !runCatching { HShizuku.isRoot }.getOrDefault(false)
             ) {

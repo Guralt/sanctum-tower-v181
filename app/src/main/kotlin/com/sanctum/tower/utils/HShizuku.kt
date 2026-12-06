@@ -15,6 +15,7 @@ import android.view.InputEvent
 import android.view.KeyEvent
 import androidx.annotation.RequiresApi
 import com.sanctum.tower.BuildConfig
+import com.sanctum.tower.HailApp
 import com.sanctum.tower.R
 import java.lang.reflect.Method
 import java.util.concurrent.atomic.AtomicBoolean
@@ -28,6 +29,15 @@ import rikka.shizuku.ShizukuBinderWrapper
 import rikka.shizuku.SystemServiceHelper
 
 object HShizuku {
+    const val SHIZUKU_MANAGER_PACKAGE = "moe.shizuku.privileged.api"
+
+    enum class ShizukuStatus {
+        NOT_INSTALLED,
+        SERVER_NOT_RUNNING,
+        PERMISSION_DENIED,
+        READY
+    }
+
     private val listenersRegistered = AtomicBoolean(false)
 
     @Volatile
@@ -73,19 +83,47 @@ object HShizuku {
         alive && Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
     }.getOrDefault(false)
 
-    fun getUnavailableReason(context: Context): String? {
+    fun isPackageInstalled(context: Context = HailApp.app): Boolean {
+        val pm = context.applicationContext.packageManager
+        return runCatching {
+            if (HTarget.T) {
+                pm.getPackageInfo(SHIZUKU_MANAGER_PACKAGE, PackageManager.PackageInfoFlags.of(0L))
+            } else {
+                @Suppress("DEPRECATION")
+                pm.getPackageInfo(SHIZUKU_MANAGER_PACKAGE, 0)
+            }
+        }.isSuccess
+    }
+
+    fun getStatus(context: Context = HailApp.app): ShizukuStatus {
+        val appCtx = context.applicationContext
         val alive = runCatching { Shizuku.pingBinder() }.getOrDefault(false)
         binderAlive = alive
         if (!alive) {
-            return context.getString(R.string.uninstall_reason_shizuku_not_running)
+            return if (isPackageInstalled(appCtx)) {
+                ShizukuStatus.SERVER_NOT_RUNNING
+            } else {
+                ShizukuStatus.NOT_INSTALLED
+            }
         }
         val granted = runCatching {
             Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
         }.getOrDefault(false)
-        if (!granted) {
-            return context.getString(R.string.uninstall_reason_shizuku_permission_denied)
-        }
-        return null
+        return if (granted) ShizukuStatus.READY else ShizukuStatus.PERMISSION_DENIED
+    }
+
+    fun getUnavailableReason(context: Context): String? = when (getStatus(context)) {
+        ShizukuStatus.READY -> null
+        ShizukuStatus.NOT_INSTALLED -> context.getString(R.string.shizuku_not_installed)
+        ShizukuStatus.SERVER_NOT_RUNNING -> context.getString(R.string.uninstall_reason_shizuku_not_running)
+        ShizukuStatus.PERMISSION_DENIED -> context.getString(R.string.uninstall_reason_shizuku_permission_denied)
+    }
+
+    fun getEndReasonMessage(context: Context): String = when (getStatus(context)) {
+        ShizukuStatus.NOT_INSTALLED -> context.getString(R.string.shizuku_not_installed)
+        ShizukuStatus.PERMISSION_DENIED -> context.getString(R.string.uninstall_reason_shizuku_permission_denied)
+        ShizukuStatus.SERVER_NOT_RUNNING -> context.getString(R.string.uninstall_reason_shizuku_not_running)
+        ShizukuStatus.READY -> context.getString(R.string.shizuku_server_stopped)
     }
 
     val isRoot get() = runCatching { Shizuku.pingBinder() && Shizuku.getUid() == 0 }.getOrDefault(false)

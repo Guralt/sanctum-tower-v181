@@ -57,6 +57,8 @@ import com.sanctum.tower.terminal.SanctumTermuxConstants
 import com.sanctum.tower.terminal.VeritasTerminalService
 import com.sanctum.tower.terminal.ssh.SshHandoffPayload
 import com.sanctum.tower.terminal.ssh.SshSessionHandoff
+import com.sanctum.tower.utils.HShizuku
+import com.sanctum.tower.vpn.service.SanctumVpnService
 import com.termux.terminal.TerminalSession
 import com.termux.view.TerminalViewClient
 import kotlinx.coroutines.Dispatchers
@@ -96,6 +98,9 @@ class TerminalActivity : AppCompatActivity() {
     private var pendingOpenSsh = false
     private var pendingStorageSetupReturn = false
     private var lastAttachedWasSsh = false
+    private var lastAttachedWasShizuku = false
+    @Volatile
+    private var lastShizukuDisconnectReason: String? = null
     private var pendingSshPayload: SshHandoffPayload? = null
 
     private var sessionsSheetDialog: BottomSheetDialog? = null
@@ -153,10 +158,26 @@ class TerminalActivity : AppCompatActivity() {
             secondStagePollJob = null
             binding.secondStageBanner.isVisible = false
             binding.sessionEndedBar.isVisible = true
-            binding.tvSessionEnded.text = getString(R.string.termux_session_ended, lastExitCode)
+            val shizukuReason = if (lastAttachedWasShizuku) {
+                lastShizukuDisconnectReason ?: if (!HShizuku.isReady) {
+                    HShizuku.getUnavailableReason(this@TerminalActivity)
+                } else {
+                    null
+                }
+            } else {
+                null
+            }
+            binding.tvSessionEnded.text = if (!shizukuReason.isNullOrBlank()) {
+                getString(R.string.termux_shizuku_session_ended, shizukuReason)
+            } else {
+                getString(R.string.termux_session_ended, lastExitCode)
+            }
             binding.btnRestartShell.setText(
-                if (lastAttachedWasSsh) R.string.termux_action_ssh
-                else R.string.termux_action_restart_shell
+                when {
+                    lastAttachedWasSsh -> R.string.termux_action_ssh
+                    lastAttachedWasShizuku -> R.string.termux_action_shizuku_shell
+                    else -> R.string.termux_action_restart_shell
+                }
             )
             binding.terminalView.onScreenUpdated()
             syncSessionControls()
@@ -288,11 +309,13 @@ class TerminalActivity : AppCompatActivity() {
 
         override fun onKeyDown(keyCode: Int, e: KeyEvent, currentSession: TerminalSession): Boolean {
             if (keyCode == KeyEvent.KEYCODE_ENTER && !currentSession.isRunning) {
-                if (lastAttachedWasSsh) {
-                    openSshConnections()
-                } else {
-                    terminalService?.stopCurrentSessionForRestart()
-                    startTerminalSession()
+                when {
+                    lastAttachedWasSsh -> openSshConnections()
+                    lastAttachedWasShizuku -> startShizukuShellSession()
+                    else -> {
+                        terminalService?.stopCurrentSessionForRestart()
+                        startTerminalSession()
+                    }
                 }
                 return true
             }
@@ -409,6 +432,7 @@ class TerminalActivity : AppCompatActivity() {
         setupExtraKeys()
         setupInstallerButtons()
         syncSessionControls()
+        com.sanctum.tower.terminal.shizuku.ShizukuRishBridge.ensureStartedAndInstalled(applicationContext)
 
         bindToTerminalService()
     }
@@ -837,11 +861,13 @@ class TerminalActivity : AppCompatActivity() {
             (binding.extraKeysRow.getChildAt(i) as? TextView)?.typeface = terminalTypeface
         }
         binding.btnRestartShell.setOnClickListener {
-            if (lastAttachedWasSsh && currentSession()?.isRunning != true) {
-                openSshConnections()
-            } else if (SanctumBootstrapInstaller.isBootstrapInstalled(this)) {
-                terminalService?.stopCurrentSessionForRestart()
-                startTerminalSession()
+            when {
+                lastAttachedWasSsh && currentSession()?.isRunning != true -> openSshConnections()
+                lastAttachedWasShizuku && currentSession()?.isRunning != true -> startShizukuShellSession()
+                SanctumBootstrapInstaller.isBootstrapInstalled(this) -> {
+                    terminalService?.stopCurrentSessionForRestart()
+                    startTerminalSession()
+                }
             }
         }
         binding.keyEsc.setOnClickListener { sendBytesToSession("\u001B") }
@@ -1046,50 +1072,65 @@ class TerminalActivity : AppCompatActivity() {
             return
         }
 
-        if (!com.sanctum.tower.terminal.shizuku.ShizukuSessionManager.isServerRunning()) {
-            com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.shizuku_not_running_title)
-                .setMessage(R.string.shizuku_error_server_not_running)
-                .setPositiveButton(R.string.shizuku_open_manager) { _, _ ->
-                    runCatching {
-                        packageManager.getLaunchIntentForPackage("moe.shizuku.privileged.api")?.let {
-                            startActivity(it)
-                        }
-                    }
-                }
-                .setNegativeButton(android.R.string.cancel, null)
-                .show()
-            return
-        }
-
-        if (!com.sanctum.tower.terminal.shizuku.ShizukuSessionManager.hasPermission()) {
-            runCatching {
-                rikka.shizuku.Shizuku.requestPermission(0)
+        when (HShizuku.getStatus(this)) {
+            HShizuku.ShizukuStatus.NOT_INSTALLED -> {
+                MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.shizuku_not_installed_title)
+                    .setMessage(R.string.shizuku_not_installed)
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show()
+                return
             }
-            com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.shizuku_permission_dialog_title)
-                .setMessage(R.string.shizuku_error_permission_required)
-                .setPositiveButton(R.string.shizuku_open_manager) { _, _ ->
-                    runCatching {
-                        packageManager.getLaunchIntentForPackage("moe.shizuku.privileged.api")?.let {
-                            startActivity(it)
+            HShizuku.ShizukuStatus.SERVER_NOT_RUNNING -> {
+                MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.shizuku_not_running_title)
+                    .setMessage(R.string.shizuku_error_server_not_running)
+                    .setPositiveButton(R.string.shizuku_open_manager) { _, _ ->
+                        runCatching {
+                            packageManager.getLaunchIntentForPackage(HShizuku.SHIZUKU_MANAGER_PACKAGE)?.let {
+                                startActivity(it)
+                            }
                         }
                     }
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show()
+                return
+            }
+            HShizuku.ShizukuStatus.PERMISSION_DENIED -> {
+                runCatching {
+                    rikka.shizuku.Shizuku.requestPermission(0)
                 }
-                .setNegativeButton(android.R.string.cancel, null)
-                .show()
-            return
+                MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.shizuku_permission_dialog_title)
+                    .setMessage(R.string.uninstall_reason_shizuku_permission_denied)
+                    .setPositiveButton(R.string.shizuku_open_manager) { _, _ ->
+                        runCatching {
+                            packageManager.getLaunchIntentForPackage(HShizuku.SHIZUKU_MANAGER_PACKAGE)?.let {
+                                startActivity(it)
+                            }
+                        }
+                    }
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show()
+                return
+            }
+            HShizuku.ShizukuStatus.READY -> Unit
         }
 
+        lastShizukuDisconnectReason = null
         binding.installerContainer.isVisible = false
         binding.sessionEndedBar.isVisible = false
 
+        val appCtx = applicationContext
         lifecycleScope.launch {
             val result = com.sanctum.tower.terminal.shizuku.ShizukuSessionManager.launchElevatedShell(
                 context = this@TerminalActivity,
-                onServerDied = {
+                onServerDied = { reason ->
+                    lastShizukuDisconnectReason = reason
                     runOnUiThread {
-                        Toast.makeText(this@TerminalActivity, getString(R.string.shizuku_server_stopped), Toast.LENGTH_LONG).show()
+                        if (!isFinishing && !isDestroyed) {
+                            Toast.makeText(appCtx, reason, Toast.LENGTH_LONG).show()
+                        }
                     }
                 }
             )
@@ -1148,6 +1189,10 @@ class TerminalActivity : AppCompatActivity() {
             splashAutoRevealTriggered = false
         }
         lastAttachedWasSsh = entry.isSsh
+        lastAttachedWasShizuku = entry.isShizuku
+        if (!entry.isShizuku) {
+            lastShizukuDisconnectReason = null
+        }
         binding.btnRestartShell.setText(R.string.termux_action_restart_shell)
         binding.installerContainer.isVisible = false
         binding.sessionEndedBar.isVisible = false
@@ -1463,6 +1508,8 @@ class TerminalActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        SanctumVpnService.restoreDesiredSessionIfInterrupted(this)
+        com.sanctum.tower.terminal.shizuku.ShizukuRishBridge.ensureStartedAndInstalled(applicationContext)
         terminalService?.refreshNotificationAndTile()
         refreshSessionsSheetIfShowing()
         if (currentSession() != null && binding.terminalView.mEmulator != null) {

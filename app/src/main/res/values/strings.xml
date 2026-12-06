@@ -1414,6 +1414,9 @@
     <string name="shizuku_dialog_title">Shizuku Elevated Shell</string>
     <string name="shizuku_permission_dialog_title">Permission Required</string>
     <string name="shizuku_not_running_title">Shizuku Not Running</string>
+    <string name="shizuku_not_installed_title">Shizuku Not Installed</string>
+    <string name="shizuku_not_installed">Shizuku is not installed.</string>
+    <string name="termux_shizuku_session_ended">Shizuku shell ended — %1$s</string>
 
     <!-- v1.81: Neural Transfer (LocalSend-compatible local Wi-Fi transfer) -->
     <string name="neural_transfer_title">Neural Transfer</string>

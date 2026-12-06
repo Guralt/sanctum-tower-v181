@@ -881,7 +881,11 @@ class OneClickViewModel : ViewModel() {
 
             mode.startsWith(HailData.SHIZUKU) -> {
                 if (HShizuku.isReady) MacroCapability(true)
-                else MacroCapability(false, context.getString(R.string.oneclick_trim_caches_unavailable_shizuku))
+                else MacroCapability(
+                    false,
+                    HShizuku.getUnavailableReason(context)
+                        ?: context.getString(R.string.oneclick_trim_caches_unavailable_shizuku)
+                )
             }
 
             else -> MacroCapability(
@@ -896,7 +900,11 @@ class OneClickViewModel : ViewModel() {
 
             mode == HailData.MODE_SHIZUKU_HIDE -> when {
                 !HShizuku.isReady ->
-                    MacroCapability(false, context.getString(R.string.oneclick_freeze_unavailable_shizuku))
+                    MacroCapability(
+                        false,
+                        HShizuku.getUnavailableReason(context)
+                            ?: context.getString(R.string.oneclick_freeze_unavailable_shizuku)
+                    )
                 !HShizuku.isRoot ->
                     MacroCapability(false, context.getString(R.string.oneclick_freeze_unavailable_shizuku_root))
                 else -> MacroCapability(true)
@@ -904,7 +912,11 @@ class OneClickViewModel : ViewModel() {
 
             mode.startsWith(HailData.SHIZUKU) -> {
                 if (HShizuku.isReady) MacroCapability(true)
-                else MacroCapability(false, context.getString(R.string.oneclick_freeze_unavailable_shizuku))
+                else MacroCapability(
+                    false,
+                    HShizuku.getUnavailableReason(context)
+                        ?: context.getString(R.string.oneclick_freeze_unavailable_shizuku)
+                )
             }
 
             mode.startsWith(HailData.SU) || mode.startsWith(HailData.JAILBREAK) -> {
@@ -951,7 +963,11 @@ class OneClickViewModel : ViewModel() {
 
             mode.startsWith(HailData.SHIZUKU) -> {
                 if (HShizuku.isReady) MacroCapability(true)
-                else MacroCapability(false, context.getString(R.string.oneclick_freeze_unavailable_shizuku))
+                else MacroCapability(
+                    false,
+                    HShizuku.getUnavailableReason(context)
+                        ?: context.getString(R.string.oneclick_freeze_unavailable_shizuku)
+                )
             }
 
             mode.startsWith(HailData.PRIVAPP) -> {

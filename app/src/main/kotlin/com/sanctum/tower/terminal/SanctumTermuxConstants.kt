@@ -40,6 +40,7 @@ object SanctumTermuxConstants {
     const val GUEST_PREFIX_DIR_PATH = "$GUEST_FILES_DIR_PATH/usr"
     const val GUEST_HOME_DIR_PATH = "$GUEST_FILES_DIR_PATH/home"
     const val GUEST_BIN_DIR_PATH = "$GUEST_PREFIX_DIR_PATH/bin"
+    const val GUEST_RISH_PATH = "$GUEST_BIN_DIR_PATH/rish"
     const val GUEST_LIB_DIR_PATH = "$GUEST_PREFIX_DIR_PATH/lib"
     const val GUEST_ETC_DIR_PATH = "$GUEST_PREFIX_DIR_PATH/etc"
     const val GUEST_TMP_DIR_PATH = "$GUEST_PREFIX_DIR_PATH/tmp"
@@ -67,6 +68,8 @@ object SanctumTermuxConstants {
     fun hostHushloginFile(context: Context): File = File(hostHomeDir(context), ".hushlogin")
     fun hostTmpDir(context: Context): File = File(hostPrefixDir(context), "tmp")
     fun hostBinDir(context: Context): File = File(hostPrefixDir(context), "bin")
+    fun hostRishFile(context: Context): File = File(hostBinDir(context), "rish")
+    fun hostRishBridgeFile(context: Context): File = File(hostTmpDir(context), ".sanctum-rish-bridge")
     fun hostLibDir(context: Context): File = File(hostPrefixDir(context), "lib")
     fun hostLdPreloadLib(context: Context): File = File(hostPrefixDir(context), HOST_LD_PRELOAD_LIB)
     fun hostLdPreloadTargetLib(context: Context): File = File(hostLibDir(context), LIB_TERMUX_EXEC_PRELOAD)

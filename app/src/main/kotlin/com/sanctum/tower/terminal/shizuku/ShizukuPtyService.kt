@@ -6,6 +6,7 @@ import android.os.Binder
 import android.os.IBinder
 import android.os.Parcel
 import android.os.ParcelFileDescriptor
+import android.os.Process
 import android.util.Log
 import androidx.annotation.Keep
 import com.termux.terminal.JNI
@@ -140,7 +141,9 @@ class ShizukuPtyService : Service() {
             "TERM=xterm-256color",
             "HOME=/data/local/tmp",
             "PATH=/system/bin:/system/xbin:/data/local/tmp",
-            "TMPDIR=/data/local/tmp"
+            "TMPDIR=/data/local/tmp",
+            "RISH_APPLICATION_ID=com.sanctum.tower",
+            "SANCTUM_RISH_PATH=/data/data/com.termux/files/usr/bin/rish"
         )
 
         var ptm = -1
@@ -169,6 +172,12 @@ class ShizukuPtyService : Service() {
 
             val appIn = ParcelFileDescriptor.AutoCloseInputStream(stdinPipe)
             val appOut = ParcelFileDescriptor.AutoCloseOutputStream(stdoutPipe)
+            runCatching {
+                val priv = if (Process.myUid() == 0) "root" else "adb"
+                val banner = "[Veritas] Shizuku shell active ($priv, uid=${Process.myUid()}) | rish: /data/data/com.termux/files/usr/bin/rish\r\n"
+                appOut.write(banner.toByteArray(Charsets.UTF_8))
+                appOut.flush()
+            }
 
             pumpThreadIn = Thread({
                 val buffer = ByteArray(4096)
@@ -212,6 +221,12 @@ class ShizukuPtyService : Service() {
 
             val appIn = ParcelFileDescriptor.AutoCloseInputStream(stdinPipe)
             val appOut = ParcelFileDescriptor.AutoCloseOutputStream(stdoutPipe)
+            runCatching {
+                val priv = if (Process.myUid() == 0) "root" else "adb"
+                val banner = "[Veritas] Shizuku shell active ($priv, uid=${Process.myUid()}) | rish: /data/data/com.termux/files/usr/bin/rish\r\n"
+                appOut.write(banner.toByteArray(Charsets.UTF_8))
+                appOut.flush()
+            }
             val procIn = proc.inputStream
             val procOut = proc.outputStream
 

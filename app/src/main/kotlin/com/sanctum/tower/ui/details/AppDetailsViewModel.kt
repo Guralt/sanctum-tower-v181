@@ -504,6 +504,32 @@ class AppDetailsViewModel : ViewModel() {
                 loadAppDetails(appContext, pkg)
                 return@launch
             }
+
+            val permReady = _permissionOpsState.value as? PermissionOpsState.Ready
+            val rulesSnapshotState = _rulesState.value
+            val (latestPermPrivilege, latestRulesPrivilege) = withContext(Dispatchers.IO) {
+                PermissionManager.resolvePrivilegeStatus() to RulesController.resolvePrivilege()
+            }
+            if (currentPackageName != pkg) return@launch
+
+            if (permReady != null && !permReady.isMutating && permReady.privilege != latestPermPrivilege) {
+                loadPermissionOps(appContext, pkg)
+            }
+
+            if (rulesSnapshotState != null &&
+                !rulesSnapshotState.isMutating &&
+                rulesSnapshotState.privilege != latestRulesPrivilege
+            ) {
+                val (updatedState, updatedRules) = withContext(Dispatchers.IO) {
+                    fetchDetailsWithRules(appContext, pkg)
+                }
+                if (currentPackageName == pkg) {
+                    _state.value = updatedState
+                    _rulesState.value = updatedRules
+                }
+                return@launch
+            }
+
             val capability = withContext(Dispatchers.IO) {
                 resolveActionCapability(appContext, pkg, appInfo)
             }

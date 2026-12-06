@@ -218,6 +218,7 @@ class VeritasTerminalService : Service() {
     override fun onCreate() {
         super.onCreate()
         activeInstance = this
+        com.sanctum.tower.terminal.shizuku.ShizukuRishBridge.ensureStartedAndInstalled(this)
         createTerminalNotificationChannel()
         overlayController = VeritasSessionsOverlayController(
             context = this,
@@ -320,6 +321,7 @@ class VeritasTerminalService : Service() {
 
         return runCatching {
             SanctumBootstrapInstaller.ensureSessionStartupFiles(this)
+            com.sanctum.tower.terminal.shizuku.ShizukuRishBridge.ensureStartedAndInstalled(this)
             SanctumShellEnvironment.ensureProotRuntimeLibs(this)
             SanctumBootstrapInstaller.ensureGuestAptCacheDirsIfNeeded(this)
             val prootBinary =
@@ -417,6 +419,7 @@ class VeritasTerminalService : Service() {
         label: String,
         transport: TerminalTransport
     ): Result<SessionEntry> {
+        com.sanctum.tower.terminal.shizuku.ShizukuRishBridge.ensureStartedAndInstalled(this)
         return runCatching {
             if (sessions.isEmpty()) {
                 nextSessionNumber = 1

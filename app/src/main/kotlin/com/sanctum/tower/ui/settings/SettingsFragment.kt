@@ -870,40 +870,61 @@ class SettingsFragment : MainFragment(), MenuProvider {
             }
 
             mode.startsWith(HailData.SHIZUKU) -> return runCatching {
-                when {
-                    !Shizuku.pingBinder() -> {
-                        HUI.showToast(R.string.shizuku_missing)
+                when (HShizuku.getStatus(requireContext())) {
+                    HShizuku.ShizukuStatus.NOT_INSTALLED -> {
+                        HUI.showToast(R.string.shizuku_not_installed)
                         false
                     }
-                    Shizuku.isPreV11() -> throw IllegalStateException("unsupported shizuku version")
-                    Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED -> true
-                    Shizuku.shouldShowRequestPermissionRationale() -> {
-                        HUI.showToast(R.string.permission_denied)
+                    HShizuku.ShizukuStatus.SERVER_NOT_RUNNING -> {
+                        HUI.showToast(R.string.uninstall_reason_shizuku_not_running)
                         false
                     }
-
-                    else -> {
-                        viewLifecycleOwner.lifecycleScope.launch {
-                            val result = callbackFlow {
-                                val shizukuRequestCode = 0
-                                val listener = Shizuku.OnRequestPermissionResultListener { requestCode, grantResult ->
-                                    if (requestCode != shizukuRequestCode) return@OnRequestPermissionResultListener
-                                    trySendBlocking(grantResult == PackageManager.PERMISSION_GRANTED)
+                    HShizuku.ShizukuStatus.READY -> {
+                        if (Shizuku.isPreV11()) throw IllegalStateException("unsupported shizuku version")
+                        true
+                    }
+                    HShizuku.ShizukuStatus.PERMISSION_DENIED -> {
+                        if (Shizuku.isPreV11()) throw IllegalStateException("unsupported shizuku version")
+                        if (Shizuku.shouldShowRequestPermissionRationale()) {
+                            HUI.showToast(R.string.uninstall_reason_shizuku_permission_denied)
+                            false
+                        } else {
+                            viewLifecycleOwner.lifecycleScope.launch {
+                                val result = callbackFlow {
+                                    val shizukuRequestCode = 0
+                                    val listener = Shizuku.OnRequestPermissionResultListener { requestCode, grantResult ->
+                                        if (requestCode != shizukuRequestCode) return@OnRequestPermissionResultListener
+                                        trySendBlocking(grantResult == PackageManager.PERMISSION_GRANTED)
+                                    }
+                                    Shizuku.addRequestPermissionResultListener(listener)
+                                    Shizuku.requestPermission(shizukuRequestCode)
+                                    awaitClose {
+                                        Shizuku.removeRequestPermissionResultListener(listener)
+                                    }
+                                }.first()
+                                if (isAdded) {
+                                    if (result) {
+                                        rememberState.value = mode
+                                    } else {
+                                        HUI.showToast(
+                                            HShizuku.getUnavailableReason(requireContext())
+                                                ?: getString(R.string.uninstall_reason_shizuku_permission_denied)
+                                        )
+                                    }
                                 }
-                                Shizuku.addRequestPermissionResultListener(listener)
-                                Shizuku.requestPermission(shizukuRequestCode)
-                                awaitClose {
-                                    Shizuku.removeRequestPermissionResultListener(listener)
-                                }
-                            }.first()
-                            if (isAdded && result) rememberState.value = mode
+                            }
+                            false
                         }
-                        false
                     }
                 }
             }.getOrElse {
                 HLog.e(it)
-                HUI.showToast(R.string.shizuku_missing)
+                val reason = HShizuku.getUnavailableReason(requireContext())
+                if (reason != null) {
+                    HUI.showToast(reason)
+                } else {
+                    HUI.showToast(R.string.uninstall_reason_shizuku_permission_denied)
+                }
                 false
             }
 
