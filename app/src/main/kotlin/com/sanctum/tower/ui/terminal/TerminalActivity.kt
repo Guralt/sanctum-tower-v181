@@ -818,10 +818,12 @@ class TerminalActivity : AppCompatActivity() {
         binding.terminalView.invalidate()
     }
 
+    private lateinit var terminalTypeface: Typeface
+
     private fun setupTerminalView() {
         updateHaloBackdropSize()
         applyHaloBackgroundState(isHaloBackgroundEnabled())
-        val terminalTypeface = runCatching {
+        terminalTypeface = runCatching {
             ResourcesCompat.getFont(this, R.font.vt323_regular)
         }.getOrNull() ?: Typeface.MONOSPACE
         binding.terminalView.setTextSize(fontSizePx)
@@ -831,6 +833,9 @@ class TerminalActivity : AppCompatActivity() {
     }
 
     private fun setupExtraKeys() {
+        for (i in 0 until binding.extraKeysRow.childCount) {
+            (binding.extraKeysRow.getChildAt(i) as? TextView)?.typeface = terminalTypeface
+        }
         binding.btnRestartShell.setOnClickListener {
             if (lastAttachedWasSsh && currentSession()?.isRunning != true) {
                 openSshConnections()

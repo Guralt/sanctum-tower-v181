@@ -149,32 +149,6 @@
                 app:strokeColor="@color/color_glass_border" />
 
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_batch_unfreeze"
-                style="@style/Widget.SanctumTower.Button.OutlinedButton"
-                android:layout_width="0dp"
-                android:layout_height="38dp"
-                android:layout_marginHorizontal="3dp"
-                android:layout_weight="1"
-                android:ellipsize="end"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:maxLines="1"
-                android:paddingHorizontal="4dp"
-                android:paddingVertical="0dp"
-                android:text="@string/action_unfreeze"
-                android:textColor="@color/md_theme_secondary"
-                android:textSize="11sp"
-                app:autoSizeMaxTextSize="11sp"
-                app:autoSizeMinTextSize="8sp"
-                app:autoSizeStepGranularity="1sp"
-                app:autoSizeTextType="uniform"
-                app:icon="@drawable/ic_round_unfrozen"
-                app:iconPadding="3dp"
-                app:iconSize="14dp"
-                app:iconTint="@color/md_theme_secondary"
-                app:strokeColor="@color/color_glass_border" />
-
-            <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_batch_uninstall"
                 style="@style/Widget.SanctumTower.Button.OutlinedButton"
                 android:layout_width="0dp"
@@ -207,6 +181,7 @@
                 android:layout_height="38dp"
                 android:layout_marginStart="3dp"
                 android:layout_weight="1"
+                android:visibility="gone"
                 android:ellipsize="end"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"

@@ -16,8 +16,8 @@ android {
         applicationId = "com.sanctum.tower"
         minSdk = 23
         targetSdk = 36
-        versionCode = 83
-        versionName = "1.81"
+        versionCode = 84
+        versionName = "1.82"
         ndk {
             abiFilters += listOf("arm64-v8a")
         }

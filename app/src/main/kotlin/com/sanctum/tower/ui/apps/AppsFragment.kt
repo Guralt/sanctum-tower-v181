@@ -1,5 +1,6 @@
 package com.sanctum.tower.ui.apps
 
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.os.Bundle
 import android.os.SystemClock
@@ -16,6 +17,7 @@ import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.SearchView
+import androidx.core.content.ContextCompat
 import androidx.core.os.bundleOf
 import androidx.core.view.MenuHost
 import androidx.core.view.MenuProvider
@@ -30,6 +32,7 @@ import kotlinx.coroutines.launch
 import androidx.recyclerview.widget.GridLayoutManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sanctum.tower.R
+import com.sanctum.tower.app.AppManager
 import com.sanctum.tower.app.HailData
 import com.sanctum.tower.databinding.FragmentAppsBinding
 import com.sanctum.tower.extensions.applyDefaultInsetter
@@ -143,8 +146,10 @@ class AppsFragment : MainFragment(), AppsAdapter.OnItemClickListener, AppsAdapte
         binding.btnBatchSelectAll.setOnClickListener { model.selectAllDisplayed() }
         binding.btnBatchInvert.setOnClickListener { model.invertDisplayedSelection() }
         binding.btnBatchClear.setOnClickListener { model.clearSelection() }
-        binding.btnBatchFreeze.setOnClickListener { model.executeBatch(BatchActionType.FREEZE) }
-        binding.btnBatchUnfreeze.setOnClickListener { model.executeBatch(BatchActionType.UNFREEZE) }
+        binding.btnBatchFreeze.setOnClickListener {
+            val action = if (shouldBatchUnfreeze()) BatchActionType.UNFREEZE else BatchActionType.FREEZE
+            model.executeBatch(action)
+        }
         binding.btnBatchUninstall.setOnClickListener { confirmBatchUninstall() }
         binding.btnBatchReinstall.setOnClickListener { model.executeBatch(BatchActionType.REINSTALL) }
     }
@@ -232,6 +237,11 @@ class AppsFragment : MainFragment(), AppsAdapter.OnItemClickListener, AppsAdapte
         }
     }
 
+    private fun shouldBatchUnfreeze(): Boolean {
+        val targets = model.getSelectedTargets()
+        return targets.isNotEmpty() && targets.all { AppManager.isAppFrozen(it) }
+    }
+
     private fun updateSelectionUi() {
         val b = _binding ?: return
         val inSelection = model.isSelectionMode.value == true
@@ -241,16 +251,31 @@ class AppsFragment : MainFragment(), AppsAdapter.OnItemClickListener, AppsAdapte
         appsAdapter.updateSelection(inSelection, selected)
 
         b.batchCountText.text = getString(R.string.batch_selected_count, selected.size)
-        val hasSelection = selected.isNotEmpty() && !isRunning
-        val hasUninstalled = hasSelection && model.getSelectedTargets().any { HPackages.isAppUninstalled(it) }
+        val targets = if (selected.isEmpty()) emptyList() else model.getSelectedTargets()
+        val hasSelection = targets.isNotEmpty() && !isRunning
+        val allFrozen = targets.isNotEmpty() && targets.all { AppManager.isAppFrozen(it) }
+        val hasUninstalled = targets.any { HPackages.isAppUninstalled(it) }
+
         b.btnBatchSelectAll.isEnabled = !isRunning
         b.btnBatchInvert.isEnabled = !isRunning
         b.btnBatchClear.isEnabled = !isRunning
-        b.btnBatchFreeze.isEnabled = hasSelection
-        b.btnBatchUnfreeze.isEnabled = hasSelection
+
+        val toggleColor = ContextCompat.getColor(
+            requireContext(),
+            if (allFrozen) R.color.md_theme_secondary else R.color.color_sanctum_halo
+        )
+        b.btnBatchFreeze.apply {
+            isEnabled = hasSelection
+            setText(if (allFrozen) R.string.action_unfreeze else R.string.action_freeze)
+            setIconResource(if (allFrozen) R.drawable.ic_round_unfrozen else R.drawable.ic_round_frozen)
+            setTextColor(toggleColor)
+            iconTint = ColorStateList.valueOf(toggleColor)
+        }
+
         b.btnBatchUninstall.isEnabled = hasSelection
-        b.btnBatchReinstall.isEnabled = hasUninstalled
-        b.btnBatchReinstall.alpha = if (hasUninstalled) 1f else 0.45f
+        b.btnBatchReinstall.isVisible = hasUninstalled
+        b.btnBatchReinstall.isEnabled = hasSelection && hasUninstalled
+        b.btnBatchReinstall.alpha = if (hasSelection && hasUninstalled) 1f else 0.45f
 
         b.refresh.isEnabled = !inSelection && !isRunning
         animatePalette(inSelection)
