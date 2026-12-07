@@ -6,6 +6,7 @@ import android.database.MatrixCursor
 import android.os.Build
 import android.os.CancellationSignal
 import android.os.ParcelFileDescriptor
+import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
 import android.provider.DocumentsContract.Root
 import android.provider.DocumentsProvider
@@ -13,7 +14,9 @@ import android.webkit.MimeTypeMap
 import com.sanctum.tower.R
 import com.sanctum.tower.terminal.SanctumTermuxConstants
 import java.io.File
+import java.io.FileInputStream
 import java.io.FileNotFoundException
+import java.io.FileOutputStream
 import java.nio.file.Files
 
 class VeritasDocumentsProvider : DocumentsProvider() {
@@ -48,8 +51,10 @@ class VeritasDocumentsProvider : DocumentsProvider() {
         if (!file.exists()) {
             throw FileNotFoundException("Document does not exist: $id")
         }
+        val baseCanonical = ensureBaseDir(requireProviderContext()).canonicalFile
+        val canonicalId = getDocIdForCanonical(baseCanonical, file)
         val result = MatrixCursor(projection ?: DEFAULT_DOCUMENT_PROJECTION)
-        includeFile(result, id, file)
+        includeFile(result, canonicalId, file)
         return result
     }
 
@@ -83,17 +88,59 @@ class VeritasDocumentsProvider : DocumentsProvider() {
     ): ParcelFileDescriptor {
         val id = documentId?.takeIf { it.isNotEmpty() }
             ?: throw FileNotFoundException("Missing documentId")
+        if (id == ROOT_ID) {
+            throw FileNotFoundException("Cannot open directory as stream: $id")
+        }
+        val ctx = requireProviderContext()
+        val baseCanonical = ensureBaseDir(ctx).canonicalFile
+        val candidate = validateRelativeCandidate(baseCanonical, stripRootPrefixIfPresent(id))
+        val parentCanonical = runCatching { candidate.parentFile?.canonicalFile }.getOrNull()
+            ?: throw SecurityException("Path escapes Veritas home: $id")
+        if (!isWithinBase(baseCanonical, parentCanonical)) {
+            throw SecurityException("Path escapes Veritas home: $id")
+        }
+
+        val requestedMode = mode?.takeIf { it.isNotEmpty() } ?: "r"
+        val parsedMode = ParcelFileDescriptor.parseMode(requestedMode)
+        val isWrite = (parsedMode and ParcelFileDescriptor.MODE_WRITE_ONLY) != 0 ||
+            (parsedMode and ParcelFileDescriptor.MODE_READ_WRITE) != 0
+
+        if (isWrite) {
+            if (!parentCanonical.isDirectory) {
+                throw FileNotFoundException("Parent directory does not exist: $id")
+            }
+            if (isSymlinkNoFollow(File(parentCanonical, candidate.name))) {
+                throw SecurityException("Symlinks are not allowed: $id")
+            }
+        }
+
         val file = resolveSafeFile(id)
         if (file.isDirectory) {
             throw FileNotFoundException("Cannot open directory as stream: $id")
         }
-        val accessMode = ParcelFileDescriptor.parseMode(mode ?: "r")
-        val isWrite = (accessMode and ParcelFileDescriptor.MODE_WRITE_ONLY) != 0 ||
-            (accessMode and ParcelFileDescriptor.MODE_READ_WRITE) != 0
-        if (!file.exists() && !isWrite) {
+        val existedBefore = file.exists()
+        if (!existedBefore && !isWrite) {
             throw FileNotFoundException("Document does not exist: $id")
         }
-        return ParcelFileDescriptor.open(file, accessMode)
+
+        var effectiveMode = parsedMode
+        if (isWrite) {
+            if (!existedBefore) {
+                effectiveMode = effectiveMode or ParcelFileDescriptor.MODE_CREATE
+            }
+            if ((parsedMode and ParcelFileDescriptor.MODE_WRITE_ONLY) != 0 &&
+                (parsedMode and ParcelFileDescriptor.MODE_APPEND) == 0 &&
+                (parsedMode and ParcelFileDescriptor.MODE_READ_WRITE) == 0
+            ) {
+                effectiveMode = effectiveMode or ParcelFileDescriptor.MODE_TRUNCATE
+            }
+        }
+
+        val pfd = ParcelFileDescriptor.open(file, effectiveMode)
+        if (isWrite && !existedBefore) {
+            notifyChildChange(ctx, baseCanonical, parentCanonical)
+        }
+        return pfd
     }
 
     override fun createDocument(
@@ -107,11 +154,15 @@ class VeritasDocumentsProvider : DocumentsProvider() {
             throw FileNotFoundException("Parent directory does not exist: $parentId")
         }
         val safeName = validateDisplayName(displayName)
-        val baseCanonical = ensureBaseDir(requireProviderContext()).canonicalFile
+        val ctx = requireProviderContext()
+        val baseCanonical = ensureBaseDir(ctx).canonicalFile
         val parentCanonical = parent.canonicalFile
         val isDir = Document.MIME_TYPE_DIR == mimeType
 
         val candidate = allocateNonCollidingTarget(parentCanonical, safeName, isDir)
+        if (isSymlinkNoFollow(candidate)) {
+            throw SecurityException("Symlinks are not allowed: ${candidate.name}")
+        }
         val candidateCanonical = candidate.canonicalFile
         if (!isWithinBase(baseCanonical, candidateCanonical) || candidateCanonical == baseCanonical) {
             throw SecurityException("Target path escapes Veritas home")
@@ -125,6 +176,7 @@ class VeritasDocumentsProvider : DocumentsProvider() {
         if (!created) {
             throw FileNotFoundException("Unable to create document: ${candidate.name}")
         }
+        notifyChildChange(ctx, baseCanonical, parentCanonical)
         return getDocIdForCanonical(baseCanonical, candidate.canonicalFile)
     }
 
@@ -135,15 +187,20 @@ class VeritasDocumentsProvider : DocumentsProvider() {
             throw SecurityException("Cannot delete Veritas home root")
         }
         val target = resolveSafeDirectEntry(id)
-        val baseCanonical = ensureBaseDir(requireProviderContext()).canonicalFile
+        val ctx = requireProviderContext()
+        val baseCanonical = ensureBaseDir(ctx).canonicalFile
         if (target.canonicalFile == baseCanonical) {
             throw SecurityException("Cannot delete Veritas home root")
         }
         if (!target.exists()) {
             throw FileNotFoundException("Document does not exist: $id")
         }
+        val parentCanonical = target.parentFile?.canonicalFile
         if (!deleteRecursivelyNoFollow(target)) {
             throw FileNotFoundException("Failed to delete document: $id")
+        }
+        if (parentCanonical != null && isWithinBase(baseCanonical, parentCanonical)) {
+            notifyChildChange(ctx, baseCanonical, parentCanonical)
         }
     }
 
@@ -154,16 +211,23 @@ class VeritasDocumentsProvider : DocumentsProvider() {
             throw SecurityException("Cannot rename Veritas home root")
         }
         val source = resolveSafeDirectEntry(id)
-        val baseCanonical = ensureBaseDir(requireProviderContext()).canonicalFile
+        val ctx = requireProviderContext()
+        val baseCanonical = ensureBaseDir(ctx).canonicalFile
         if (source.canonicalFile == baseCanonical) {
             throw SecurityException("Cannot rename Veritas home root")
         }
         if (!source.exists()) {
             throw FileNotFoundException("Document does not exist: $id")
         }
+        if (isSymlinkNoFollow(source)) {
+            throw SecurityException("Symlinks are not allowed: $id")
+        }
         val safeName = validateDisplayName(displayName)
         val parent = source.parentFile ?: throw FileNotFoundException("Missing parent directory")
         val target = File(parent, safeName)
+        if (isSymlinkNoFollow(target)) {
+            throw SecurityException("Symlinks are not allowed: $safeName")
+        }
         val targetCanonical = target.canonicalFile
         if (!isWithinBase(baseCanonical, targetCanonical) || targetCanonical == baseCanonical) {
             throw SecurityException("Target path escapes Veritas home")
@@ -174,6 +238,116 @@ class VeritasDocumentsProvider : DocumentsProvider() {
         if (!source.renameTo(target)) {
             throw FileNotFoundException("Failed to rename document to: $safeName")
         }
+        val parentCanonical = parent.canonicalFile
+        if (isWithinBase(baseCanonical, parentCanonical)) {
+            notifyChildChange(ctx, baseCanonical, parentCanonical)
+        }
+        return getDocIdForCanonical(baseCanonical, target.canonicalFile)
+    }
+
+    override fun copyDocument(sourceDocumentId: String?, targetParentDocumentId: String?): String {
+        val sourceId = sourceDocumentId?.takeIf { it.isNotEmpty() }
+            ?: throw FileNotFoundException("Missing sourceDocumentId")
+        val targetParentId = targetParentDocumentId?.takeIf { it.isNotEmpty() } ?: ROOT_ID
+        if (sourceId == ROOT_ID) {
+            throw SecurityException("Cannot copy Veritas home root")
+        }
+        val ctx = requireProviderContext()
+        val baseCanonical = ensureBaseDir(ctx).canonicalFile
+        val source = resolveSafeFile(sourceId)
+        if (!source.exists()) {
+            throw FileNotFoundException("Source document does not exist: $sourceId")
+        }
+        if (source == baseCanonical) {
+            throw SecurityException("Cannot copy Veritas home root")
+        }
+        if (isSymlinkNoFollow(source)) {
+            throw SecurityException("Symlinks are not allowed: $sourceId")
+        }
+        val targetParent = resolveSafeFile(targetParentId)
+        if (!targetParent.exists() || !targetParent.isDirectory) {
+            throw FileNotFoundException("Target parent directory does not exist: $targetParentId")
+        }
+        val sourceCanonical = source.canonicalFile
+        val targetParentCanonical = targetParent.canonicalFile
+        if (sourceCanonical.isDirectory && isWithinBase(sourceCanonical, targetParentCanonical)) {
+            throw SecurityException("Cannot copy directory into itself")
+        }
+
+        val target = allocateNonCollidingTarget(targetParentCanonical, source.name, source.isDirectory)
+        if (isSymlinkNoFollow(target)) {
+            throw SecurityException("Symlinks are not allowed: ${target.name}")
+        }
+        val targetCanonical = target.canonicalFile
+        if (!isWithinBase(baseCanonical, targetCanonical) || targetCanonical == baseCanonical) {
+            throw SecurityException("Target path escapes Veritas home")
+        }
+        if (!copyRecursivelyNoFollow(sourceCanonical, target)) {
+            deleteRecursivelyNoFollow(target)
+            throw FileNotFoundException("Failed to copy document: $sourceId")
+        }
+        notifyChildChange(ctx, baseCanonical, targetParentCanonical)
+        return getDocIdForCanonical(baseCanonical, target.canonicalFile)
+    }
+
+    override fun moveDocument(
+        sourceDocumentId: String?,
+        sourceParentDocumentId: String?,
+        targetParentDocumentId: String?
+    ): String {
+        val sourceId = sourceDocumentId?.takeIf { it.isNotEmpty() }
+            ?: throw FileNotFoundException("Missing sourceDocumentId")
+        val targetParentId = targetParentDocumentId?.takeIf { it.isNotEmpty() } ?: ROOT_ID
+        if (sourceId == ROOT_ID) {
+            throw SecurityException("Cannot move Veritas home root")
+        }
+        val ctx = requireProviderContext()
+        val baseCanonical = ensureBaseDir(ctx).canonicalFile
+        val source = resolveSafeDirectEntry(sourceId)
+        if (!source.exists()) {
+            throw FileNotFoundException("Source document does not exist: $sourceId")
+        }
+        val sourceCanonical = source.canonicalFile
+        if (sourceCanonical == baseCanonical) {
+            throw SecurityException("Cannot move Veritas home root")
+        }
+        if (isSymlinkNoFollow(source)) {
+            throw SecurityException("Symlinks are not allowed: $sourceId")
+        }
+        val targetParent = resolveSafeFile(targetParentId)
+        if (!targetParent.exists() || !targetParent.isDirectory) {
+            throw FileNotFoundException("Target parent directory does not exist: $targetParentId")
+        }
+        val targetParentCanonical = targetParent.canonicalFile
+        val sourceParentCanonical = source.parentFile?.canonicalFile
+        if (targetParentCanonical == sourceParentCanonical) {
+            return getDocIdForCanonical(baseCanonical, sourceCanonical)
+        }
+        if (sourceCanonical.isDirectory && isWithinBase(sourceCanonical, targetParentCanonical)) {
+            throw SecurityException("Cannot move directory into itself")
+        }
+
+        val target = allocateNonCollidingTarget(targetParentCanonical, source.name, source.isDirectory)
+        if (isSymlinkNoFollow(target)) {
+            throw SecurityException("Symlinks are not allowed: ${target.name}")
+        }
+        val targetCanonical = target.canonicalFile
+        if (!isWithinBase(baseCanonical, targetCanonical) || targetCanonical == baseCanonical) {
+            throw SecurityException("Target path escapes Veritas home")
+        }
+        if (!source.renameTo(target)) {
+            if (!copyRecursivelyNoFollow(sourceCanonical, target)) {
+                deleteRecursivelyNoFollow(target)
+                throw FileNotFoundException("Failed to move document: $sourceId")
+            }
+            if (!deleteRecursivelyNoFollow(source)) {
+                throw FileNotFoundException("Failed to remove moved source: $sourceId")
+            }
+        }
+        if (sourceParentCanonical != null && isWithinBase(baseCanonical, sourceParentCanonical)) {
+            notifyChildChange(ctx, baseCanonical, sourceParentCanonical)
+        }
+        notifyChildChange(ctx, baseCanonical, targetParentCanonical)
         return getDocIdForCanonical(baseCanonical, target.canonicalFile)
     }
 
@@ -209,8 +383,16 @@ class VeritasDocumentsProvider : DocumentsProvider() {
                 flags = flags or Document.FLAG_SUPPORTS_WRITE
             }
         }
-        if (!isRoot && file.parentFile?.canWrite() == true) {
-            flags = flags or Document.FLAG_SUPPORTS_DELETE or Document.FLAG_SUPPORTS_RENAME
+        if (!isRoot) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                flags = flags or Document.FLAG_SUPPORTS_COPY
+            }
+            if (file.parentFile?.canWrite() == true) {
+                flags = flags or Document.FLAG_SUPPORTS_DELETE or Document.FLAG_SUPPORTS_RENAME
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                    flags = flags or Document.FLAG_SUPPORTS_MOVE
+                }
+            }
         }
 
         val mimeType = if (isDir) {
@@ -240,7 +422,7 @@ class VeritasDocumentsProvider : DocumentsProvider() {
         if (documentId == ROOT_ID) {
             return baseCanonical
         }
-        val candidate = validateRelativeCandidate(baseCanonical, documentId)
+        val candidate = validateRelativeCandidate(baseCanonical, stripRootPrefixIfPresent(documentId))
         val canonical = runCatching { candidate.canonicalFile }.getOrElse {
             throw FileNotFoundException("Unable to resolve document: $documentId")
         }
@@ -253,7 +435,7 @@ class VeritasDocumentsProvider : DocumentsProvider() {
     private fun resolveSafeDirectEntry(documentId: String): File {
         val ctx = requireProviderContext()
         val baseCanonical = ensureBaseDir(ctx).canonicalFile
-        val candidate = validateRelativeCandidate(baseCanonical, documentId)
+        val candidate = validateRelativeCandidate(baseCanonical, stripRootPrefixIfPresent(documentId))
         val parentCanonical = runCatching { candidate.parentFile?.canonicalFile }.getOrNull()
             ?: throw SecurityException("Path escapes Veritas home: $documentId")
         val canonical = runCatching { candidate.canonicalFile }.getOrElse {
@@ -265,22 +447,29 @@ class VeritasDocumentsProvider : DocumentsProvider() {
         return File(parentCanonical, candidate.name)
     }
 
-    private fun validateRelativeCandidate(baseCanonical: File, documentId: String): File {
-        if (documentId.contains('\u0000') ||
-            documentId.contains('\\') ||
-            documentId.startsWith("/")
+    private fun stripRootPrefixIfPresent(documentId: String): String =
+        if (documentId.startsWith("$ROOT_ID/")) {
+            documentId.removePrefix("$ROOT_ID/")
+        } else {
+            documentId
+        }
+
+    private fun validateRelativeCandidate(baseCanonical: File, relativePath: String): File {
+        if (relativePath.contains('\u0000') ||
+            relativePath.contains('\\') ||
+            relativePath.startsWith("/")
         ) {
-            throw SecurityException("Invalid document path: $documentId")
+            throw SecurityException("Invalid document path: $relativePath")
         }
-        val segments = documentId.split('/')
+        val segments = relativePath.split('/')
         if (segments.any { it.isEmpty() || it == "." || it == ".." }) {
-            throw SecurityException("Path traversal not allowed: $documentId")
+            throw SecurityException("Path traversal not allowed: $relativePath")
         }
-        return File(baseCanonical, documentId)
+        return File(baseCanonical, relativePath)
     }
 
     private fun buildChildDocId(baseCanonical: File, parentCanonical: File, childName: String): String {
-        if (parentCanonical == baseCanonical) return childName
+        if (parentCanonical == baseCanonical) return "$ROOT_ID/$childName"
         val parentRel = getDocIdForCanonical(baseCanonical, parentCanonical)
         return "$parentRel/$childName"
     }
@@ -291,7 +480,7 @@ class VeritasDocumentsProvider : DocumentsProvider() {
         if (!canonicalFile.path.startsWith(basePrefix)) {
             throw SecurityException("Path escapes Veritas home")
         }
-        return canonicalFile.path.removePrefix(basePrefix)
+        return "$ROOT_ID/${canonicalFile.path.removePrefix(basePrefix)}"
     }
 
     private fun isWithinBase(baseCanonical: File, targetCanonical: File): Boolean {
@@ -316,26 +505,42 @@ class VeritasDocumentsProvider : DocumentsProvider() {
 
     private fun allocateNonCollidingTarget(parent: File, name: String, isDir: Boolean): File {
         var candidate = File(parent, name)
-        if (!candidate.exists()) return candidate
+        if (!candidate.exists() && !isSymlinkNoFollow(candidate)) return candidate
         val dotIdx = if (isDir) -1 else name.lastIndexOf('.')
         val base = if (dotIdx > 0) name.substring(0, dotIdx) else name
         val ext = if (dotIdx > 0) name.substring(dotIdx) else ""
         var counter = 1
-        while (candidate.exists() && counter < 10_000) {
+        while ((candidate.exists() || isSymlinkNoFollow(candidate)) && counter < 10_000) {
             candidate = File(parent, "$base ($counter)$ext")
             counter++
         }
         return candidate
     }
 
-    private fun deleteRecursivelyNoFollow(file: File): Boolean {
-        val isSymlink = runCatching {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                Files.isSymbolicLink(file.toPath())
-            } else {
-                file.canonicalFile != file.absoluteFile
+    private fun copyRecursivelyNoFollow(source: File, target: File): Boolean {
+        if (isSymlinkNoFollow(source)) return false
+        if (source.isDirectory) {
+            if (!target.exists() && !target.mkdir()) return false
+            val children = source.listFiles() ?: return false
+            for (child in children) {
+                if (!copyRecursivelyNoFollow(child, File(target, child.name))) {
+                    return false
+                }
             }
+            return true
+        }
+        return runCatching {
+            FileInputStream(source).use { input ->
+                FileOutputStream(target).use { output ->
+                    input.copyTo(output)
+                }
+            }
+            true
         }.getOrDefault(false)
+    }
+
+    private fun deleteRecursivelyNoFollow(file: File): Boolean {
+        val isSymlink = isSymlinkNoFollow(file)
 
         if (!isSymlink && file.isDirectory) {
             val children = file.listFiles()
@@ -346,6 +551,29 @@ class VeritasDocumentsProvider : DocumentsProvider() {
             }
         }
         return file.delete()
+    }
+
+    private fun isSymlinkNoFollow(file: File): Boolean = runCatching {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Files.isSymbolicLink(file.toPath())
+        } else {
+            val parent = file.parentFile?.canonicalFile
+            val canonicalTarget = file.canonicalFile
+            if (parent == null) {
+                canonicalTarget != file.absoluteFile
+            } else {
+                canonicalTarget != File(parent, file.name)
+            }
+        }
+    }.getOrDefault(false)
+
+    private fun notifyChildChange(ctx: Context, baseCanonical: File, parentCanonical: File) {
+        runCatching {
+            val parentDocId = getDocIdForCanonical(baseCanonical, parentCanonical)
+            val authority = "${ctx.packageName}.documents"
+            val childrenUri = DocumentsContract.buildChildDocumentsUri(authority, parentDocId)
+            ctx.contentResolver.notifyChange(childrenUri, null)
+        }
     }
 
     private fun ensureBaseDir(ctx: Context): File =
