@@ -28,14 +28,21 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -343,7 +350,6 @@ class BrowserFragment : MainFragment() {
             mutableStateOf(BrowserSiteSettings.resolveForHost(currentHost).desktopMode)
         }
         var addressBarPosition by remember { mutableStateOf(HailData.browserAddressBarPosition) }
-        var settingsSyncNonce by remember { mutableIntStateOf(0) }
         var lastAppliedDark by remember { mutableStateOf<Boolean?>(null) }
 
         fun applySettingsForHost(
@@ -611,7 +617,6 @@ class BrowserFragment : MainFragment() {
                         val needsReload = !isStartScreen &&
                             BrowserSiteSettings.shouldReloadOnReturn(prevHost, prevSnap, host)
                         applySettingsForHost(retainedWebView, host, forceReload = needsReload)
-                        settingsSyncNonce++
                     }
                     Lifecycle.Event.ON_PAUSE -> {
                         retainedWebView?.onPause()
@@ -627,12 +632,6 @@ class BrowserFragment : MainFragment() {
             }
         }
 
-        remember(settingsSyncNonce) {
-            effectiveDesktopMode = BrowserSiteSettings.resolveForHost(currentHost).desktopMode
-            addressBarPosition = HailData.browserAddressBarPosition
-            true
-        }
-
         @Composable
         fun BrowserToolbar(isBottom: Boolean) {
             Surface(
@@ -644,10 +643,19 @@ class BrowserFragment : MainFragment() {
                     modifier = if (isBottom) {
                         Modifier
                             .fillMaxWidth()
+                            .windowInsetsPadding(
+                                WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)
+                            )
                             .navigationBarsPadding()
                             .imePadding()
                     } else {
-                        Modifier.fillMaxWidth()
+                        Modifier
+                            .fillMaxWidth()
+                            .windowInsetsPadding(
+                                WindowInsets.statusBars
+                                    .union(WindowInsets.displayCutout)
+                                    .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+                            )
                     }
                 ) {
                     if (isBottom && isLoading && !hasError && !isStartScreen) {
@@ -1082,8 +1090,7 @@ class BrowserFragment : MainFragment() {
                                 ) {
                                     listOf(
                                         "DuckDuckGo" to "https://duckduckgo.com",
-                                        "Wikipedia" to "https://wikipedia.org",
-                                        "Router" to "192.168.1.1"
+                                        "Wikipedia" to "https://wikipedia.org"
                                     ).forEach { (name, target) ->
                                         Surface(
                                             modifier = Modifier

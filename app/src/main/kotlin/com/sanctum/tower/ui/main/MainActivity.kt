@@ -184,6 +184,7 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
                 container.layoutParams = lp
             }
             container.requestLayout()
+            ViewCompat.requestApplyInsets(container)
         }
         appbar.parent?.requestLayout()
         applyFullscreen()
@@ -371,11 +372,9 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
     override fun onDestinationChanged(
         controller: NavController, destination: NavDestination, arguments: Bundle?
     ) {
-        if (destination.id != R.id.nav_browser &&
-            destination.id != R.id.nav_site_settings &&
-            isImmersiveBrowserMode
-        ) {
-            setImmersiveBrowserMode(false)
+        val shouldImmersive = destination.id == R.id.nav_browser || destination.id == R.id.nav_site_settings
+        if (shouldImmersive != isImmersiveBrowserMode) {
+            setImmersiveBrowserMode(shouldImmersive)
         }
         applyFullscreen()
         syncTabSelection(destination.id)

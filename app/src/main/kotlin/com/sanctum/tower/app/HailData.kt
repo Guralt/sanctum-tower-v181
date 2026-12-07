@@ -294,9 +294,9 @@ object HailData {
         set(value) = sp.edit { putBoolean(BROWSER_AUTOPLAY_ENABLED, value) }
 
     var browserAddressBarPosition
-        get() = sp.getString(BROWSER_ADDRESS_BAR_POSITION, ADDRESS_BAR_TOP)
+        get() = sp.getString(BROWSER_ADDRESS_BAR_POSITION, ADDRESS_BAR_BOTTOM)
             ?.takeIf { it in BROWSER_ADDRESS_BAR_POSITIONS }
-            ?: ADDRESS_BAR_TOP
+            ?: ADDRESS_BAR_BOTTOM
         set(value) = sp.edit { putString(BROWSER_ADDRESS_BAR_POSITION, value) }
 
     const val NEURAL_TRANSFER_ALIAS = "neural_transfer_alias"

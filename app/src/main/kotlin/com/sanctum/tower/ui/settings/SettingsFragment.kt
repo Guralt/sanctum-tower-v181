@@ -162,25 +162,139 @@ class SettingsFragment : MainFragment(), MenuProvider {
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(bottom = bottomDockPadding)
         ) {
-            listPreference(
-                key = HailData.WORKING_MODE,
-                defaultValue = HailData.MODE_DEFAULT,
-                onValueChange = ::onWorkingModeChange,
-                values = HailData.WORKING_MODE_VALUES,
-                entriesId = R.array.working_mode_entries,
-                titleId = R.string.working_mode,
-                icon = Icons.Outlined.Adb,
-                type = ListPreferenceType.ALERT_DIALOG
+            preferenceCategory(key = "vpn", title = { Text(text = stringResource(R.string.title_vpn)) })
+            preference(
+                key = "proton_vpn",
+                title = { Text(text = stringResource(R.string.title_vpn)) },
+                summary = {
+                    val vpnState = SanctumVpnService.runtimeState.collectAsState().value
+                    val statusText = if (vpnState.isProtected) {
+                        stringResource(R.string.oneclick_vpn_status_protected) + " • " + (vpnState.serverName ?: "Connected")
+                    } else {
+                        stringResource(R.string.oneclick_vpn_status_unprotected)
+                    }
+                    Text(
+                        text = statusText,
+                        color = if (vpnState.isProtected) SanctumTheme.colors.accent else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                },
+                icon = { Icon(imageVector = Icons.Outlined.VpnKey, contentDescription = null, tint = SanctumTheme.colors.accent) },
+                onClick = {
+                    runCatching { findNavController().navigate(R.id.nav_vpn) }
+                }
+            )
+            preference(
+                key = "browser",
+                title = { Text(text = stringResource(R.string.browser_title)) },
+                summary = {
+                    Text(
+                        text = stringResource(R.string.browser_summary),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                },
+                icon = { Icon(imageVector = Icons.Outlined.Public, contentDescription = null, tint = SanctumTheme.colors.accent) },
+                onClick = {
+                    runCatching { findNavController().navigate(R.id.nav_browser) }
+                }
+            )
+            preference(
+                key = "neural_transfer",
+                title = { Text(text = stringResource(R.string.neural_transfer_title)) },
+                summary = {
+                    Text(
+                        text = stringResource(R.string.neural_transfer_summary),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                },
+                icon = { Icon(imageVector = Icons.Outlined.Send, contentDescription = null, tint = SanctumTheme.colors.accent) },
+                onClick = {
+                    runCatching { findNavController().navigate(R.id.nav_neural_transfer) }
+                }
+            )
+            horizontalDivider()
+            preferenceCategory(key = "rules", title = { Text(text = stringResource(R.string.title_rules_category)) })
+            preference(
+                key = "global_rules",
+                title = { Text(text = stringResource(R.string.pref_global_rules_title)) },
+                summary = {
+                    val summaryText = if (rulesPackageCount == 0) {
+                        stringResource(R.string.pref_global_rules_summary_none)
+                    } else {
+                        stringResource(R.string.pref_global_rules_summary_count, rulesPackageCount)
+                    }
+                    Text(
+                        text = summaryText,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                },
+                icon = { Icon(imageVector = Icons.Outlined.Shield, contentDescription = null, tint = SanctumTheme.colors.accent) },
+                onClick = {
+                    runCatching { findNavController().navigate(R.id.nav_rules) }
+                }
             )
             switchPreference(
-                key = HailData.BIOMETRIC_LOGIN,
+                key = HailData.AUTO_REAPPLY_RULES,
                 defaultValue = false,
+                titleId = R.string.pref_auto_reapply_rules_title,
+                summaryId = R.string.pref_auto_reapply_rules_summary,
+                icon = Icons.Outlined.Autorenew
+            )
+            horizontalDivider()
+            preferenceCategory(key = "auto_freeze", title = { Text(text = stringResource(R.string.auto_freeze)) })
+            switchPreference(
+                rememberState = { autoFreezeAfterLock },
                 onValueChange = { _, value ->
-                    if (value) resetDynamicShortcuts()
+                    app.setAutoFreezeService(value)
                     true
                 },
-                titleId = R.string.action_biometric,
-                icon = Icons.Outlined.Fingerprint
+                titleId = R.string.auto_freeze_after_lock,
+                icon = Icons.Outlined.ScreenLockPortrait
+            )
+            sliderPreference(
+                key = HailData.AUTO_FREEZE_DELAY,
+                defaultValue = 0f,
+                title = { Text(text = stringResource(R.string.auto_freeze_delay)) },
+                valueRange = 0f..30f,
+                valueSteps = 29,
+                enabled = { autoFreezeAfterLock.value },
+                icon = { Icon(imageVector = Icons.Outlined.LockClock, contentDescription = null) },
+                valueText = { Text(text = "%.0f".format(it)) },
+            )
+            switchPreference(
+                key = HailData.SKIP_WHILE_CHARGING,
+                defaultValue = false,
+                titleId = R.string.skip_while_charging,
+                enabled = autoFreezeAfterLock.value,
+                icon = Icons.Outlined.BatteryChargingFull
+            )
+            switchPreference(
+                key = HailData.SKIP_FOREGROUND_APP,
+                defaultValue = false,
+                onValueChange = { _, value ->
+                    if (value && !HSystem.checkOpUsageStats(requireContext())) {
+                        startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        false
+                    } else true
+                },
+                titleId = R.string.skip_foreground_app,
+                enabled = autoFreezeAfterLock.value,
+                icon = Icons.Outlined.Android
+            )
+            switchPreference(
+                key = HailData.SKIP_NOTIFYING_APP,
+                defaultValue = false,
+                onValueChange = { _, value ->
+                    val isGranted = NotificationManagerCompat.getEnabledListenerPackages(requireContext())
+                        .contains(requireContext().packageName)
+                    if (value && !isGranted) {
+                        app.setAutoFreezeServiceEnabled(true)
+                        startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        false
+                    } else true
+                },
+                titleId = R.string.skip_notifying_app,
+                enabled = autoFreezeAfterLock.value,
+                icon = Icons.Outlined.NotificationsActive
             )
             horizontalDivider()
             preferenceCategory(key = "customize", title = { Text(text = stringResource(R.string.title_customize)) })
@@ -267,139 +381,25 @@ class SettingsFragment : MainFragment(), MenuProvider {
                 icon = Icons.Outlined.DashboardCustomize
             )
             horizontalDivider()
-            preferenceCategory(key = "auto_freeze", title = { Text(text = stringResource(R.string.auto_freeze)) })
+            listPreference(
+                key = HailData.WORKING_MODE,
+                defaultValue = HailData.MODE_DEFAULT,
+                onValueChange = ::onWorkingModeChange,
+                values = HailData.WORKING_MODE_VALUES,
+                entriesId = R.array.working_mode_entries,
+                titleId = R.string.working_mode,
+                icon = Icons.Outlined.Adb,
+                type = ListPreferenceType.ALERT_DIALOG
+            )
             switchPreference(
-                rememberState = { autoFreezeAfterLock },
+                key = HailData.BIOMETRIC_LOGIN,
+                defaultValue = false,
                 onValueChange = { _, value ->
-                    app.setAutoFreezeService(value)
+                    if (value) resetDynamicShortcuts()
                     true
                 },
-                titleId = R.string.auto_freeze_after_lock,
-                icon = Icons.Outlined.ScreenLockPortrait
-            )
-            sliderPreference(
-                key = HailData.AUTO_FREEZE_DELAY,
-                defaultValue = 0f,
-                title = { Text(text = stringResource(R.string.auto_freeze_delay)) },
-                valueRange = 0f..30f,
-                valueSteps = 29,
-                enabled = { autoFreezeAfterLock.value },
-                icon = { Icon(imageVector = Icons.Outlined.LockClock, contentDescription = null) },
-                valueText = { Text(text = "%.0f".format(it)) },
-            )
-            switchPreference(
-                key = HailData.SKIP_WHILE_CHARGING,
-                defaultValue = false,
-                titleId = R.string.skip_while_charging,
-                enabled = autoFreezeAfterLock.value,
-                icon = Icons.Outlined.BatteryChargingFull
-            )
-            switchPreference(
-                key = HailData.SKIP_FOREGROUND_APP,
-                defaultValue = false,
-                onValueChange = { _, value ->
-                    if (value && !HSystem.checkOpUsageStats(requireContext())) {
-                        startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                        false
-                    } else true
-                },
-                titleId = R.string.skip_foreground_app,
-                enabled = autoFreezeAfterLock.value,
-                icon = Icons.Outlined.Android
-            )
-            switchPreference(
-                key = HailData.SKIP_NOTIFYING_APP,
-                defaultValue = false,
-                onValueChange = { _, value ->
-                    val isGranted = NotificationManagerCompat.getEnabledListenerPackages(requireContext())
-                        .contains(requireContext().packageName)
-                    if (value && !isGranted) {
-                        app.setAutoFreezeServiceEnabled(true)
-                        startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                        false
-                    } else true
-                },
-                titleId = R.string.skip_notifying_app,
-                enabled = autoFreezeAfterLock.value,
-                icon = Icons.Outlined.NotificationsActive
-            )
-            horizontalDivider()
-            preferenceCategory(key = "rules", title = { Text(text = stringResource(R.string.title_rules_category)) })
-            preference(
-                key = "global_rules",
-                title = { Text(text = stringResource(R.string.pref_global_rules_title)) },
-                summary = {
-                    val summaryText = if (rulesPackageCount == 0) {
-                        stringResource(R.string.pref_global_rules_summary_none)
-                    } else {
-                        stringResource(R.string.pref_global_rules_summary_count, rulesPackageCount)
-                    }
-                    Text(
-                        text = summaryText,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                },
-                icon = { Icon(imageVector = Icons.Outlined.Shield, contentDescription = null, tint = SanctumTheme.colors.accent) },
-                onClick = {
-                    runCatching { findNavController().navigate(R.id.nav_rules) }
-                }
-            )
-            switchPreference(
-                key = HailData.AUTO_REAPPLY_RULES,
-                defaultValue = false,
-                titleId = R.string.pref_auto_reapply_rules_title,
-                summaryId = R.string.pref_auto_reapply_rules_summary,
-                icon = Icons.Outlined.Autorenew
-            )
-            horizontalDivider()
-            preferenceCategory(key = "vpn", title = { Text(text = stringResource(R.string.title_vpn)) })
-            preference(
-                key = "proton_vpn",
-                title = { Text(text = stringResource(R.string.title_vpn)) },
-                summary = {
-                    val vpnState = SanctumVpnService.runtimeState.collectAsState().value
-                    val statusText = if (vpnState.isProtected) {
-                        stringResource(R.string.oneclick_vpn_status_protected) + " • " + (vpnState.serverName ?: "Connected")
-                    } else {
-                        stringResource(R.string.oneclick_vpn_status_unprotected)
-                    }
-                    Text(
-                        text = statusText,
-                        color = if (vpnState.isProtected) SanctumTheme.colors.accent else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                },
-                icon = { Icon(imageVector = Icons.Outlined.VpnKey, contentDescription = null, tint = SanctumTheme.colors.accent) },
-                onClick = {
-                    runCatching { findNavController().navigate(R.id.nav_vpn) }
-                }
-            )
-            preference(
-                key = "browser",
-                title = { Text(text = stringResource(R.string.browser_title)) },
-                summary = {
-                    Text(
-                        text = stringResource(R.string.browser_summary),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                },
-                icon = { Icon(imageVector = Icons.Outlined.Public, contentDescription = null, tint = SanctumTheme.colors.accent) },
-                onClick = {
-                    runCatching { findNavController().navigate(R.id.nav_browser) }
-                }
-            )
-            preference(
-                key = "neural_transfer",
-                title = { Text(text = stringResource(R.string.neural_transfer_title)) },
-                summary = {
-                    Text(
-                        text = stringResource(R.string.neural_transfer_summary),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                },
-                icon = { Icon(imageVector = Icons.Outlined.Send, contentDescription = null, tint = SanctumTheme.colors.accent) },
-                onClick = {
-                    runCatching { findNavController().navigate(R.id.nav_neural_transfer) }
-                }
+                titleId = R.string.action_biometric,
+                icon = Icons.Outlined.Fingerprint
             )
             horizontalDivider()
             preferenceCategory(key = "permissions", title = { Text(text = stringResource(R.string.title_permissions_category)) })
