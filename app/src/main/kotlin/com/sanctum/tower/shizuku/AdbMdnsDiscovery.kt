@@ -41,19 +41,22 @@ class AdbMdnsDiscovery(context: Context) {
     private var connectListener: NsdManager.DiscoveryListener? = null
 
     fun start() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || nsdManager == null) return
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+        val manager = nsdManager ?: return
         if (!started.compareAndSet(false, true)) return
 
-        pairingListener = createDiscoveryListener(SERVICE_TYPE_PAIRING, _pairingEndpoints)
-        connectListener = createDiscoveryListener(SERVICE_TYPE_CONNECT, _connectEndpoints)
+        val pairing = createDiscoveryListener(SERVICE_TYPE_PAIRING, _pairingEndpoints)
+        val connect = createDiscoveryListener(SERVICE_TYPE_CONNECT, _connectEndpoints)
+        pairingListener = pairing
+        connectListener = connect
 
         runCatching {
-            nsdManager.discoverServices(SERVICE_TYPE_PAIRING, NsdManager.PROTOCOL_DNS_SD, pairingListener)
+            manager.discoverServices(SERVICE_TYPE_PAIRING, NsdManager.PROTOCOL_DNS_SD, pairing)
         }.onFailure {
             Log.w(TAG, "Failed to start pairing mDNS discovery", it)
         }
         runCatching {
-            nsdManager.discoverServices(SERVICE_TYPE_CONNECT, NsdManager.PROTOCOL_DNS_SD, connectListener)
+            manager.discoverServices(SERVICE_TYPE_CONNECT, NsdManager.PROTOCOL_DNS_SD, connect)
         }.onFailure {
             Log.w(TAG, "Failed to start connect mDNS discovery", it)
         }
