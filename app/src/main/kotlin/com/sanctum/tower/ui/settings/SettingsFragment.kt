@@ -871,12 +871,10 @@ class SettingsFragment : MainFragment(), MenuProvider {
 
             mode.startsWith(HailData.SHIZUKU) -> return runCatching {
                 when (HShizuku.getStatus(requireContext())) {
-                    HShizuku.ShizukuStatus.NOT_INSTALLED -> {
-                        HUI.showToast(R.string.shizuku_not_installed)
-                        false
-                    }
+                    HShizuku.ShizukuStatus.NOT_INSTALLED,
                     HShizuku.ShizukuStatus.SERVER_NOT_RUNNING -> {
                         HUI.showToast(R.string.uninstall_reason_shizuku_not_running)
+                        (activity as? MainActivity)?.openSanctumShizukuScreen()
                         false
                     }
                     HShizuku.ShizukuStatus.READY -> {

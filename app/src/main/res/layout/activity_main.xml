@@ -43,7 +43,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@android:color/transparent"
-            android:paddingTop="2dp"
+            android:paddingTop="12dp"
             android:paddingBottom="8dp"
             app:elevation="0dp"
             app:itemActiveIndicatorStyle="@style/Widget.SanctumTower.BottomNavigationView.ActiveIndicator"
@@ -51,5 +51,22 @@
             app:itemTextColor="@color/nav_item_icon_tint"
             app:labelVisibilityMode="labeled"
             app:menu="@menu/nav_main" />
+
+        <FrameLayout
+            android:id="@+id/shizuku_pull_handle"
+            android:layout_width="72dp"
+            android:layout_height="18dp"
+            android:layout_gravity="top|center_horizontal"
+            android:clickable="true"
+            android:contentDescription="@string/sanctum_shizuku_pull_hint"
+            android:focusable="true">
+
+            <View
+                android:layout_width="34dp"
+                android:layout_height="3dp"
+                android:layout_gravity="center"
+                android:alpha="0.72"
+                android:background="@color/color_sanctum_halo" />
+        </FrameLayout>
     </com.sanctum.tower.views.FloatingGlassDockLayout>
 </androidx.constraintlayout.widget.ConstraintLayout>

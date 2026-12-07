@@ -29,7 +29,8 @@ import rikka.shizuku.ShizukuBinderWrapper
 import rikka.shizuku.SystemServiceHelper
 
 object HShizuku {
-    const val SHIZUKU_MANAGER_PACKAGE = "moe.shizuku.privileged.api"
+    const val SHIZUKU_MANAGER_PACKAGE = BuildConfig.APPLICATION_ID
+    const val LEGACY_SHIZUKU_PACKAGE = "moe.shizuku.privileged.api"
 
     enum class ShizukuStatus {
         NOT_INSTALLED,
@@ -95,16 +96,24 @@ object HShizuku {
         }.isSuccess
     }
 
+    fun isExternalShizukuInstalled(context: Context = HailApp.app): Boolean {
+        val pm = context.applicationContext.packageManager
+        return runCatching {
+            if (HTarget.T) {
+                pm.getPackageInfo(LEGACY_SHIZUKU_PACKAGE, PackageManager.PackageInfoFlags.of(0L))
+            } else {
+                @Suppress("DEPRECATION")
+                pm.getPackageInfo(LEGACY_SHIZUKU_PACKAGE, 0)
+            }
+        }.isSuccess
+    }
+
     fun getStatus(context: Context = HailApp.app): ShizukuStatus {
-        val appCtx = context.applicationContext
         val alive = runCatching { Shizuku.pingBinder() }.getOrDefault(false)
         binderAlive = alive
         if (!alive) {
-            return if (isPackageInstalled(appCtx)) {
-                ShizukuStatus.SERVER_NOT_RUNNING
-            } else {
-                ShizukuStatus.NOT_INSTALLED
-            }
+            // Sanctum Tower embeds its own Shizuku server, so if binder is dead the server simply isn't running.
+            return ShizukuStatus.SERVER_NOT_RUNNING
         }
         val granted = runCatching {
             Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
@@ -114,13 +123,13 @@ object HShizuku {
 
     fun getUnavailableReason(context: Context): String? = when (getStatus(context)) {
         ShizukuStatus.READY -> null
-        ShizukuStatus.NOT_INSTALLED -> context.getString(R.string.shizuku_not_installed)
+        ShizukuStatus.NOT_INSTALLED -> context.getString(R.string.uninstall_reason_shizuku_not_running)
         ShizukuStatus.SERVER_NOT_RUNNING -> context.getString(R.string.uninstall_reason_shizuku_not_running)
         ShizukuStatus.PERMISSION_DENIED -> context.getString(R.string.uninstall_reason_shizuku_permission_denied)
     }
 
     fun getEndReasonMessage(context: Context): String = when (getStatus(context)) {
-        ShizukuStatus.NOT_INSTALLED -> context.getString(R.string.shizuku_not_installed)
+        ShizukuStatus.NOT_INSTALLED -> context.getString(R.string.uninstall_reason_shizuku_not_running)
         ShizukuStatus.PERMISSION_DENIED -> context.getString(R.string.uninstall_reason_shizuku_permission_denied)
         ShizukuStatus.SERVER_NOT_RUNNING -> context.getString(R.string.uninstall_reason_shizuku_not_running)
         ShizukuStatus.READY -> context.getString(R.string.shizuku_server_stopped)

@@ -167,7 +167,9 @@ object SanctumShellEnvironment {
         env["TERMUX_APP__PACKAGE_MANAGER"] = TermuxBootstrap.CURRENT_PACKAGE_MANAGER.managerName
         env["TERMUX_APP__PACKAGE_VARIANT"] = TermuxBootstrap.CURRENT_PACKAGE_VARIANT.variantName
         env["RISH_APPLICATION_ID"] = context.packageName
+        env["RISH_PRESERVE_ENV"] = "1"
         env["SANCTUM_RISH_PATH"] = SanctumTermuxConstants.GUEST_RISH_PATH
+        env["SANCTUM_RISH_DEX_PATH"] = SanctumTermuxConstants.GUEST_RISH_DEX_PATH
 
         return env
     }

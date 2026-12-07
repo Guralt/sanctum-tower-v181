@@ -143,6 +143,7 @@ class ShizukuPtyService : Service() {
             "PATH=/system/bin:/system/xbin:/data/local/tmp",
             "TMPDIR=/data/local/tmp",
             "RISH_APPLICATION_ID=com.sanctum.tower",
+            "RISH_PRESERVE_ENV=1",
             "SANCTUM_RISH_PATH=/data/data/com.termux/files/usr/bin/rish"
         )
 

@@ -157,4 +157,18 @@
         android:id="@+id/nav_neural_transfer"
         android:name="com.sanctum.tower.transfer.ui.NeuralTransferFragment"
         android:label="@string/neural_transfer_title" />
+
+    <fragment
+        android:id="@+id/nav_shizuku"
+        android:name="com.sanctum.tower.ui.shizuku.SanctumShizukuFragment"
+        android:label="@string/sanctum_shizuku_title" />
+
+    <action
+        android:id="@+id/action_global_sanctum_shizuku"
+        app:destination="@id/nav_shizuku"
+        app:enterAnim="@anim/slide_up_enter"
+        app:exitAnim="@anim/fade_hold"
+        app:launchSingleTop="true"
+        app:popEnterAnim="@anim/fade_hold"
+        app:popExitAnim="@anim/slide_down_exit" />
 </navigation>

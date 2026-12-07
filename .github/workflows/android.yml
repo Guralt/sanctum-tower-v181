@@ -26,6 +26,15 @@ jobs:
         uses: actions/setup-go@v5
         with:
           go-version: '1.23.4'
+      - name: Setup Android NDK & CMake
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(find "$SDK_ROOT" -name sdkmanager -type f 2>/dev/null | head -n 1)"
+          fi
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" "ndk;27.2.12479018" "cmake;3.22.1"
       - name: Build with Gradle
         run: |
           touch signing.properties
@@ -35,10 +44,17 @@ jobs:
           echo keyPassword=${{ secrets.KEYSTORE_ALIAS_PASSWORD }} >> signing.properties
           echo ${{ secrets.KEYSTORE }} | base64 --decode > keystore.jks
           ./gradlew assembleRelease
-          echo "filename=$(jq -r '.elements.[0].outputFile' app/build/outputs/apk/release/output-metadata.json)" >> $GITHUB_ENV
-      - name: Upload a Build Artifact
+          echo "apk_arm64=$(jq -r '.elements[] | select(.filters[]?.value == "arm64-v8a") | .outputFile' app/build/outputs/apk/release/output-metadata.json)" >> $GITHUB_ENV
+          echo "apk_armeabi=$(jq -r '.elements[] | select(.filters[]?.value == "armeabi-v7a") | .outputFile' app/build/outputs/apk/release/output-metadata.json)" >> $GITHUB_ENV
+      - name: Upload arm64-v8a APK
         uses: actions/upload-artifact@v7.0.1
         with:
-          name: ${{ env.filename }}
-          path: app/build/outputs/apk/release/${{ env.filename }}
+          name: ${{ env.apk_arm64 }}
+          path: app/build/outputs/apk/release/${{ env.apk_arm64 }}
+          archive: false
+      - name: Upload armeabi-v7a APK
+        uses: actions/upload-artifact@v7.0.1
+        with:
+          name: ${{ env.apk_armeabi }}
+          path: app/build/outputs/apk/release/${{ env.apk_armeabi }}
           archive: false

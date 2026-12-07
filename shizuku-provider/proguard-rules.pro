@@ -1,0 +1,1 @@
+-keep class rikka.shizuku.ShizukuProvider { *; }

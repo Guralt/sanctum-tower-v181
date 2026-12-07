@@ -30,6 +30,7 @@
         android:layout_height="match_parent"
         android:background="@drawable/bg_glass_nav_rail"
         app:elevation="0dp"
+        app:headerLayout="@layout/nav_rail_shizuku_header"
         app:itemActiveIndicatorStyle="@style/Widget.SanctumTower.NavigationRailView.ActiveIndicator"
         app:itemIconTint="@color/nav_item_icon_tint"
         app:itemTextColor="@color/nav_item_icon_tint"

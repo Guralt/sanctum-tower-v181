@@ -126,6 +126,20 @@ object ShizukuRishBridge {
             binDir.mkdirs()
         }
 
+        // UPSTREAM_PLACEHOLDER: If assets/rish_shizuku.dex from Shizuku-Next 14.0.43-next is bundled
+        // at sync time, extract it alongside the rish wrapper so external rish DEX callers work too.
+        val dexTarget = SanctumTermuxConstants.hostRishDexFile(context)
+        runCatching {
+            context.assets.open("rish_shizuku.dex").use { input ->
+                val tmpDex = File(binDir, ".rish_shizuku.dex.tmp")
+                tmpDex.outputStream().use { out -> input.copyTo(out) }
+                runCatching { Os.chmod(tmpDex.absolutePath, 0b100_000_000) } // 0400
+                if (!tmpDex.renameTo(dexTarget)) {
+                    tmpDex.delete()
+                }
+            }
+        }
+
         val target = SanctumTermuxConstants.hostRishFile(context)
         val script = buildRishScript()
         val existing = if (target.isFile) runCatching { target.readText(Charsets.UTF_8) }.getOrNull() else null
@@ -255,14 +269,13 @@ object ShizukuRishBridge {
         return when (HShizuku.getStatus(appContext)) {
             HShizuku.ShizukuStatus.READY -> {
                 val priv = if (HShizuku.isRoot) "root" else "adb"
-                0 to "[Veritas] Shizuku: active ($priv) | rish: $rishPath\n"
+                0 to "[Veritas] Sanctum Shizuku: active ($priv) | rish: $rishPath\n"
             }
-            HShizuku.ShizukuStatus.NOT_INSTALLED ->
-                127 to "[Veritas] Shizuku: Shizuku is not installed | rish: $rishPath\n"
+            HShizuku.ShizukuStatus.NOT_INSTALLED,
             HShizuku.ShizukuStatus.SERVER_NOT_RUNNING ->
-                1 to "[Veritas] Shizuku: Shizuku server not running — start Shizuku | rish: $rishPath\n"
+                1 to "[Veritas] Sanctum Shizuku: server not running — pull up dock to start | rish: $rishPath\n"
             HShizuku.ShizukuStatus.PERMISSION_DENIED ->
-                13 to "[Veritas] Shizuku: Shizuku permission not granted — allow Sanctum Tower in the Shizuku app | rish: $rishPath\n"
+                13 to "[Veritas] Sanctum Shizuku: permission denied — grant in Sanctum Shizuku | rish: $rishPath\n"
         }
     }
 
@@ -273,14 +286,13 @@ object ShizukuRishBridge {
             HShizuku.ShizukuStatus.READY -> {
                 val priv = if (HShizuku.isRoot) "root" else "adb"
                 val uid = runCatching { Shizuku.getUid() }.getOrDefault(-1)
-                0 to "Shizuku is active ($priv, uid=$uid). rish path: $rishPath\n"
+                0 to "Sanctum Shizuku is active ($priv, uid=$uid, RISH_PRESERVE_ENV=1). rish path: $rishPath\n"
             }
-            HShizuku.ShizukuStatus.NOT_INSTALLED ->
-                127 to "Shizuku is not installed.\n"
+            HShizuku.ShizukuStatus.NOT_INSTALLED,
             HShizuku.ShizukuStatus.SERVER_NOT_RUNNING ->
-                1 to "Shizuku server not running — start Shizuku.\n"
+                1 to "Sanctum Shizuku server not running — start it from the Sanctum Shizuku screen.\n"
             HShizuku.ShizukuStatus.PERMISSION_DENIED ->
-                13 to "Shizuku permission not granted — allow Sanctum Tower in the Shizuku app.\n"
+                13 to "Sanctum Shizuku permission not granted.\n"
         }
     }
 
@@ -294,10 +306,10 @@ object ShizukuRishBridge {
         val status = HShizuku.getStatus(appContext)
         if (status != HShizuku.ShizukuStatus.READY) {
             val (exitCode, msg) = when (status) {
-                HShizuku.ShizukuStatus.NOT_INSTALLED -> 127 to "Shizuku is not installed.\n"
-                HShizuku.ShizukuStatus.SERVER_NOT_RUNNING -> 1 to "Shizuku server not running — start Shizuku.\n"
-                HShizuku.ShizukuStatus.PERMISSION_DENIED -> 13 to "Shizuku permission not granted — allow Sanctum Tower in the Shizuku app.\n"
-                HShizuku.ShizukuStatus.READY -> 1 to "Shizuku unavailable.\n"
+                HShizuku.ShizukuStatus.NOT_INSTALLED,
+                HShizuku.ShizukuStatus.SERVER_NOT_RUNNING -> 1 to "Sanctum Shizuku server not running.\n"
+                HShizuku.ShizukuStatus.PERMISSION_DENIED -> 13 to "Sanctum Shizuku permission denied.\n"
+                HShizuku.ShizukuStatus.READY -> 1 to "Sanctum Shizuku unavailable.\n"
             }
             writeResponse(
                 output,
@@ -333,6 +345,19 @@ object ShizukuRishBridge {
             emptyList()
         }
 
+        val preservedEnv: Array<String>? = if (headers["x-rish-preserve-env"] == "1") {
+            val envB64 = headers["x-rish-env-b64"].orEmpty()
+            runCatching {
+                if (envB64.isEmpty()) null
+                else String(Base64.decode(envB64, Base64.DEFAULT), Charsets.UTF_8)
+                    .lineSequence()
+                    .filter { it.contains('=') && !it.startsWith("LD_LIBRARY_PATH=") && !it.startsWith("LD_PRELOAD=") }
+                    .toList()
+                    .takeIf { it.isNotEmpty() }
+                    ?.toTypedArray()
+            }.getOrNull()
+        } else null
+
         val shellBin = if (HShizuku.isRoot) "su" else "sh"
         val cmdArray = when {
             argv.isEmpty() -> arrayOf(shellBin)
@@ -343,7 +368,7 @@ object ShizukuRishBridge {
 
         val binder = Shizuku.getBinder()
         if (binder == null || !Shizuku.pingBinder()) {
-            val err = "Shizuku server not running — start Shizuku.\n".toByteArray(Charsets.UTF_8)
+            val err = "Sanctum Shizuku server not running.\n".toByteArray(Charsets.UTF_8)
             writeResponse(
                 output,
                 200,
@@ -355,7 +380,7 @@ object ShizukuRishBridge {
         }
 
         val result = runCatching {
-            val proc = IShizukuService.Stub.asInterface(binder).newProcess(cmdArray, null, null)
+            val proc = IShizukuService.Stub.asInterface(binder).newProcess(cmdArray, preservedEnv, null)
             try {
                 val stdoutBuf = ByteArrayOutputStream()
                 val stderrBuf = ByteArrayOutputStream()
@@ -542,12 +567,15 @@ object ShizukuRishBridge {
         #!${SanctumTermuxConstants.GUEST_BIN_DIR_PATH}/sh
         unset LD_LIBRARY_PATH
 
+        export RISH_APPLICATION_ID="${'$'}{RISH_APPLICATION_ID:-com.sanctum.tower}"
+        export RISH_PRESERVE_ENV="${'$'}{RISH_PRESERVE_ENV:-1}"
+
         PREFIX_DIR="${'$'}{PREFIX:-${SanctumTermuxConstants.GUEST_PREFIX_DIR_PATH}}"
         BRIDGE_FILE="${'$'}PREFIX_DIR/tmp/.sanctum-rish-bridge"
         SELF_PATH="${SanctumTermuxConstants.GUEST_RISH_PATH}"
 
         if [ ! -r "${'$'}BRIDGE_FILE" ]; then
-            echo "Error: Veritas Shizuku bridge is not active. Reopen Veritas terminal and try again." >&2
+            echo "Error: Veritas Sanctum Shizuku bridge is not active. Reopen Veritas terminal and try again." >&2
             exit 1
         fi
 
@@ -556,7 +584,7 @@ object ShizukuRishBridge {
         . "${'$'}BRIDGE_FILE"
 
         if [ -z "${'$'}BRIDGE_PORT" ] || [ -z "${'$'}BRIDGE_TOKEN" ]; then
-            echo "Error: Veritas Shizuku bridge configuration is incomplete." >&2
+            echo "Error: Veritas Sanctum Shizuku bridge configuration is incomplete." >&2
             exit 1
         fi
 
@@ -580,7 +608,7 @@ object ShizukuRishBridge {
                 -D "${'$'}HDR_FILE" -o "${'$'}BODY_FILE" \
                 -H "Authorization: Bearer ${'$'}BRIDGE_TOKEN" \
                 "http://127.0.0.1:${'$'}BRIDGE_PORT/status"; then
-                echo "Error: failed to reach Veritas Shizuku bridge." >&2
+                echo "Error: failed to reach Veritas Sanctum Shizuku bridge." >&2
                 exit 1
             fi
             cat "${'$'}BODY_FILE"
@@ -606,6 +634,11 @@ object ShizukuRishBridge {
             done
         fi
 
+        ENV_B64=""
+        if [ "${'$'}RISH_PRESERVE_ENV" = "1" ]; then
+            ENV_B64="${'$'}(env | base64 | tr -d '\r\n')"
+        fi
+
         HDR_FILE="${'$'}(mktemp "${'$'}PREFIX_DIR/tmp/.rish_hdr.XXXXXX")"
         BODY_FILE="${'$'}(mktemp "${'$'}PREFIX_DIR/tmp/.rish_body.XXXXXX")"
         trap 'rm -f "${'$'}HDR_FILE" "${'$'}BODY_FILE"' EXIT HUP INT TERM
@@ -617,6 +650,8 @@ object ShizukuRishBridge {
                 -H "Authorization: Bearer ${'$'}BRIDGE_TOKEN" \
                 -H "X-Rish-Argc: ${'$'}ARGC" \
                 -H "X-Rish-Argv-B64: ${'$'}ARG_B64_LIST" \
+                -H "X-Rish-Preserve-Env: ${'$'}RISH_PRESERVE_ENV" \
+                -H "X-Rish-Env-B64: ${'$'}ENV_B64" \
                 --data-binary "" \
                 "http://127.0.0.1:${'$'}BRIDGE_PORT/exec"
         else
@@ -626,6 +661,8 @@ object ShizukuRishBridge {
                 -H "Authorization: Bearer ${'$'}BRIDGE_TOKEN" \
                 -H "X-Rish-Argc: ${'$'}ARGC" \
                 -H "X-Rish-Argv-B64: ${'$'}ARG_B64_LIST" \
+                -H "X-Rish-Preserve-Env: ${'$'}RISH_PRESERVE_ENV" \
+                -H "X-Rish-Env-B64: ${'$'}ENV_B64" \
                 --data-binary @- \
                 "http://127.0.0.1:${'$'}BRIDGE_PORT/exec"
         fi

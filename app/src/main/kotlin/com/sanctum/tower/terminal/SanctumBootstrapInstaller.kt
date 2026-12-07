@@ -443,9 +443,11 @@ object SanctumBootstrapInstaller {
         ensureDir(profileD)
         val script = File(profileD, PROFILE_D_SHIZUKU_SCRIPT)
         val content = """
-            # Veritas Shizuku environment & live status diagnostic
+            # Veritas Sanctum Shizuku environment & live status diagnostic
             export RISH_APPLICATION_ID="${context.packageName}"
+            export RISH_PRESERVE_ENV=1
             export SANCTUM_RISH_PATH="${SanctumTermuxConstants.GUEST_RISH_PATH}"
+            export SANCTUM_RISH_DEX_PATH="${SanctumTermuxConstants.GUEST_RISH_DEX_PATH}"
             if [ -z "${'$'}{VERITAS_SHIZUKU_SHOWN:-}" ] && [ -t 0 ] && [ -t 1 ]; then
                 export VERITAS_SHIZUKU_SHOWN=1
                 if [ -x "${'$'}SANCTUM_RISH_PATH" ]; then

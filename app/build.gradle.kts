@@ -16,10 +16,16 @@ android {
         applicationId = "com.sanctum.tower"
         minSdk = 23
         targetSdk = 36
-        versionCode = 89
-        versionName = "1.87"
-        ndk {
-            abiFilters += listOf("arm64-v8a")
+        versionCode = 90
+        versionName = "1.88"
+    }
+
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a", "armeabi-v7a")
+            isUniversalApk = false
         }
     }
 
@@ -70,8 +76,13 @@ android {
 androidComponents {
     onVariants { variant ->
         variant.outputs.forEach {
-            if (it is com.android.build.api.variant.impl.VariantOutputImpl)
-                it.outputFileName = "SanctumTower-v${it.versionName.get()}.apk"
+            if (it is com.android.build.api.variant.impl.VariantOutputImpl) {
+                val abiFilter = it.filters.find { filter ->
+                    filter.filterType == com.android.build.api.variant.FilterConfiguration.FilterType.ABI
+                }?.identifier
+                val abiSuffix = abiFilter?.let { abi -> "-$abi" }.orEmpty()
+                it.outputFileName = "SanctumTower-v${it.versionName.get()}$abiSuffix.apk"
+            }
         }
     }
 }
@@ -108,8 +119,10 @@ dependencies {
     implementation(libs.pinyin4j)
     implementation(libs.material)
     implementation(libs.insetter)
-    implementation(libs.shizuku.api)
-    implementation(libs.shizuku.provider)
+    implementation(project(":shizuku-api"))
+    implementation(project(":shizuku-provider"))
+    implementation(project(":shizuku-server"))
+    implementation(project(":shizuku-starter"))
     implementation(libs.dhizuku.api)
     implementation(libs.appiconloader)
     implementation(libs.compose.preference)

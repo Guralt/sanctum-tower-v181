@@ -1,0 +1,1 @@
+-keep class com.sanctum.tower.shizuku.server.** { *; }

@@ -13,4 +13,12 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "Sanctum Tower"
-include(":app", ":terminal-emulator", ":terminal-view")
+include(
+    ":app",
+    ":terminal-emulator",
+    ":terminal-view",
+    ":shizuku-api",
+    ":shizuku-provider",
+    ":shizuku-server",
+    ":shizuku-starter"
+)

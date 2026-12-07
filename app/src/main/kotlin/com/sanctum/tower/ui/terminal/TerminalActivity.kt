@@ -1073,24 +1073,18 @@ class TerminalActivity : AppCompatActivity() {
         }
 
         when (HShizuku.getStatus(this)) {
-            HShizuku.ShizukuStatus.NOT_INSTALLED -> {
-                MaterialAlertDialogBuilder(this)
-                    .setTitle(R.string.shizuku_not_installed_title)
-                    .setMessage(R.string.shizuku_not_installed)
-                    .setPositiveButton(android.R.string.ok, null)
-                    .show()
-                return
-            }
+            HShizuku.ShizukuStatus.NOT_INSTALLED,
             HShizuku.ShizukuStatus.SERVER_NOT_RUNNING -> {
                 MaterialAlertDialogBuilder(this)
                     .setTitle(R.string.shizuku_not_running_title)
                     .setMessage(R.string.shizuku_error_server_not_running)
                     .setPositiveButton(R.string.shizuku_open_manager) { _, _ ->
-                        runCatching {
-                            packageManager.getLaunchIntentForPackage(HShizuku.SHIZUKU_MANAGER_PACKAGE)?.let {
-                                startActivity(it)
+                        startActivity(
+                            Intent(this, com.sanctum.tower.ui.main.MainActivity::class.java).apply {
+                                putExtra(com.sanctum.tower.ui.main.MainActivity.EXTRA_OPEN_SHIZUKU, true)
+                                addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
                             }
-                        }
+                        )
                     }
                     .setNegativeButton(android.R.string.cancel, null)
                     .show()
@@ -1104,11 +1098,12 @@ class TerminalActivity : AppCompatActivity() {
                     .setTitle(R.string.shizuku_permission_dialog_title)
                     .setMessage(R.string.uninstall_reason_shizuku_permission_denied)
                     .setPositiveButton(R.string.shizuku_open_manager) { _, _ ->
-                        runCatching {
-                            packageManager.getLaunchIntentForPackage(HShizuku.SHIZUKU_MANAGER_PACKAGE)?.let {
-                                startActivity(it)
+                        startActivity(
+                            Intent(this, com.sanctum.tower.ui.main.MainActivity::class.java).apply {
+                                putExtra(com.sanctum.tower.ui.main.MainActivity.EXTRA_OPEN_SHIZUKU, true)
+                                addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
                             }
-                        }
+                        )
                     }
                     .setNegativeButton(android.R.string.cancel, null)
                     .show()

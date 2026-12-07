@@ -1404,18 +1404,18 @@
     <string name="termux_action_shizuku_shell">Shizuku shell</string>
     <string name="termux_session_shizuku_label">Shizuku shell</string>
     <string name="termux_session_shizuku_badge">Elevated</string>
-    <string name="shizuku_error_server_not_running">Shizuku server is not running. Please start Shizuku using Wireless Debugging, ADB, or LADB to use the elevated shell.</string>
-    <string name="shizuku_error_permission_required">Shizuku permission is required for the elevated shell. Please grant permission in the Shizuku Manager app.</string>
-    <string name="shizuku_error_permission_denied">Shizuku permission was denied. Open the Shizuku Manager app to grant permission to Sanctum Tower.</string>
-    <string name="shizuku_error_bind_timeout">Timed out connecting to Shizuku privileged service (15s).</string>
+    <string name="shizuku_error_server_not_running">Sanctum Shizuku server is not running. Pull up the bottom navigator center handle and start it via Wireless Debugging or ADB.</string>
+    <string name="shizuku_error_permission_required">Sanctum Shizuku permission is required for the elevated shell.</string>
+    <string name="shizuku_error_permission_denied">Sanctum Shizuku permission was denied. Grant access in the Sanctum Shizuku panel.</string>
+    <string name="shizuku_error_bind_timeout">Timed out connecting to Sanctum Shizuku privileged service (15s).</string>
     <string name="shizuku_error_generic">Failed to start Shizuku shell: %1$s</string>
-    <string name="shizuku_server_stopped">Shizuku server stopped</string>
-    <string name="shizuku_open_manager">Open Shizuku</string>
+    <string name="shizuku_server_stopped">Sanctum Shizuku server stopped</string>
+    <string name="shizuku_open_manager">Open Sanctum Shizuku</string>
     <string name="shizuku_dialog_title">Shizuku Elevated Shell</string>
     <string name="shizuku_permission_dialog_title">Permission Required</string>
-    <string name="shizuku_not_running_title">Shizuku Not Running</string>
-    <string name="shizuku_not_installed_title">Shizuku Not Installed</string>
-    <string name="shizuku_not_installed">Shizuku is not installed.</string>
+    <string name="shizuku_not_running_title">Sanctum Shizuku Not Running</string>
+    <string name="shizuku_not_installed_title">Sanctum Shizuku Unavailable</string>
+    <string name="shizuku_not_installed">Sanctum Shizuku embedded server is not running.</string>
     <string name="termux_shizuku_session_ended">Shizuku shell ended — %1$s</string>
 
     <!-- v1.81: Neural Transfer (LocalSend-compatible local Wi-Fi transfer) -->
@@ -1474,4 +1474,55 @@
     <!-- v1.81: Veritas DocumentsProvider -->
     <string name="documents_root_title">Sanctum Tower</string>
     <string name="documents_root_summary">Veritas</string>
+
+    <!-- v1.88: Sanctum Shizuku (Self-contained Shizuku) -->
+    <string name="sanctum_shizuku_title">Sanctum Shizuku</string>
+    <string name="sanctum_shizuku_short">Shizuku</string>
+    <string name="sanctum_shizuku_pull_hint">Pull up for Sanctum Shizuku</string>
+    <string name="sanctum_shizuku_header_brand">SANCTUM TOWER</string>
+    <string name="sanctum_shizuku_header_sub">SANCTUM SHIZUKU // EMBEDDED DAEMON</string>
+    <string name="sanctum_shizuku_refresh">Refresh diagnostics</string>
+    <string name="sanctum_shizuku_tap_to_start">TAP TO START</string>
+    <string name="sanctum_shizuku_tap_to_stop">TAP TO STOP</string>
+    <string name="sanctum_shizuku_state_connected">CONNECTED</string>
+    <string name="sanctum_shizuku_state_disconnected">DISCONNECTED</string>
+    <string name="sanctum_shizuku_service_running">SERVICE RUNNING</string>
+    <string name="sanctum_shizuku_service_off">SERVICE OFF</string>
+    <string name="sanctum_shizuku_stop_title">Stop Sanctum Shizuku?</string>
+    <string name="sanctum_shizuku_stop_message">This will shut down the embedded Shizuku server until started again via Wireless Debugging or ADB.</string>
+    <string name="sanctum_shizuku_pair_btn">Pair LADB</string>
+    <string name="sanctum_shizuku_connect_btn">Connect LADB</string>
+    <string name="sanctum_shizuku_pair_dialog_title">Pair Wireless Debugging</string>
+    <string name="sanctum_shizuku_pair_dialog_help">Enable Developer Options -> Wireless Debugging -> Pair device with pairing code, then enter the pairing port and 6-digit code.</string>
+    <string name="sanctum_shizuku_connect_dialog_title">Connect &amp; Start Server</string>
+    <string name="sanctum_shizuku_connect_dialog_help">First start requires one manual Wireless Debugging pairing/connect or USB ADB shell launch. Port values are verified live.</string>
+    <string name="sanctum_shizuku_discovered_ports">Discovered Wireless Debugging endpoints:</string>
+    <string name="sanctum_shizuku_host_label">Host IP</string>
+    <string name="sanctum_shizuku_port_label">Port</string>
+    <string name="sanctum_shizuku_code_label">6-digit pairing code</string>
+    <string name="sanctum_shizuku_open_dev_options">Developer Options</string>
+    <string name="sanctum_shizuku_copy_adb_cmd">Copy ADB cmd</string>
+    <string name="sanctum_shizuku_diagnostics_header">[ DIAGNOSTICS ]</string>
+    <string name="sanctum_shizuku_diagnostics_probing">Probing live system state…</string>
+    <string name="diag_label_app">App</string>
+    <string name="diag_label_server">Server</string>
+    <string name="diag_label_api_version">API version</string>
+    <string name="diag_label_uid">UID</string>
+    <string name="diag_label_permission">Permission</string>
+    <string name="diag_label_ladb">LADB</string>
+    <string name="diag_label_started_with">Started with</string>
+    <string name="diag_label_transport">Transport</string>
+    <string name="diag_label_process_killer">Process killer</string>
+    <string name="diag_label_local_network">Local network</string>
+    <string name="sanctum_shizuku_conflict_installed_title">External Shizuku App Detected</string>
+    <string name="sanctum_shizuku_conflict_running_title">External Shizuku Server Running (Conflict)</string>
+    <string name="sanctum_shizuku_conflict_desc">Sanctum Tower runs its embedded Shizuku server exclusively. The external Shizuku app (moe.shizuku.privileged.api) competes on the same ADB/binder path.</string>
+    <string name="sanctum_shizuku_inspect">Inspect</string>
+    <string name="sanctum_shizuku_clients_title">Authorized Apps</string>
+    <string name="sanctum_shizuku_clients_subtitle">Third-party apps allowed to bind to Sanctum Shizuku\'s embedded server.</string>
+    <string name="sanctum_shizuku_clients_empty">No third-party apps have requested Sanctum Shizuku access yet.</string>
+    <string name="shizuku_3p_prompt_title">Allow Sanctum Shizuku access?</string>
+    <string name="shizuku_3p_prompt_body">%1$s is requesting permission to execute privileged commands through Sanctum Tower\'s embedded Shizuku server.</string>
+    <string name="shizuku_3p_allow_always">Allow always</string>
+    <string name="shizuku_3p_deny">Deny</string>
 </resources>
