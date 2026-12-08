@@ -126,8 +126,7 @@ object ShizukuRishBridge {
             binDir.mkdirs()
         }
 
-        // UPSTREAM_PLACEHOLDER: If assets/rish_shizuku.dex from Shizuku-Next 14.0.43-next is bundled
-        // at sync time, extract it alongside the rish wrapper so external rish DEX callers work too.
+        // Extract bundled rish_shizuku.dex if present in assets alongside the Veritas rish wrapper.
         val dexTarget = SanctumTermuxConstants.hostRishDexFile(context)
         runCatching {
             context.assets.open("rish_shizuku.dex").use { input ->

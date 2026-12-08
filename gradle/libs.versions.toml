@@ -29,6 +29,7 @@ protonWireguardAndroid = "1.0.20230512.29"
 webkit = "1.15.0"
 jsch = "2.28.9"
 bouncycastle = "1.80"
+boringssl = "20250114"
 
 [libraries]
 androidx-webkit = { module = "androidx.webkit:webkit", version.ref = "webkit" }
@@ -65,6 +66,7 @@ proton-go-vpn-lib = { module = "me.proton.vpn:go-vpn-lib", version.ref = "proton
 proton-wireguard-android = { module = "me.proton.vpn:wireguard-android", version.ref = "protonWireguardAndroid" }
 jsch = { module = "com.github.mwiede:jsch", version.ref = "jsch" }
 bcpkix-jdk18on = { module = "org.bouncycastle:bcpkix-jdk18on", version.ref = "bouncycastle" }
+boringssl = { module = "io.github.vvb2060.ndk:boringssl", version.ref = "boringssl" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "androidGradlePlugin" }

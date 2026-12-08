@@ -156,6 +156,9 @@ object SanctumShizukuManager {
                 putBoolean(ShizukuApiConstants.REQUEST_PERMISSION_REPLY_ALLOWED, allowed)
             }
             if (Shizuku.pingBinder()) {
+                val mask = ClientPermissionStore.FLAG_ALLOWED or ClientPermissionStore.FLAG_DENIED
+                val flagValue = if (allowed) ClientPermissionStore.FLAG_ALLOWED else ClientPermissionStore.FLAG_DENIED
+                Shizuku.updateFlagsForUid(uid, mask, flagValue)
                 Shizuku.dispatchPermissionConfirmationResult(uid, 0, 0, data)
             }
         }

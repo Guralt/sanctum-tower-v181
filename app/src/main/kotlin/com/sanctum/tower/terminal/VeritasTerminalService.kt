@@ -184,7 +184,7 @@ class VeritasTerminalService : Service() {
             Log.d(TAG, "Started Termux proot session pid=$pid")
         }
 
-        override fun getTerminalCursorStyle(): Int = TerminalEmulator.DEFAULT_TERMINAL_CURSOR_STYLE
+        override fun getTerminalCursorStyle(): Int = activeCursorStyle
 
         override fun logError(tag: String?, message: String?) {
             Log.e(tag ?: TAG, message.orEmpty())
@@ -215,9 +215,13 @@ class VeritasTerminalService : Service() {
         }
     }
 
+    private var activeCursorStyle: Int = TerminalEmulator.DEFAULT_TERMINAL_CURSOR_STYLE
+
     override fun onCreate() {
         super.onCreate()
         activeInstance = this
+        VeritasStorageMigration.migrateIfNeeded(this)
+        activeCursorStyle = VeritasPropertiesLoader.load(this).cursorStyle
         com.sanctum.tower.terminal.shizuku.ShizukuRishBridge.ensureStartedAndInstalled(this)
         createTerminalNotificationChannel()
         overlayController = VeritasSessionsOverlayController(
@@ -320,6 +324,9 @@ class VeritasTerminalService : Service() {
         }
 
         return runCatching {
+            VeritasStorageMigration.migrateIfNeeded(this)
+            val props = VeritasPropertiesLoader.load(this)
+            activeCursorStyle = props.cursorStyle
             SanctumBootstrapInstaller.ensureSessionStartupFiles(this)
             com.sanctum.tower.terminal.shizuku.ShizukuRishBridge.ensureStartedAndInstalled(this)
             SanctumShellEnvironment.ensureProotRuntimeLibs(this)
@@ -327,8 +334,8 @@ class VeritasTerminalService : Service() {
             val prootBinary =
                 SanctumTermuxConstants.nativeLibFile(this, SanctumTermuxConstants.LIB_PROOT)
                     .absolutePath
-            val hostCwd =
-                SanctumTermuxConstants.hostHomeDir(this).apply { mkdirs() }.absolutePath
+            val hostCwd = (props.defaultWorkingDirectory
+                ?: SanctumTermuxConstants.hostHomeDir(this).apply { mkdirs() }).absolutePath
             val guestCmd = TermuxShellUtils.detectGuestShellCommand(this)
             val prootArgs = SanctumShellEnvironment.buildProotArgv(this, guestCmd)
             val envArray = SanctumShellEnvironment.buildProotSessionEnvArray(this)

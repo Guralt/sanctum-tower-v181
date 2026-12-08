@@ -112,10 +112,9 @@ fun AccessProtocolSelectorCard(
                     onClick = { onSelectProtocol(MirageAccessProtocol.WIREGUARD) }
                 )
                 ProtocolTileButton(
-                    label = stringResource(R.string.mirage_proto_slowdns_upcoming),
+                    label = stringResource(R.string.mirage_proto_slowdns),
                     selected = selectedProtocol == MirageAccessProtocol.SLOWDNS,
                     modifier = Modifier.weight(1f),
-                    muted = true,
                     onClick = { onSelectProtocol(MirageAccessProtocol.SLOWDNS) }
                 )
             }
@@ -562,9 +561,9 @@ fun CollapsibleCoreParametersCard(
 
                         MirageAccessProtocol.SLOWDNS -> {
                             Text(
-                                text = stringResource(R.string.mirage_proto_slowdns_upcoming_note),
+                                text = stringResource(R.string.mirage_slowdns_mode_hint),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = colors.warningAmber
+                                color = colors.accent
                             )
                             OutlinedTextField(
                                 value = dnsttDomain,
@@ -588,9 +587,92 @@ fun CollapsibleCoreParametersCard(
                                 visualTransformation = secretTransform,
                                 singleLine = true
                             )
+
+                            HorizontalDivider(color = colors.glassBorder)
+                            Text(
+                                text = stringResource(R.string.mirage_slowdns_ssh_section),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = colors.accent
+                            )
+
+                            OutlinedTextField(
+                                value = sshUsername,
+                                onValueChange = { sshUsername = it },
+                                label = { Text(stringResource(R.string.mirage_ssh_username)) },
+                                modifier = Modifier.fillMaxWidth(),
+                                singleLine = true
+                            )
+                            OutlinedTextField(
+                                value = sshPassword,
+                                onValueChange = { sshPassword = it },
+                                label = { Text(stringResource(R.string.mirage_ssh_password)) },
+                                modifier = Modifier.fillMaxWidth(),
+                                visualTransformation = secretTransform,
+                                singleLine = true
+                            )
+                            OutlinedTextField(
+                                value = sshPrivateKeyPem,
+                                onValueChange = { sshPrivateKeyPem = it },
+                                label = { Text(stringResource(R.string.mirage_ssh_private_key)) },
+                                modifier = Modifier.fillMaxWidth(),
+                                visualTransformation = secretTransform,
+                                singleLine = false,
+                                maxLines = 3
+                            )
+                            if (sshPrivateKeyPem.isNotBlank()) {
+                                OutlinedTextField(
+                                    value = sshKeyPassphrase,
+                                    onValueChange = { sshKeyPassphrase = it },
+                                    label = { Text(stringResource(R.string.mirage_ssh_key_passphrase)) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    visualTransformation = secretTransform,
+                                    singleLine = true
+                                )
+                            }
+
+                            Text(
+                                text = stringResource(R.string.mirage_udpgw_ports),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                OutlinedTextField(
+                                    value = udpgwPrimary,
+                                    onValueChange = { udpgwPrimary = it.filter { ch -> ch.isDigit() } },
+                                    label = { Text(stringResource(R.string.mirage_udpgw_primary)) },
+                                    modifier = Modifier.weight(1f),
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                    singleLine = true
+                                )
+                                OutlinedTextField(
+                                    value = udpgwFallback,
+                                    onValueChange = { udpgwFallback = it.filter { ch -> ch.isDigit() } },
+                                    label = { Text(stringResource(R.string.mirage_udpgw_fallback)) },
+                                    modifier = Modifier.weight(1f),
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                    singleLine = true
+                                )
+                            }
+
                             SaveParametersButton {
+                                val parsedPrimary = udpgwPrimary.toIntOrNull()?.coerceIn(1, 65535)
+                                    ?: TunnelCoreConfig.DEFAULT_UDPGW_PRIMARY_PORT
+                                val parsedFallback = udpgwFallback.toIntOrNull()?.coerceIn(1, 65535)
+                                    ?: TunnelCoreConfig.DEFAULT_UDPGW_FALLBACK_PORT
                                 onSaveSettings(
                                     settings.copy(
+                                        tunnelCoreConfig = settings.tunnelCoreConfig.copy(
+                                            sshUsername = sshUsername.trim(),
+                                            sshPassword = sshPassword,
+                                            sshPrivateKeyPem = sshPrivateKeyPem.trim(),
+                                            sshKeyPassphrase = sshKeyPassphrase,
+                                            udpgwPrimaryPort = parsedPrimary,
+                                            udpgwFallbackPort = parsedFallback
+                                        ),
                                         slowDnsPreviewConfig = settings.slowDnsPreviewConfig.copy(
                                             nameserverDomain = dnsttDomain.trim(),
                                             resolverIp = dnsttResolver.trim().ifBlank { "1.1.1.1" },
@@ -671,7 +753,8 @@ fun MirageDiagnosticsCard(diagnostics: MirageDiagnosticsState) {
             val udpgwText: String
             val udpgwColor: Color
             when {
-                diagnostics.accessProtocol != MirageAccessProtocol.TUNNEL_CORE -> {
+                diagnostics.accessProtocol != MirageAccessProtocol.TUNNEL_CORE &&
+                    diagnostics.accessProtocol != MirageAccessProtocol.SLOWDNS -> {
                     udpgwText = stringResource(R.string.mirage_udpgw_na)
                     udpgwColor = colors.neutralDot
                 }

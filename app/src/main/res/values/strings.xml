@@ -1248,8 +1248,8 @@
     <string name="termux_terminal_icon_cd">Veritas (pkg/apt)</string>
     <string name="termux_terminal_title">Veritas</string>
     <string name="termux_requires_android_n">Veritas requires Android 7.0 or newer</string>
-    <string name="termux_second_stage_running">Setting up Termux environment…</string>
-    <string name="termux_setup_title">Termux Environment Setup</string>
+    <string name="termux_second_stage_running">Setting up Veritas environment…</string>
+    <string name="termux_setup_title">Veritas Environment Setup</string>
     <string name="termux_setup_downloading_unknown">Downloading bootstrap (~30 MB)…</string>
     <string name="termux_setup_downloading_bytes">Downloading bootstrap (%1$s / %2$s)…</string>
     <string name="termux_setup_downloading_progress">Downloading bootstrap (%1$s)…</string>
@@ -1526,13 +1526,14 @@
     <string name="shizuku_3p_allow_always">Allow always</string>
     <string name="shizuku_3p_deny">Deny</string>
 
-    <!-- v1.88: Mirage Dual-Mode (ByeDPI, Tunnel Core, MapDNS, BadVPN UDPGW) & v1.89 SlowDNS Preview -->
+    <!-- v1.88/v1.89: Mirage Dual-Mode (ByeDPI, Tunnel Core, SlowDNS DNSTT, MapDNS, BadVPN UDPGW) -->
     <string name="mirage_access_protocol_title">Access Protocol</string>
     <string name="mirage_proto_byedpi">ByeDPI</string>
     <string name="mirage_proto_tunnel_core">Tunnel Core</string>
     <string name="mirage_proto_wireguard">WireGuard</string>
-    <string name="mirage_proto_slowdns_upcoming">SlowDNS (v1.89)</string>
-    <string name="mirage_proto_slowdns_upcoming_note">SlowDNS (DNSTT) activates in v1.89. You can pre-stage your domain, resolver, and public key below.</string>
+    <string name="mirage_proto_slowdns">SlowDNS</string>
+    <string name="mirage_slowdns_mode_hint">SlowDNS chains DNSTT DNS tunneling with SSH and BadVPN UDPGW over local SOCKS5.</string>
+    <string name="mirage_slowdns_ssh_section">Chained SSH &amp; UDPGW</string>
     <string name="mirage_core_params_title">Core Parameters</string>
     <string name="mirage_expand_params">Expand</string>
     <string name="mirage_collapse_params">Collapse</string>
@@ -1561,9 +1562,9 @@
     <string name="mirage_udpgw_ports">BadVPN UDPGW (7200 → 446 Fallback)</string>
     <string name="mirage_udpgw_primary">Primary UDPGW</string>
     <string name="mirage_udpgw_fallback">Fallback UDPGW</string>
-    <string name="mirage_dnstt_domain">DNSTT Nameserver Domain (v1.89)</string>
-    <string name="mirage_dnstt_resolver">DNS Resolver (v1.89)</string>
-    <string name="mirage_dnstt_pubkey">DNSTT Public Key (v1.89)</string>
+    <string name="mirage_dnstt_domain">DNSTT Nameserver Domain</string>
+    <string name="mirage_dnstt_resolver">DNS Resolver</string>
+    <string name="mirage_dnstt_pubkey">DNSTT Public Key</string>
     <string name="mirage_wireguard_mode_hint">Select an imported .conf profile or Fastest (Auto) below to connect over WireGuard.</string>
     <string name="mirage_save_params">Save Parameters</string>
     <string name="mirage_params_saved">Mirage parameters encrypted &amp; saved</string>

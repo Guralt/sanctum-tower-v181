@@ -54,9 +54,13 @@ class BadVpnUdpgwClient(
 
     private val listeners = ConcurrentHashMap<Int, UdpPacketListener>()
 
-    fun connectWithFallback(session: Session): Int? {
+    fun connectWithFallback(
+        session: Session,
+        primary: Int = primaryPort,
+        fallback: Int = fallbackPort
+    ): Int? {
         disconnect()
-        val candidates = listOf(primaryPort, fallbackPort).filter { it in 1..65535 }.distinct()
+        val candidates = listOf(primary, fallback).filter { it in 1..65535 }.distinct()
         for (port in candidates) {
             val established = tryOpenAndVerify(session, port)
             if (established != null) {

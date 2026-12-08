@@ -102,6 +102,7 @@ class TerminalActivity : AppCompatActivity() {
     @Volatile
     private var lastShizukuDisconnectReason: String? = null
     private var pendingSshPayload: SshHandoffPayload? = null
+    private var veritasProperties = com.sanctum.tower.terminal.VeritasProperties()
 
     private var sessionsSheetDialog: BottomSheetDialog? = null
     private var sessionsSheetBinding: BottomSheetTerminalSessionsBinding? = null
@@ -185,7 +186,9 @@ class TerminalActivity : AppCompatActivity() {
 
         override fun onTerminalBell(session: TerminalSession) {
             if (isFinishing || isDestroyed) return
-            if (session === currentSession()) {
+            if (session === currentSession() &&
+                veritasProperties.bellBehavior != com.sanctum.tower.terminal.VeritasProperties.BellBehavior.IGNORE
+            ) {
                 binding.terminalView.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
             }
         }
@@ -297,11 +300,11 @@ class TerminalActivity : AppCompatActivity() {
             }
         }
 
-        override fun shouldBackButtonBeMappedToEscape(): Boolean = false
+        override fun shouldBackButtonBeMappedToEscape(): Boolean = veritasProperties.backKeyEscape
 
-        override fun shouldEnforceCharBasedInput(): Boolean = true
+        override fun shouldEnforceCharBasedInput(): Boolean = veritasProperties.enforceCharBasedInput
 
-        override fun shouldUseCtrlSpaceWorkaround(): Boolean = false
+        override fun shouldUseCtrlSpaceWorkaround(): Boolean = veritasProperties.ctrlSpaceWorkaround
 
         override fun isTerminalViewSelected(): Boolean = true
 
@@ -363,8 +366,9 @@ class TerminalActivity : AppCompatActivity() {
         ): Boolean = false
 
         override fun onEmulatorSet() {
-            binding.terminalView.setTerminalCursorBlinkerRate(500)
-            binding.terminalView.setTerminalCursorBlinkerState(true, true)
+            val rate = veritasProperties.cursorBlinkRateMs
+            binding.terminalView.setTerminalCursorBlinkerRate(rate)
+            binding.terminalView.setTerminalCursorBlinkerState(rate > 0, true)
         }
 
         override fun logError(tag: String?, message: String?) {
@@ -420,6 +424,9 @@ class TerminalActivity : AppCompatActivity() {
         intent?.removeExtra(EXTRA_OPEN_SESSIONS)
         intent?.removeExtra(EXTRA_NEW_SESSION)
         intent?.removeExtra(EXTRA_OPEN_SSH)
+
+        com.sanctum.tower.terminal.VeritasStorageMigration.migrateIfNeeded(applicationContext)
+        veritasProperties = com.sanctum.tower.terminal.VeritasPropertiesLoader.load(applicationContext)
 
         initFontSizes()
         setupBackNavigation()
@@ -731,7 +738,7 @@ class TerminalActivity : AppCompatActivity() {
     }
 
     private fun isDisableCmatrixEnabled(): Boolean {
-        return PreferenceManager.getDefaultSharedPreferences(this)
+        return veritasProperties.disableCmatrixSplash ?: PreferenceManager.getDefaultSharedPreferences(this)
             .getBoolean(SanctumTermuxConstants.PREF_TERMINAL_DISABLE_CMATRIX, false)
     }
 
@@ -1194,8 +1201,9 @@ class TerminalActivity : AppCompatActivity() {
         binding.terminalView.setTextSize(fontSizePx)
         binding.terminalView.attachSession(entry.session)
         binding.terminalView.updateSize()
-        binding.terminalView.setTerminalCursorBlinkerRate(500)
-        binding.terminalView.setTerminalCursorBlinkerState(true, true)
+        val blinkRate = veritasProperties.cursorBlinkRateMs
+        binding.terminalView.setTerminalCursorBlinkerRate(blinkRate)
+        binding.terminalView.setTerminalCursorBlinkerState(blinkRate > 0, true)
         binding.terminalView.requestFocus()
         binding.terminalView.onScreenUpdated()
         refreshSessionsSheetIfShowing()
@@ -1503,13 +1511,15 @@ class TerminalActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        veritasProperties = com.sanctum.tower.terminal.VeritasPropertiesLoader.load(applicationContext)
         SanctumVpnService.restoreDesiredSessionIfInterrupted(this)
         com.sanctum.tower.terminal.shizuku.ShizukuRishBridge.ensureStartedAndInstalled(applicationContext)
         terminalService?.refreshNotificationAndTile()
         refreshSessionsSheetIfShowing()
         if (currentSession() != null && binding.terminalView.mEmulator != null) {
-            binding.terminalView.setTerminalCursorBlinkerRate(500)
-            binding.terminalView.setTerminalCursorBlinkerState(true, true)
+            val blinkRate = veritasProperties.cursorBlinkRateMs
+            binding.terminalView.setTerminalCursorBlinkerRate(blinkRate)
+            binding.terminalView.setTerminalCursorBlinkerState(blinkRate > 0, true)
         }
         if (pendingStorageSetupReturn) {
             pendingStorageSetupReturn = false

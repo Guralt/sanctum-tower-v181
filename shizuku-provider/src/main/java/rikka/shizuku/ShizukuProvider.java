@@ -2,7 +2,6 @@ package rikka.shizuku;
 
 import android.content.BroadcastReceiver;
 import android.content.ContentProvider;
-import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
@@ -19,15 +18,14 @@ import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import java.util.Objects;
+import moe.shizuku.api.BinderContainer;
 
 /**
  * Forked from Shizuku-Next 14.0.43-next (Apache-2.0) for Sanctum Shizuku.
  * Embedded server is hosted directly by Sanctum Tower ({@code com.sanctum.tower});
- * serves both Sanctum Tower and authorized third-party Shizuku clients via {@code com.sanctum.tower.shizuku}.
+ * serves both Sanctum Tower and authorized third-party Shizuku clients via {@code com.sanctum.tower.shizuku}
+ * with full {@link BinderContainer} + {@code IBinder} bundle compatibility.
  */
-// UPSTREAM_PLACEHOLDER: Verify full Shizuku-Next 14.0.43-next ShizukuProvider binder-container
-// and multi-process broadcast compatibility details at upstream sync time.
 public class ShizukuProvider extends ContentProvider {
 
     private static final String TAG = "SanctumShizukuProvider";
@@ -45,6 +43,7 @@ public class ShizukuProvider extends ContentProvider {
     private static IBinder serverBinder;
     private static boolean enableMultiProcess = false;
     private static boolean isProviderProcess = false;
+    private static BroadcastReceiver receiver;
 
     private static final DeathRecipient SERVER_DEATH_RECIPIENT = () -> {
         serverBinder = null;
@@ -70,6 +69,34 @@ public class ShizukuProvider extends ContentProvider {
         return null;
     }
 
+    @Nullable
+    private static IBinder extractBinder(@Nullable Bundle bundle) {
+        if (bundle == null) return null;
+        bundle.setClassLoader(BinderContainer.class.getClassLoader());
+        try {
+            Object raw = bundle.get(EXTRA_BINDER);
+            if (raw instanceof BinderContainer container) {
+                return container.binder;
+            }
+            if (raw instanceof IBinder direct) {
+                return direct;
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            BinderContainer container = bundle.getParcelable(EXTRA_BINDER);
+            if (container != null && container.binder != null) {
+                return container.binder;
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            return bundle.getBinder(EXTRA_BINDER);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
     public static void setServerBinder(@Nullable Context context, @Nullable IBinder binder) {
         if (serverBinder != null) {
             try {
@@ -87,7 +114,7 @@ public class ShizukuProvider extends ContentProvider {
         }
         String pkg = context != null ? context.getPackageName() : MANAGER_APPLICATION_ID;
         Shizuku.onBinderReceived(binder, pkg);
-        if (context != null && binder != null) {
+        if (context != null && binder != null && enableMultiProcess) {
             notifyBinderToLocalClients(context, binder);
         }
     }
@@ -95,9 +122,7 @@ public class ShizukuProvider extends ContentProvider {
     private static void notifyBinderToLocalClients(@NonNull Context context, @NonNull IBinder binder) {
         Intent intent = new Intent(ACTION_BINDER_RECEIVED);
         intent.setPackage(context.getPackageName());
-        Bundle data = new Bundle();
-        data.putBinder(EXTRA_BINDER, binder);
-        intent.putExtras(data);
+        intent.putExtra(EXTRA_BINDER, new BinderContainer(binder));
         try {
             context.sendBroadcast(intent);
         } catch (Throwable tr) {
@@ -109,17 +134,38 @@ public class ShizukuProvider extends ContentProvider {
         try {
             Uri uri = Uri.parse("content://" + MANAGER_APPLICATION_ID + ".shizuku");
             Bundle reply = context.getContentResolver().call(uri, METHOD_GET_BINDER, null, new Bundle());
-            if (reply != null) {
-                IBinder binder = reply.getBinder(EXTRA_BINDER);
-                if (binder != null && binder.pingBinder()) {
-                    Shizuku.onBinderReceived(binder, context.getPackageName());
-                    return true;
-                }
+            IBinder binder = extractBinder(reply);
+            if (binder != null && binder.pingBinder()) {
+                Shizuku.onBinderReceived(binder, context.getPackageName());
+                return true;
             }
         } catch (Throwable tr) {
             Log.d(TAG, "requestBinderForNonInteractiveProcesses failed: " + tr.getMessage());
         }
         return false;
+    }
+
+    public static void requestBinderForNonProviderProcess(@NonNull Context context) {
+        if (isProviderProcess) return;
+        Context app = context.getApplicationContext() != null ? context.getApplicationContext() : context;
+        if (receiver == null) {
+            receiver = new BroadcastReceiver() {
+                @Override
+                public void onReceive(Context ctx, Intent intent) {
+                    IBinder binder = extractBinder(intent != null ? intent.getExtras() : null);
+                    if (binder != null && binder.pingBinder()) {
+                        Shizuku.onBinderReceived(binder, ctx.getPackageName());
+                    }
+                }
+            };
+            IntentFilter filter = new IntentFilter(ACTION_BINDER_RECEIVED);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                app.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED);
+            } else {
+                app.registerReceiver(receiver, filter);
+            }
+        }
+        requestBinderForNonInteractiveProcesses(app);
     }
 
     @Override
@@ -129,25 +175,7 @@ public class ShizukuProvider extends ContentProvider {
 
         setIsProviderProcess(true);
         if (!MANAGER_APPLICATION_ID.equals(context.getPackageName())) {
-            IntentFilter filter = new IntentFilter(ACTION_BINDER_RECEIVED);
-            BroadcastReceiver receiver = new BroadcastReceiver() {
-                @Override
-                public void onReceive(Context ctx, Intent intent) {
-                    Bundle extras = intent.getExtras();
-                    if (extras != null) {
-                        IBinder binder = extras.getBinder(EXTRA_BINDER);
-                        if (binder != null) {
-                            Shizuku.onBinderReceived(binder, ctx.getPackageName());
-                        }
-                    }
-                }
-            };
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                context.registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED);
-            } else {
-                context.registerReceiver(receiver, filter);
-            }
-            requestBinderForNonInteractiveProcesses(context);
+            requestBinderForNonProviderProcess(context);
         }
         return true;
     }
@@ -160,14 +188,11 @@ public class ShizukuProvider extends ContentProvider {
 
         if (METHOD_SEND_BINDER.equals(method)) {
             int callingUid = Binder.getCallingUid();
-            // Accept binder push from Sanctum Tower itself, ADB shell (2000), or root (0).
-            if (callingUid != android.os.Process.myUid() && callingUid != 2000 && callingUid != 0) {
+            if (callingUid != android.os.Process.myUid() && callingUid != 2000 && callingUid != 0 && callingUid != 1000) {
                 throw new SecurityException("Unauthorized sender uid=" + callingUid);
             }
-            if (extras != null) {
-                IBinder binder = extras.getBinder(EXTRA_BINDER);
-                setServerBinder(context, binder);
-            }
+            IBinder binder = extractBinder(extras);
+            setServerBinder(context, binder);
             return new Bundle();
         }
 
@@ -176,17 +201,18 @@ public class ShizukuProvider extends ContentProvider {
             if (current == null) {
                 return null;
             }
-            // Third-party apps are explicitly allowed to discover Sanctum Shizuku's binder;
-            // privileged API calls and permission grant/deny are enforced per-UID inside IShizukuService.
             Bundle reply = new Bundle();
-            reply.putBinder(EXTRA_BINDER, current);
+            reply.putParcelable(EXTRA_BINDER, new BinderContainer(current));
             return reply;
         }
 
         if (METHOD_SEND_USER_SERVICE.equals(method)) {
-            // Relay for isolated user service registration
             Bundle reply = new Bundle();
             reply.putBoolean("handled", true);
+            IBinder current = getServerBinder();
+            if (current != null && current.pingBinder()) {
+                reply.putParcelable(EXTRA_BINDER, new BinderContainer(current));
+            }
             return reply;
         }
 

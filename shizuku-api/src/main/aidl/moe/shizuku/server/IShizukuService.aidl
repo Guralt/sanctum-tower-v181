@@ -1,30 +1,32 @@
 package moe.shizuku.server;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.os.IBinder;
 import moe.shizuku.server.IRemoteProcess;
 import moe.shizuku.server.IShizukuApplication;
 import moe.shizuku.server.IShizukuServiceConnection;
 
-// UPSTREAM_PLACEHOLDER: Verify exact AIDL method signatures and transaction ordinals
-// against Shizuku-Next 14.0.43-next (server API 13.6) at sync time.
+// Synced from Shizuku-Next 14.0.43-next (Shizuku-API 13.6)
 interface IShizukuService {
     int getVersion() = 2;
     int getUid() = 3;
     int checkPermission(String permission) = 4;
-    String getSELinuxContext() = 5;
-    String getSystemProperty(String key, String defaultValue) = 6;
-    void setSystemProperty(String key, String value) = 7;
-    int addUserService(IShizukuServiceConnection conn, in Bundle args) = 8;
-    int removeUserService(IShizukuServiceConnection conn, in Bundle args) = 9;
-    IRemoteProcess newProcess(in String[] cmd, in String[] env, String dir) = 11;
-    boolean isHidden() = 12;
-    void dispatchPermissionConfirmationResult(int requestUid, int requestPid, int requestCode, in Bundle data) = 13;
-    int getFlagsForUid(int uid, int mask) = 14;
-    void updateFlagsForUid(int uid, int mask, int value) = 15;
-    void attachApplication(IShizukuApplication application, in Bundle args) = 17;
-    boolean checkSelfPermission() = 18;
-    void requestPermission(int requestCode) = 19;
-    boolean shouldShowRequestPermissionRationale() = 20;
+    IRemoteProcess newProcess(in String[] cmd, in String[] env, in String dir) = 7;
+    String getSELinuxContext() = 8;
+    String getSystemProperty(in String name, in String defaultValue) = 9;
+    void setSystemProperty(in String name, in String value) = 10;
+    int addUserService(in IShizukuServiceConnection conn, in Bundle args) = 11;
+    int removeUserService(in IShizukuServiceConnection conn, in Bundle args) = 12;
+    void requestPermission(int requestCode) = 14;
+    boolean checkSelfPermission() = 15;
+    boolean shouldShowRequestPermissionRationale() = 16;
+    void attachApplication(in IShizukuApplication application, in Bundle args) = 17;
     void exit() = 100;
+    void attachUserService(in IBinder binder, in Bundle options) = 101;
+    oneway void dispatchPackageChanged(in Intent intent) = 102;
+    boolean isHidden(int uid) = 103;
+    oneway void dispatchPermissionConfirmationResult(int requestUid, int requestPid, int requestCode, in Bundle data) = 104;
+    int getFlagsForUid(int uid, int mask) = 105;
+    void updateFlagsForUid(int uid, int mask, int value) = 106;
 }

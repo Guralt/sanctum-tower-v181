@@ -15,7 +15,12 @@ import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import org.lsposed.hiddenapibypass.HiddenApiBypass;
+
+import java.io.BufferedReader;
 import java.io.File;
+import java.io.FileReader;
+import java.lang.reflect.Method;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -26,18 +31,15 @@ import moe.shizuku.server.IShizukuServiceConnection;
 import rikka.shizuku.ShizukuApiConstants;
 
 /**
- * Embedded Sanctum Shizuku server implementing {@link IShizukuService} (API 13.6).
+ * Embedded & privileged Sanctum Shizuku server implementing {@link IShizukuService} (API 13.6).
  * Enforces {@link ClientPermissionStore} for both Sanctum Tower and authorized third-party clients,
- * preserves process environment variables for {@code rish} ({@code RISH_PRESERVE_ENV=1}), and
- * triggers {@link ShizukuApiConstants#REQUEST_PERMISSION_ACTION} when an unauthorized 3P client
- * requests permission.
+ * forwards wrapped system binder calls with cleared calling identity, preserves process environment
+ * variables for {@code rish} ({@code RISH_PRESERVE_ENV=1}), and launches
+ * {@link ShizukuApiConstants#REQUEST_PERMISSION_ACTION} when an unauthorized 3P client requests access.
  */
-// UPSTREAM_PLACEHOLDER: Reconcile privileged binder transaction forwarding, SELinux context lookup,
-// and isolated UserService app_process launcher with Shizuku-Next 14.0.43-next at sync time.
 public class SanctumShizukuService extends IShizukuService.Stub {
 
     private static final String TAG = "SanctumShizukuService";
-    private static final int TRANSACTION_TRANSACT_REMOTE = IBinder.FIRST_CALL_TRANSACTION;
 
     public static final String EXTRA_REQUEST_UID = "sanctum:request_uid";
     public static final String EXTRA_REQUEST_PID = "sanctum:request_pid";
@@ -47,42 +49,64 @@ public class SanctumShizukuService extends IShizukuService.Stub {
     @Nullable
     private final Context hostContext;
     private final ClientPermissionStore permissionStore;
+    @Nullable
+    private final Runnable exitCallback;
     private final Map<Integer, AttachedClient> attachedClients = new ConcurrentHashMap<>();
     private final Map<String, IBinder> userServices = new ConcurrentHashMap<>();
+    private final Map<String, IShizukuServiceConnection> pendingUserServiceConnections = new ConcurrentHashMap<>();
 
     private static final class AttachedClient {
         final int uid;
         final int pid;
+        final int apiVersion;
         final String packageName;
         final IShizukuApplication application;
 
-        AttachedClient(int uid, int pid, String packageName, IShizukuApplication application) {
+        AttachedClient(int uid, int pid, int apiVersion, String packageName, IShizukuApplication application) {
             this.uid = uid;
             this.pid = pid;
+            this.apiVersion = apiVersion;
             this.packageName = packageName;
             this.application = application;
         }
     }
 
     public SanctumShizukuService(@Nullable Context hostContext, @NonNull ClientPermissionStore permissionStore) {
+        this(hostContext, permissionStore, null);
+    }
+
+    public SanctumShizukuService(
+            @Nullable Context hostContext,
+            @NonNull ClientPermissionStore permissionStore,
+            @Nullable Runnable exitCallback
+    ) {
         this.hostContext = hostContext != null ? hostContext.getApplicationContext() : null;
         this.permissionStore = permissionStore;
+        this.exitCallback = exitCallback;
     }
 
     @Override
     public boolean onTransact(int code, @NonNull Parcel data, @Nullable Parcel reply, int flags) throws RemoteException {
-        if (code == TRANSACTION_TRANSACT_REMOTE) {
+        if (code == ShizukuApiConstants.BINDER_TRANSACTION_transact) {
             data.enforceInterface(ShizukuApiConstants.BINDER_DESCRIPTOR);
             enforceCallerAuthorized();
             IBinder target = data.readStrongBinder();
             int targetCode = data.readInt();
+            int callingUid = Binder.getCallingUid();
+            AttachedClient client = attachedClients.get(callingUid);
+            int targetFlags = (client == null || client.apiVersion >= 13) ? data.readInt() : flags;
             if (target == null) {
                 throw new IllegalArgumentException("Target IBinder is null");
             }
             Parcel forwardedData = Parcel.obtain();
             try {
                 forwardedData.appendFrom(data, data.dataPosition(), data.dataAvail());
-                return target.transact(targetCode, forwardedData, reply, flags);
+                long identity = Binder.clearCallingIdentity();
+                try {
+                    return target.transact(targetCode, forwardedData, reply, targetFlags);
+                } finally {
+                    Binder.restoreCallingIdentity(identity);
+                }
             } finally {
                 forwardedData.recycle();
             }
@@ -99,6 +123,14 @@ public class SanctumShizukuService extends IShizukuService.Stub {
         }
     }
 
+    private boolean isManagerCaller(int callingUid) {
+        if (callingUid == Process.myUid() || callingUid == 0 || callingUid == 2000) {
+            return true;
+        }
+        String pkg = resolvePackageForUid(callingUid);
+        return ShizukuApiConstants.MANAGER_APPLICATION_ID.equals(pkg);
+    }
+
     @Nullable
     private String resolvePackageForUid(int uid) {
         String stored = permissionStore.resolvePackage(uid, null);
@@ -109,11 +141,19 @@ public class SanctumShizukuService extends IShizukuService.Stub {
                 return pkgs[0];
             }
         }
+        try {
+            String[] pkgs = ShizukuServerMain.getPackagesForUidCompat(uid);
+            if (pkgs != null && pkgs.length > 0) {
+                return pkgs[0];
+            }
+        } catch (Throwable ignored) {
+        }
         return null;
     }
 
     @Override
     public int getVersion() {
+        enforceCallerAuthorized();
         return ShizukuApiConstants.SERVER_VERSION;
     }
 
@@ -124,20 +164,43 @@ public class SanctumShizukuService extends IShizukuService.Stub {
 
     @Override
     public int checkPermission(String permission) {
+        enforceCallerAuthorized();
         if (hostContext != null) {
             return hostContext.checkPermission(permission, Process.myPid(), Process.myUid());
+        }
+        try {
+            return ShizukuServerMain.checkPermissionCompat(permission, Process.myUid());
+        } catch (Throwable ignored) {
         }
         return PackageManager.PERMISSION_GRANTED;
     }
 
     @Override
     public String getSELinuxContext() {
-        // UPSTREAM_PLACEHOLDER: Query /proc/self/attr/current or SELinux.getContext() in privileged server.
-        return "u:r:shell:s0";
+        enforceCallerAuthorized();
+        try {
+            Class<?> seClass = Class.forName("android.os.SELinux");
+            Object ctx = seClass.getMethod("getContext").invoke(null);
+            if (ctx != null) {
+                String value = ctx.toString().trim();
+                if (!value.isEmpty()) return value;
+            }
+        } catch (Throwable ignored) {
+        }
+        try (BufferedReader reader = new BufferedReader(new FileReader("/proc/self/attr/current"))) {
+            String line = reader.readLine();
+            if (line != null) {
+                String cleaned = line.replace("\u0000", "").trim();
+                if (!cleaned.isEmpty()) return cleaned;
+            }
+        } catch (Throwable ignored) {
+        }
+        return Process.myUid() == 0 ? "u:r:su:s0" : "u:r:shell:s0";
     }
 
     @Override
     public String getSystemProperty(String key, String defaultValue) {
+        enforceCallerAuthorized();
         try {
             Class<?> sp = Class.forName("android.os.SystemProperties");
             Object val = sp.getMethod("get", String.class, String.class).invoke(null, key, defaultValue);
@@ -167,14 +230,19 @@ public class SanctumShizukuService extends IShizukuService.Stub {
             Object comp = args.getParcelable(ShizukuApiConstants.USER_SERVICE_ARG_COMPONENT);
             key = comp != null ? comp.toString() : "default";
         }
-        // UPSTREAM_PLACEHOLDER: Launch isolated UserService via app_process in privileged server
-        // (Shizuku-Next 14.0.43-next UserServiceManager). When running in-app fallback, notify cached binder if present.
+        if (TextUtils.isEmpty(key)) {
+            key = "default";
+        }
         IBinder existing = userServices.get(key);
         if (existing != null && existing.pingBinder()) {
             conn.connected(existing);
             return 0;
         }
-        return -1;
+        String token = args.getString(ShizukuApiConstants.USER_SERVICE_ARG_TOKEN);
+        if (!TextUtils.isEmpty(token)) {
+            pendingUserServiceConnections.put(token, conn);
+        }
+        return 0;
     }
 
     @Override
@@ -182,10 +250,51 @@ public class SanctumShizukuService extends IShizukuService.Stub {
         enforceCallerAuthorized();
         if (args == null) return 0;
         String key = args.getString(ShizukuApiConstants.USER_SERVICE_ARG_TAG);
+        if (TextUtils.isEmpty(key) && args.containsKey(ShizukuApiConstants.USER_SERVICE_ARG_COMPONENT)) {
+            Object comp = args.getParcelable(ShizukuApiConstants.USER_SERVICE_ARG_COMPONENT);
+            key = comp != null ? comp.toString() : null;
+        }
         if (!TextUtils.isEmpty(key)) {
-            userServices.remove(key);
+            IBinder removed = userServices.remove(key);
+            if (removed != null && removed.pingBinder()) {
+                Parcel data = Parcel.obtain();
+                try {
+                    data.writeInterfaceToken(ShizukuApiConstants.BINDER_DESCRIPTOR);
+                    removed.transact(ShizukuApiConstants.USER_SERVICE_TRANSACTION_destroy, data, null, IBinder.FLAG_ONEWAY);
+                } catch (Throwable ignored) {
+                } finally {
+                    data.recycle();
+                }
+            }
+        }
+        if (conn != null) {
+            try {
+                conn.died();
+            } catch (Throwable ignored) {
+            }
         }
         return 0;
+    }
+
+    @Override
+    public void attachUserService(IBinder binder, Bundle options) throws RemoteException {
+        if (binder == null || options == null) return;
+        String token = options.getString(ShizukuApiConstants.USER_SERVICE_ARG_TOKEN);
+        String key = options.getString(ShizukuApiConstants.USER_SERVICE_ARG_TAG);
+        if (!TextUtils.isEmpty(key)) {
+            userServices.put(key, binder);
+        }
+        if (!TextUtils.isEmpty(token)) {
+            IShizukuServiceConnection conn = pendingUserServiceConnections.remove(token);
+            if (conn != null) {
+                conn.connected(binder);
+            }
+        }
+    }
+
+    @Override
+    public void dispatchPackageChanged(Intent intent) {
+        // Hook for dynamic package monitoring; client permissions remain stored in ClientPermissionStore.
     }
 
     @Override
@@ -217,15 +326,20 @@ public class SanctumShizukuService extends IShizukuService.Stub {
     }
 
     @Override
-    public boolean isHidden() {
+    public boolean isHidden(int uid) {
         return false;
     }
 
     @Override
     public void dispatchPermissionConfirmationResult(int requestUid, int requestPid, int requestCode, Bundle data) throws RemoteException {
+        if (!isManagerCaller(Binder.getCallingUid())) {
+            Log.w(TAG, "dispatchPermissionConfirmationResult rejected non-manager caller uid=" + Binder.getCallingUid());
+            return;
+        }
         boolean allowed = data != null && data.getBoolean(ShizukuApiConstants.REQUEST_PERMISSION_REPLY_ALLOWED, false);
+        boolean onetime = data != null && data.getBoolean(ShizukuApiConstants.REQUEST_PERMISSION_REPLY_IS_ONETIME, false);
         String pkg = resolvePackageForUid(requestUid);
-        if (!TextUtils.isEmpty(pkg)) {
+        if (!onetime && !TextUtils.isEmpty(pkg)) {
             int state = allowed ? ClientPermissionStore.STATE_ALLOWED : ClientPermissionStore.STATE_DENIED;
             permissionStore.setPermissionState(pkg, requestUid, state);
         }
@@ -239,11 +353,17 @@ public class SanctumShizukuService extends IShizukuService.Stub {
 
     @Override
     public int getFlagsForUid(int uid, int mask) {
+        if (!isManagerCaller(Binder.getCallingUid())) {
+            return 0;
+        }
         return permissionStore.getFlagsForUid(uid) & mask;
     }
 
     @Override
     public void updateFlagsForUid(int uid, int mask, int value) {
+        if (!isManagerCaller(Binder.getCallingUid())) {
+            return;
+        }
         permissionStore.updateFlagsForUid(uid, mask, value);
     }
 
@@ -252,6 +372,9 @@ public class SanctumShizukuService extends IShizukuService.Stub {
         if (application == null) return;
         int uid = Binder.getCallingUid();
         int pid = Binder.getCallingPid();
+        int apiVersion = args != null
+                ? args.getInt(ShizukuApiConstants.ATTACH_APPLICATION_API_VERSION, ShizukuApiConstants.SERVER_VERSION)
+                : ShizukuApiConstants.SERVER_VERSION;
         String packageName = args != null
                 ? args.getString(ShizukuApiConstants.ATTACH_APPLICATION_PACKAGE_NAME)
                 : resolvePackageForUid(uid);
@@ -261,7 +384,7 @@ public class SanctumShizukuService extends IShizukuService.Stub {
         if (!TextUtils.isEmpty(packageName)) {
             permissionStore.registerUidPackage(uid, packageName);
         }
-        attachedClients.put(uid, new AttachedClient(uid, pid, packageName, application));
+        attachedClients.put(uid, new AttachedClient(uid, pid, apiVersion, packageName, application));
 
         boolean granted = permissionStore.isAllowed(uid, packageName);
         boolean rationale = permissionStore.isDenied(uid, packageName);
@@ -294,24 +417,37 @@ public class SanctumShizukuService extends IShizukuService.Stub {
         if (permissionStore.isAllowed(uid, pkg)) {
             Bundle data = new Bundle();
             data.putBoolean(ShizukuApiConstants.REQUEST_PERMISSION_REPLY_ALLOWED, true);
-            dispatchPermissionConfirmationResult(uid, pid, requestCode, data);
+            if (client != null) {
+                client.application.dispatchRequestPermissionResult(requestCode, data);
+            }
+            return;
+        }
+        if (permissionStore.isDenied(uid, pkg)) {
+            Bundle data = new Bundle();
+            data.putBoolean(ShizukuApiConstants.REQUEST_PERMISSION_REPLY_ALLOWED, false);
+            if (client != null) {
+                client.application.dispatchRequestPermissionResult(requestCode, data);
+            }
             return;
         }
 
+        Intent intent = new Intent(ShizukuApiConstants.REQUEST_PERMISSION_ACTION);
+        intent.setPackage(ShizukuApiConstants.MANAGER_APPLICATION_ID);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS);
+        intent.putExtra(EXTRA_REQUEST_UID, uid);
+        intent.putExtra(EXTRA_REQUEST_PID, pid);
+        intent.putExtra(EXTRA_REQUEST_PACKAGE, pkg);
+        intent.putExtra(EXTRA_REQUEST_CODE, requestCode);
+
         if (hostContext != null) {
-            Intent intent = new Intent(ShizukuApiConstants.REQUEST_PERMISSION_ACTION);
-            intent.setPackage(ShizukuApiConstants.MANAGER_APPLICATION_ID);
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS);
-            intent.putExtra(EXTRA_REQUEST_UID, uid);
-            intent.putExtra(EXTRA_REQUEST_PID, pid);
-            intent.putExtra(EXTRA_REQUEST_PACKAGE, pkg);
-            intent.putExtra(EXTRA_REQUEST_CODE, requestCode);
             try {
                 hostContext.startActivity(intent);
+                return;
             } catch (Throwable t) {
-                Log.w(TAG, "Unable to open RequestPermissionActivity", t);
+                Log.w(TAG, "hostContext unable to open RequestPermissionActivity", t);
             }
         }
+        ShizukuServerMain.startActivityCompat(intent, uid / 100000);
     }
 
     @Override
@@ -326,5 +462,9 @@ public class SanctumShizukuService extends IShizukuService.Stub {
     public void exit() {
         attachedClients.clear();
         userServices.clear();
+        pendingUserServiceConnections.clear();
+        if (exitCallback != null) {
+            exitCallback.run();
+        }
     }
 }

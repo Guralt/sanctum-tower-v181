@@ -1,15 +1,24 @@
 package com.sanctum.tower.shizuku
 
 import android.content.Context
-import android.util.Base64
+import android.os.Build
 import android.util.Log
+import com.sanctum.tower.shizuku.adb.AdbClient
+import com.sanctum.tower.shizuku.adb.AdbException
+import com.sanctum.tower.shizuku.adb.AdbInvalidPairingCodeException
+import com.sanctum.tower.shizuku.adb.AdbKey
+import com.sanctum.tower.shizuku.adb.AdbKeyException
+import com.sanctum.tower.shizuku.adb.AdbPairingClient
+import com.sanctum.tower.shizuku.adb.AdbPairingRequiredException
+import com.sanctum.tower.shizuku.adb.PreferenceAdbKeyStore
 import com.sanctum.tower.shizuku.starter.ShizukuStarterSpec
+import com.sanctum.tower.utils.HShizuku
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
-import java.io.File
+import rikka.shizuku.Shizuku
 import java.net.InetSocketAddress
 import java.net.Socket
-import java.security.KeyPairGenerator
 
 sealed interface AdbOperationResult {
     data class Success(val message: String) : AdbOperationResult
@@ -17,45 +26,34 @@ sealed interface AdbOperationResult {
 }
 
 /**
- * Manages RSA ADB key persistence, live TCP/ADB handshake checks, Wireless Debugging
- * pairing, and starter execution for Sanctum Shizuku.
+ * Manages Keystore-backed RSA ADB key persistence, live TCP/ADB handshake checks,
+ * Wireless Debugging SPAKE2+ TLS-PSK pairing, and TLS starter execution for Sanctum Shizuku.
  */
-// UPSTREAM_PLACEHOLDER: Integrate Shizuku-Next 14.0.43-next AdbPairingClient (SPAKE2+ TLS-PSK
-// pairing cipher) and AdbClient (TLS + ADB RSA AUTH/OPEN/WRTE packet exchange) from
-// Shizuku-Next upstream during sync.
 object AdbPairingManager {
 
     private const val TAG = "AdbPairingManager"
-    private const val KEY_DIR_NAME = "shizuku"
-    private const val PRIVATE_KEY_FILE = "adbkey"
-    private const val PUBLIC_KEY_FILE = "adbkey.pub"
+    private const val KEY_PREF_NAME = "sanctum_adb_keystore"
+    private const val ADB_KEY_IDENTITY = "sanctum-tower"
     private const val PROBE_TIMEOUT_MS = 1200
+    private const val BINDER_WAIT_STEPS = 20
+    private const val BINDER_POLL_DELAY_MS = 200L
 
-    fun ensureKeyPair(context: Context): Boolean {
-        val dir = File(context.applicationContext.filesDir, KEY_DIR_NAME)
-        if (!dir.exists() && !dir.mkdirs()) return false
-        val privFile = File(dir, PRIVATE_KEY_FILE)
-        val pubFile = File(dir, PUBLIC_KEY_FILE)
-        if (privFile.exists() && pubFile.exists() && privFile.length() > 0L) {
-            return true
-        }
-        return runCatching {
-            val generator = KeyPairGenerator.getInstance("RSA")
-            generator.initialize(2048)
-            val pair = generator.generateKeyPair()
-            val privB64 = Base64.encodeToString(pair.private.encoded, Base64.NO_WRAP)
-            val pubB64 = Base64.encodeToString(pair.public.encoded, Base64.NO_WRAP)
-            privFile.writeText(privB64, Charsets.UTF_8)
-            pubFile.writeText("$pubB64 sanctum-tower@local\n", Charsets.UTF_8)
-            true
-        }.onFailure {
-            Log.e(TAG, "Failed to generate ADB RSA keypair", it)
-        }.getOrDefault(false)
+    private fun getOrCreateAdbKey(context: Context): AdbKey {
+        val appCtx = context.applicationContext
+        val prefs = appCtx.getSharedPreferences(KEY_PREF_NAME, Context.MODE_PRIVATE)
+        return AdbKey(appCtx, PreferenceAdbKeyStore(prefs), ADB_KEY_IDENTITY)
     }
 
+    fun ensureKeyPair(context: Context): Boolean = runCatching {
+        getOrCreateAdbKey(context)
+        true
+    }.onFailure {
+        Log.e(TAG, "Failed to initialize ADB RSA keypair", it)
+    }.getOrDefault(false)
+
     fun hasKeyPair(context: Context): Boolean {
-        val dir = File(context.applicationContext.filesDir, KEY_DIR_NAME)
-        return File(dir, PRIVATE_KEY_FILE).isFile && File(dir, PUBLIC_KEY_FILE).isFile
+        val prefs = context.applicationContext.getSharedPreferences(KEY_PREF_NAME, Context.MODE_PRIVATE)
+        return prefs.contains("adbkey_v2")
     }
 
     /**
@@ -79,6 +77,11 @@ object AdbPairingManager {
         port: Int,
         pairingCode: String
     ): AdbOperationResult = withContext(Dispatchers.IO) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            return@withContext AdbOperationResult.Error(
+                "Wireless Debugging pairing requires Android 11 (API 30) or higher."
+            )
+        }
         val cleanHost = host.trim().ifEmpty { "127.0.0.1" }
         val trimmedCode = pairingCode.trim()
         if (port !in 1..65535) {
@@ -87,22 +90,41 @@ object AdbPairingManager {
         if (trimmedCode.length != 6 || trimmedCode.any { !it.isDigit() }) {
             return@withContext AdbOperationResult.Error("Pairing code must be a 6-digit number.")
         }
-        if (!ensureKeyPair(context)) {
-            return@withContext AdbOperationResult.Error("Failed to prepare ADB RSA keypair.")
-        }
         if (!verifyPortReachable(cleanHost, port)) {
             return@withContext AdbOperationResult.Error(
                 "Pairing port $cleanHost:$port is unreachable. Re-check Wireless Debugging."
             )
         }
 
-        // UPSTREAM_PLACEHOLDER: Execute Shizuku-Next 14.0.43-next SPAKE2+ TLS-PSK pairing handshake
-        // (AdbPairingClient.start()) over $cleanHost:$port using $trimmedCode and RSA keypair.
-        AdbOperationResult.Error(
-            "Wireless Debugging port $cleanHost:$port is reachable, but the upstream Shizuku-Next " +
-                "SPAKE2+ pairing protocol module is pending upstream sync. Use USB/ADB shell command " +
-                "in the interim or complete upstream sync."
-        )
+        val adbKey = try {
+            getOrCreateAdbKey(context)
+        } catch (e: AdbKeyException) {
+            return@withContext AdbOperationResult.Error("Unlock device credential storage before pairing: ${e.message}")
+        } catch (t: Throwable) {
+            Log.e(TAG, "Failed to load ADB key before pairing", t)
+            return@withContext AdbOperationResult.Error("Failed to prepare ADB RSA keypair: ${t.message}")
+        }
+
+        try {
+            val paired = AdbPairingClient(cleanHost, port, trimmedCode, adbKey).use { client ->
+                client.start()
+            }
+            if (paired) {
+                AdbOperationResult.Success(
+                    "Wireless Debugging pairing succeeded ($cleanHost:$port). Use Connect & Start to launch Sanctum Shizuku."
+                )
+            } else {
+                AdbOperationResult.Error("SPAKE2+ pairing handshake did not complete. Verify the pairing port and code.")
+            }
+        } catch (_: AdbInvalidPairingCodeException) {
+            AdbOperationResult.Error("Wrong 6-digit pairing code or expired pairing session.")
+        } catch (e: AdbException) {
+            Log.w(TAG, "ADB pairing failed", e)
+            AdbOperationResult.Error(e.message ?: "Wireless Debugging pairing failed.")
+        } catch (t: Throwable) {
+            Log.e(TAG, "Unexpected failure during Wireless Debugging pairing", t)
+            AdbOperationResult.Error(t.message ?: t.javaClass.simpleName)
+        }
     }
 
     suspend fun connectAndStartServer(
@@ -110,12 +132,10 @@ object AdbPairingManager {
         host: String,
         port: Int
     ): AdbOperationResult = withContext(Dispatchers.IO) {
+        val appCtx = context.applicationContext
         val cleanHost = host.trim().ifEmpty { "127.0.0.1" }
         if (port !in 1..65535) {
             return@withContext AdbOperationResult.Error("Invalid ADB connect port: $port")
-        }
-        if (!ensureKeyPair(context)) {
-            return@withContext AdbOperationResult.Error("Failed to prepare ADB RSA keypair.")
         }
         if (!verifyPortReachable(cleanHost, port)) {
             return@withContext AdbOperationResult.Error(
@@ -123,13 +143,61 @@ object AdbPairingManager {
             )
         }
 
-        // UPSTREAM_PLACEHOLDER: Connect AdbClient over TLS + ADB RSA AUTH to $cleanHost:$port and run:
-        // ShizukuStarterSpec.buildAdbStartCommand(context)
-        val launchCmd = ShizukuStarterSpec.buildAdbStartCommand(context)
-        Log.i(TAG, "ADB handshake verified on $cleanHost:$port; pending AdbClient exec: $launchCmd")
-        AdbOperationResult.Error(
-            "ADB port $cleanHost:$port verified open. Upstream AdbClient TLS transport is marked " +
-                "for sync; run manual starter command via ADB or sync upstream Shizuku-Next."
-        )
+        val adbKey = try {
+            getOrCreateAdbKey(appCtx)
+        } catch (e: AdbKeyException) {
+            return@withContext AdbOperationResult.Error("Unlock device credential storage before connecting: ${e.message}")
+        } catch (t: Throwable) {
+            Log.e(TAG, "Failed to load ADB key before connect", t)
+            return@withContext AdbOperationResult.Error("Failed to prepare ADB RSA keypair: ${t.message}")
+        }
+
+        val launchCmd = ShizukuStarterSpec.buildAdbStartCommand(appCtx)
+        val outputBuffer = StringBuilder()
+        try {
+            AdbClient(cleanHost, port, adbKey).use { client ->
+                client.connect()
+                client.command("shell:$launchCmd") { chunk ->
+                    if (outputBuffer.length < 4096) {
+                        outputBuffer.append(String(chunk, Charsets.UTF_8))
+                    }
+                }
+            }
+        } catch (_: AdbPairingRequiredException) {
+            return@withContext AdbOperationResult.Error(
+                "Wireless Debugging TLS rejected this key. Pair the device first using Pair with Code."
+            )
+        } catch (e: AdbException) {
+            Log.w(TAG, "ADB client execution failed", e)
+            return@withContext AdbOperationResult.Error(e.message ?: "Failed to connect over ADB.")
+        } catch (t: Throwable) {
+            Log.e(TAG, "Unexpected ADB connect failure", t)
+            return@withContext AdbOperationResult.Error(t.message ?: t.javaClass.simpleName)
+        }
+
+        repeat(BINDER_WAIT_STEPS) {
+            if (runCatching { Shizuku.pingBinder() }.getOrDefault(false)) {
+                HShizuku.refreshReadiness()
+                SanctumShizukuManager.recordServerStarted(
+                    startedWith = "Wireless debugging (LADB)",
+                    transport = "Wireless ADB TLS",
+                    host = cleanHost,
+                    port = port,
+                    context = appCtx
+                )
+                return@withContext AdbOperationResult.Success(
+                    "Sanctum Shizuku server started via Wireless Debugging ($cleanHost:$port)."
+                )
+            }
+            delay(BINDER_POLL_DELAY_MS)
+        }
+
+        val detail = outputBuffer.toString().trim().take(240)
+        val reason = if (detail.isNotEmpty()) {
+            "Starter ran on $cleanHost:$port, waiting for binder timed out: $detail"
+        } else {
+            "Starter ran on $cleanHost:$port, but Sanctum Shizuku binder did not attach within timeout."
+        }
+        AdbOperationResult.Error(reason)
     }
 }

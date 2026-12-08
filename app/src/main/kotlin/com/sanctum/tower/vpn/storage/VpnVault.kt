@@ -32,6 +32,7 @@ enum class DesiredVpnSession {
     WIREGUARD,
     BYEDPI,
     TUNNEL_CORE,
+    SLOWDNS,
     SHIELD_STANDALONE
 }
 

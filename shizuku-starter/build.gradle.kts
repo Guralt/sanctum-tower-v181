@@ -18,15 +18,20 @@ android {
 
         externalNativeBuild {
             cmake {
-                cppFlags += listOf("-std=c++17", "-fPIE")
+                cppFlags += listOf("-std=c++17")
                 arguments += listOf("-DANDROID_STL=c++_static")
             }
         }
     }
 
+    buildFeatures {
+        prefab = true
+    }
+
     externalNativeBuild {
         cmake {
             path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
         }
     }
 
@@ -38,4 +43,5 @@ android {
 
 dependencies {
     implementation(libs.androidx.annotation)
+    implementation(libs.boringssl)
 }

@@ -34,11 +34,20 @@ object SanctumTermuxConstants {
     const val MIN_TERMINAL_FONT_SIZE_SP = 9f
     const val MAX_TERMINAL_FONT_SIZE_SP = 28f
 
+    // Veritas config directory & properties (host & guest $HOME/.Veritas/veritas.properties)
+    const val VERITAS_CONFIG_DIR_NAME = ".Veritas"
+    const val LEGACY_TERMUX_CONFIG_DIR_NAME = ".termux"
+    const val VERITAS_PROPERTIES_FILE_NAME = "veritas.properties"
+    const val LEGACY_TERMUX_PROPERTIES_FILE_NAME = "termux.properties"
+    const val PREF_VERITAS_STORAGE_MIGRATED = "veritas_storage_migrated_v1"
+
     // Fixed GUEST paths (inside proot) — binaries are compiled for com.termux
     const val GUEST_PACKAGE_NAME = "com.termux"
     const val GUEST_FILES_DIR_PATH = "/data/data/$GUEST_PACKAGE_NAME/files"
     const val GUEST_PREFIX_DIR_PATH = "$GUEST_FILES_DIR_PATH/usr"
     const val GUEST_HOME_DIR_PATH = "$GUEST_FILES_DIR_PATH/home"
+    const val GUEST_VERITAS_CONFIG_DIR_PATH = "$GUEST_HOME_DIR_PATH/$VERITAS_CONFIG_DIR_NAME"
+    const val GUEST_VERITAS_PROPERTIES_PATH = "$GUEST_VERITAS_CONFIG_DIR_PATH/$VERITAS_PROPERTIES_FILE_NAME"
     const val GUEST_BIN_DIR_PATH = "$GUEST_PREFIX_DIR_PATH/bin"
     const val GUEST_RISH_PATH = "$GUEST_BIN_DIR_PATH/rish"
     const val GUEST_RISH_DEX_PATH = "$GUEST_BIN_DIR_PATH/rish_shizuku.dex"
@@ -65,6 +74,9 @@ object SanctumTermuxConstants {
     fun hostPrefixDir(context: Context): File = File(context.filesDir, "usr")
     fun hostStagingPrefixDir(context: Context): File = File(context.filesDir, "usr-staging")
     fun hostHomeDir(context: Context): File = File(context.filesDir, "home")
+    fun hostVeritasConfigDir(context: Context): File = File(hostHomeDir(context), VERITAS_CONFIG_DIR_NAME)
+    fun hostVeritasPropertiesFile(context: Context): File = File(hostVeritasConfigDir(context), VERITAS_PROPERTIES_FILE_NAME)
+    fun hostLegacyTermuxConfigDir(context: Context): File = File(hostHomeDir(context), LEGACY_TERMUX_CONFIG_DIR_NAME)
     fun hostCacheDir(context: Context): File = File(context.filesDir, "termux-cache")
     fun hostHushloginFile(context: Context): File = File(hostHomeDir(context), ".hushlogin")
     fun hostTmpDir(context: Context): File = File(hostPrefixDir(context), "tmp")

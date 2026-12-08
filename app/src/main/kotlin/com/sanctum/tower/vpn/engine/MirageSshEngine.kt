@@ -35,6 +35,7 @@ class MirageSshEngine(context: Context) {
 
     suspend fun connect(
         config: TunnelCoreConfig,
+        hostKeyAlias: String? = null,
         protectSocket: (Socket) -> Boolean
     ): Result<Session> = withContext(Dispatchers.IO) {
         disconnect()
@@ -103,6 +104,9 @@ class MirageSshEngine(context: Context) {
 
             val created = jsch.getSession(user, host, port)
             session = created
+            if (!hostKeyAlias.isNullOrBlank()) {
+                created.setHostKeyAlias(hostKeyAlias)
+            }
             created.hostKeyRepository = serviceRepo
             created.setSocketFactory(MiragePayloadTransport(config, protectSocket))
             created.setConfig("StrictHostKeyChecking", "yes")

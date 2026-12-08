@@ -962,7 +962,8 @@ class VpnFragment : MainFragment() {
                     MirageAccessProtocol.BYEDPI -> stringResource(R.string.mirage_proto_byedpi)
                     MirageAccessProtocol.TUNNEL_CORE -> mirageSettings.tunnelCoreConfig.sshHost
                         .ifBlank { stringResource(R.string.mirage_proto_tunnel_core) }
-                    MirageAccessProtocol.SLOWDNS -> stringResource(R.string.mirage_proto_slowdns_upcoming)
+                    MirageAccessProtocol.SLOWDNS -> mirageSettings.slowDnsPreviewConfig.nameserverDomain
+                        .ifBlank { stringResource(R.string.mirage_proto_slowdns) }
                     MirageAccessProtocol.WIREGUARD -> when {
                         selectedProfile != null -> selectedProfile.name
                         else -> stringResource(R.string.vpn_country_fastest)
@@ -983,7 +984,12 @@ class VpnFragment : MainFragment() {
                             append(" • UDPGW ").append(port)
                         }
                     }
-                    MirageAccessProtocol.SLOWDNS -> stringResource(R.string.mirage_proto_slowdns_upcoming)
+                    MirageAccessProtocol.SLOWDNS -> buildString {
+                        append(stringResource(R.string.mirage_proto_slowdns))
+                        runtimeState.activeUdpgwPort?.let { port ->
+                            append(" • UDPGW ").append(port)
+                        }
+                    }
                     MirageAccessProtocol.WIREGUARD -> runtimeState.protocolInUse?.readableName
                 }
                 if (protoLabel != null && (isConnected || isConnecting)) {

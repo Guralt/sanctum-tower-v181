@@ -9,8 +9,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import java.io.FileDescriptor;
-
-import moe.shizuku.server.IShizukuService;
+import java.util.Objects;
 
 /**
  * Forked from Shizuku-Next 14.0.43-next (Apache-2.0) for Sanctum Shizuku.
@@ -18,31 +17,33 @@ import moe.shizuku.server.IShizukuService;
  */
 public class ShizukuBinderWrapper implements IBinder {
 
-    private static final int TRANSACTION_TRANSACT_REMOTE = IBinder.FIRST_CALL_TRANSACTION;
-
     private final IBinder original;
 
     public ShizukuBinderWrapper(@NonNull IBinder original) {
-        this.original = original;
+        this.original = Objects.requireNonNull(original);
     }
 
     @Override
     public boolean transact(int code, @NonNull Parcel data, @Nullable Parcel reply, int flags) throws RemoteException {
-        IBinder shizukuBinder = Shizuku.getBinder();
-        if (shizukuBinder == null || !shizukuBinder.pingBinder()) {
-            throw new RemoteException("Sanctum Shizuku binder is unavailable");
-        }
-        Parcel wrappedData = Parcel.obtain();
+        boolean atLeast13 = !Shizuku.isPreV11() && Shizuku.getVersion() >= 13;
+        Parcel newData = Parcel.obtain();
         try {
-            wrappedData.writeInterfaceToken(ShizukuApiConstants.BINDER_DESCRIPTOR);
-            wrappedData.writeStrongBinder(original);
-            wrappedData.writeInt(code);
-            wrappedData.appendFrom(data, 0, data.dataSize());
-            // UPSTREAM_PLACEHOLDER: Confirm exact transactRemote ordinal against Shizuku-Next 14.0.43-next IShizukuService.aidl
-            return shizukuBinder.transact(TRANSACTION_TRANSACT_REMOTE, wrappedData, reply, flags);
+            newData.writeInterfaceToken(ShizukuApiConstants.BINDER_DESCRIPTOR);
+            newData.writeStrongBinder(original);
+            newData.writeInt(code);
+            if (atLeast13) {
+                newData.writeInt(flags);
+            }
+            newData.appendFrom(data, 0, data.dataSize());
+            if (atLeast13) {
+                Shizuku.transactRemote(newData, reply, 0);
+            } else {
+                Shizuku.transactRemote(newData, reply, flags);
+            }
         } finally {
-            wrappedData.recycle();
+            newData.recycle();
         }
+        return true;
     }
 
     @Nullable

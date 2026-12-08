@@ -170,6 +170,8 @@ object SanctumShellEnvironment {
         env["RISH_PRESERVE_ENV"] = "1"
         env["SANCTUM_RISH_PATH"] = SanctumTermuxConstants.GUEST_RISH_PATH
         env["SANCTUM_RISH_DEX_PATH"] = SanctumTermuxConstants.GUEST_RISH_DEX_PATH
+        env["VERITAS_CONFIG_DIR"] = SanctumTermuxConstants.GUEST_VERITAS_CONFIG_DIR_PATH
+        env["VERITAS_PROPERTIES_FILE"] = SanctumTermuxConstants.GUEST_VERITAS_PROPERTIES_PATH
 
         return env
     }

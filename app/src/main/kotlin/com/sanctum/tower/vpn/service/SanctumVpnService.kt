@@ -46,7 +46,10 @@ import com.sanctum.tower.vpn.engine.ByeDpiProcessRunner
 import com.sanctum.tower.vpn.engine.FuntouchAntiKillController
 import com.sanctum.tower.vpn.engine.LocalSocks5Server
 import com.sanctum.tower.vpn.engine.MirageSshEngine
+import com.sanctum.tower.vpn.engine.SlowDnsAdapter
 import com.sanctum.tower.vpn.engine.Tun2SocksBridge
+import com.sanctum.tower.vpn.engine.TunnelAdapterRegistry
+import com.sanctum.tower.vpn.model.InjectionMode
 import com.sanctum.tower.vpn.model.MirageAccessProtocol
 import com.sanctum.tower.vpn.model.MirageComponentStatus
 import com.sanctum.tower.vpn.model.MirageDiagnosticsState
@@ -223,7 +226,8 @@ class SanctumVpnService : VpnService() {
             when (vpnVault.getDesiredSessionMode()) {
                 DesiredVpnSession.WIREGUARD,
                 DesiredVpnSession.BYEDPI,
-                DesiredVpnSession.TUNNEL_CORE -> startService(appCtx)
+                DesiredVpnSession.TUNNEL_CORE,
+                DesiredVpnSession.SLOWDNS -> startService(appCtx)
                 DesiredVpnSession.SHIELD_STANDALONE -> {
                     if (ShieldVault.get(appCtx).getMode().isEnabled) {
                         startStandaloneShield(appCtx)
@@ -248,19 +252,22 @@ class SanctumVpnService : VpnService() {
         WIREGUARD,
         BYEDPI,
         TUNNEL_CORE,
+        SLOWDNS_SSH,
         SHIELD_STANDALONE
     }
 
     private fun desiredSessionForAccessProtocol(protocol: MirageAccessProtocol): DesiredVpnSession = when (protocol) {
         MirageAccessProtocol.BYEDPI -> DesiredVpnSession.BYEDPI
         MirageAccessProtocol.TUNNEL_CORE -> DesiredVpnSession.TUNNEL_CORE
-        MirageAccessProtocol.WIREGUARD, MirageAccessProtocol.SLOWDNS -> DesiredVpnSession.WIREGUARD
+        MirageAccessProtocol.SLOWDNS -> DesiredVpnSession.SLOWDNS
+        MirageAccessProtocol.WIREGUARD -> DesiredVpnSession.WIREGUARD
     }
 
     private fun isPrimaryTunMode(mode: ActiveTunMode = activeTunMode): Boolean =
         mode == ActiveTunMode.WIREGUARD ||
             mode == ActiveTunMode.BYEDPI ||
-            mode == ActiveTunMode.TUNNEL_CORE
+            mode == ActiveTunMode.TUNNEL_CORE ||
+            mode == ActiveTunMode.SLOWDNS_SSH
 
     private data class TunnelConnectionIdentity(
         val profileId: String?,
@@ -343,6 +350,7 @@ class SanctumVpnService : VpnService() {
     private lateinit var localDnsProxy: LocalDnsProxy
     private lateinit var antiKillController: FuntouchAntiKillController
     private lateinit var byeDpiRunner: ByeDpiProcessRunner
+    private lateinit var slowDnsAdapter: SlowDnsAdapter
     private lateinit var mirageSshEngine: MirageSshEngine
     private val udpgwClient = BadVpnUdpgwClient()
     @Volatile private var localSocks5Server: LocalSocks5Server? = null
@@ -357,6 +365,7 @@ class SanctumVpnService : VpnService() {
         localDnsProxy = LocalDnsProxy(this)
         antiKillController = FuntouchAntiKillController(this)
         byeDpiRunner = ByeDpiProcessRunner(this)
+        slowDnsAdapter = TunnelAdapterRegistry.slowDns(this)
         mirageSshEngine = MirageSshEngine(this)
         createNotificationChannel()
         registerPrivateDnsObserver()
@@ -579,7 +588,9 @@ class SanctumVpnService : VpnService() {
                 val isPrimaryConnecting =
                     connectionJob?.isActive == true && _runtimeState.value.state == VpnTunnelState.CONNECTING
                 when {
-                    activeTunMode == ActiveTunMode.BYEDPI || activeTunMode == ActiveTunMode.TUNNEL_CORE -> {
+                    activeTunMode == ActiveTunMode.BYEDPI ||
+                        activeTunMode == ActiveTunMode.TUNNEL_CORE ||
+                        activeTunMode == ActiveTunMode.SLOWDNS_SSH -> {
                         val mirageSettings = vault.getMirageSettings()
                         val desiredMode = desiredSessionForAccessProtocol(mirageSettings.accessProtocol)
                         vault.setDesiredSessionMode(desiredMode)
@@ -664,7 +675,8 @@ class SanctumVpnService : VpnService() {
                 when (val desired = vault.getDesiredSessionMode()) {
                     DesiredVpnSession.WIREGUARD,
                     DesiredVpnSession.BYEDPI,
-                    DesiredVpnSession.TUNNEL_CORE -> {
+                    DesiredVpnSession.TUNNEL_CORE,
+                    DesiredVpnSession.SLOWDNS -> {
                         val mirageSettings = vault.getMirageSettings()
                         if (!startForegroundNotification()) {
                             postReconnectNotification(desired)
@@ -1017,7 +1029,15 @@ class SanctumVpnService : VpnService() {
                 ((connectionJob?.isActive == true && runtime == VpnTunnelState.CONNECTING) ||
                     (activeTunMode == ActiveTunMode.TUNNEL_CORE && runtime == VpnTunnelState.CONNECTED && mirageSshEngine.isConnected))
         }
-        MirageAccessProtocol.SLOWDNS -> false
+        MirageAccessProtocol.SLOWDNS -> {
+            val runtime = _runtimeState.value.state
+            activeMirageSettings == mirageSettings &&
+                ((connectionJob?.isActive == true && runtime == VpnTunnelState.CONNECTING) ||
+                    (activeTunMode == ActiveTunMode.SLOWDNS_SSH &&
+                        runtime == VpnTunnelState.CONNECTED &&
+                        slowDnsAdapter.isAlive &&
+                        mirageSshEngine.isConnected))
+        }
     }
 
     private fun isStandaloneShieldActiveOrStarting(desiredIdentity: StandaloneShieldIdentity): Boolean {
@@ -1331,20 +1351,11 @@ class SanctumVpnService : VpnService() {
                 forceReconnect = forceReconnect,
                 initialStatusNote = initialStatusNote
             )
-            MirageAccessProtocol.SLOWDNS -> {
-                val msg = "SlowDNS (DNSTT) transport activates in v1.89."
-                _runtimeState.value = VpnRuntimeState(
-                    state = VpnTunnelState.ERROR,
-                    accessProtocol = MirageAccessProtocol.SLOWDNS,
-                    errorMessage = msg
-                )
-                _mirageDiagnostics.value = MirageDiagnosticsState(
-                    accessProtocol = MirageAccessProtocol.SLOWDNS,
-                    transportLabel = "SlowDNS (v1.89)",
-                    statusNote = msg
-                )
-                vault.setDesiredSessionMode(DesiredVpnSession.NONE)
-            }
+            MirageAccessProtocol.SLOWDNS -> connectSlowDnsTunnel(
+                mirageSettings = mirageSettings,
+                forceReconnect = forceReconnect,
+                initialStatusNote = initialStatusNote
+            )
         }
     }
 
@@ -1525,7 +1536,11 @@ class SanctumVpnService : VpnService() {
                         )
                         updateNotification()
                     }
-                    activeUdpgwPort = udpgwClient.connectWithFallback(session)
+                    activeUdpgwPort = udpgwClient.connectWithFallback(
+                        session = session,
+                        primary = tc.udpgwPrimaryPort,
+                        fallback = tc.udpgwFallbackPort
+                    )
                     val tcpOnlyFallback = activeUdpgwPort == null
                     _mirageDiagnostics.value = _mirageDiagnostics.value.copy(
                         activeUdpgwPort = activeUdpgwPort,
@@ -1625,6 +1640,190 @@ class SanctumVpnService : VpnService() {
         }
     }
 
+    private fun connectSlowDnsTunnel(
+        mirageSettings: MirageSettings,
+        forceReconnect: Boolean = false,
+        initialStatusNote: String? = null
+    ) {
+        if (!forceReconnect && isPrimarySessionActiveOrConnecting(mirageSettings)) {
+            updateNotification()
+            return
+        }
+        shieldRefreshJob?.cancel()
+        shieldRefreshJob = null
+        val previousConnectionJob = connectionJob
+        previousConnectionJob?.cancel()
+        val attemptToken = ++connectionAttemptSeq
+        activeStandaloneIdentity = null
+        activeConnectionIdentity = null
+        activeMirageSettings = mirageSettings
+
+        val tc = mirageSettings.tunnelCoreConfig
+        val sd = mirageSettings.slowDnsPreviewConfig
+        val domainLabel = sd.nameserverDomain.trim().ifBlank { "SlowDNS" }
+
+        connectionJob = serviceScope.launch {
+            val settings = vault.getSettings()
+            val mtu = if (settings.mtu == VpnSettings.ALT_MTU) VpnSettings.ALT_MTU else VpnSettings.DEFAULT_MTU
+
+            _runtimeState.value = VpnRuntimeState(
+                state = VpnTunnelState.CONNECTING,
+                accessProtocol = MirageAccessProtocol.SLOWDNS,
+                serverName = domainLabel,
+                fallbackNote = initialStatusNote ?: "Starting DNSTT client…",
+                errorMessage = null
+            )
+            _mirageDiagnostics.value = MirageDiagnosticsState(
+                accessProtocol = MirageAccessProtocol.SLOWDNS,
+                transportLabel = "SlowDNS → SSH",
+                socks5Status = MirageComponentStatus.STARTING,
+                mapDnsStatus = MirageComponentStatus.OFF,
+                statusNote = "Starting libdnstt.so for $domainLabel"
+            )
+            updateNotification()
+
+            try {
+                var activeUdpgwPort: Int? = null
+                withContext(Dispatchers.IO) {
+                    previousConnectionJob?.join()
+                    teardownTunnelResources()
+                    antiKillController.acquireAll()
+
+                    val dnsttEndpoint = slowDnsAdapter.start(mirageSettings) { sock -> protect(sock) }.getOrThrow()
+                    withContext(Dispatchers.Main) {
+                        _runtimeState.value = _runtimeState.value.copy(
+                            fallbackNote = "DNSTT listening on ${dnsttEndpoint.host}:${dnsttEndpoint.port}; connecting SSH…"
+                        )
+                        _mirageDiagnostics.value = _mirageDiagnostics.value.copy(
+                            statusNote = "DNSTT active (${dnsttEndpoint.host}:${dnsttEndpoint.port}); connecting SSH"
+                        )
+                        updateNotification()
+                    }
+
+                    val chainedSshConfig = tc.copy(
+                        injectionMode = InjectionMode.DIRECT,
+                        sshHost = dnsttEndpoint.host,
+                        sshPort = dnsttEndpoint.port,
+                        proxyTcpHostPort = "",
+                        bugHost = "",
+                        useTlsWrap = false
+                    )
+                    val hostKeyAlias = "dnstt:${sd.nameserverDomain.trim().lowercase(Locale.US)}"
+                    val session = mirageSshEngine.connect(
+                        config = chainedSshConfig,
+                        hostKeyAlias = hostKeyAlias
+                    ) { sock -> protect(sock) }.getOrThrow()
+
+                    withContext(Dispatchers.Main) {
+                        _runtimeState.value = _runtimeState.value.copy(
+                            fallbackNote = "Probing BadVPN UDPGW (${tc.udpgwPrimaryPort} → ${tc.udpgwFallbackPort})…"
+                        )
+                        updateNotification()
+                    }
+                    activeUdpgwPort = udpgwClient.connectWithFallback(
+                        session = session,
+                        primary = tc.udpgwPrimaryPort,
+                        fallback = tc.udpgwFallbackPort
+                    )
+                    val tcpOnlyFallback = activeUdpgwPort == null
+                    _mirageDiagnostics.value = _mirageDiagnostics.value.copy(
+                        activeUdpgwPort = activeUdpgwPort,
+                        udpgwTcpOnlyFallback = tcpOnlyFallback,
+                        statusNote = if (activeUdpgwPort != null) {
+                            "SlowDNS UDPGW active on port $activeUdpgwPort; starting SOCKS5"
+                        } else {
+                            "SlowDNS UDPGW ${tc.udpgwPrimaryPort}/${tc.udpgwFallbackPort} unreachable — TCP Only"
+                        }
+                    )
+
+                    val socks5 = LocalSocks5Server(
+                        bindHost = "127.0.0.1",
+                        bindPort = 1080,
+                        openDirectTcpIp = { targetHost, targetPort ->
+                            mirageSshEngine.openDirectTcpIp(targetHost, targetPort)
+                        },
+                        udpgwClient = udpgwClient
+                    )
+                    socks5.start()
+                    synchronized(teardownLock) {
+                        if (connectionAttemptSeq != attemptToken) {
+                            socks5.stop()
+                            throw CancellationException("SlowDNS attempt superseded")
+                        }
+                        localSocks5Server = socks5
+                    }
+                    _mirageDiagnostics.value = _mirageDiagnostics.value.copy(
+                        socks5Status = MirageComponentStatus.READY
+                    )
+
+                    val tunPfd = establishMirageTunInterface("Mirage SlowDNS", settings, mtu)
+                    synchronized(teardownLock) {
+                        if (connectionAttemptSeq != attemptToken) {
+                            closePfdSafely(tunPfd, "slowdns_superseded_tun")
+                            throw CancellationException("SlowDNS attempt superseded")
+                        }
+                        activeTunMode = ActiveTunMode.SLOWDNS_SSH
+                    }
+                    Tun2SocksBridge.start(
+                        context = this@SanctumVpnService,
+                        tunPfd = tunPfd,
+                        mtu = mtu,
+                        enableUdp = (activeUdpgwPort != null),
+                        enableMapDns = true
+                    ).getOrThrow()
+                }
+
+                val fallbackNote = if (activeUdpgwPort == tc.udpgwFallbackPort && tc.udpgwFallbackPort != tc.udpgwPrimaryPort) {
+                    "UDPGW primary ${tc.udpgwPrimaryPort} unavailable — switched to ${tc.udpgwFallbackPort}"
+                } else if (activeUdpgwPort == null) {
+                    "UDPGW ${tc.udpgwPrimaryPort}/${tc.udpgwFallbackPort} unreachable — running TCP Only"
+                } else {
+                    initialStatusNote
+                }
+
+                _mirageDiagnostics.value = _mirageDiagnostics.value.copy(
+                    socks5Status = MirageComponentStatus.READY,
+                    mapDnsStatus = MirageComponentStatus.ACTIVE,
+                    activeUdpgwPort = activeUdpgwPort,
+                    udpgwTcpOnlyFallback = activeUdpgwPort == null,
+                    statusNote = fallbackNote ?: "SlowDNS → SSH + MapDNS active"
+                )
+                _runtimeState.value = _runtimeState.value.copy(
+                    state = VpnTunnelState.CONNECTED,
+                    accessProtocol = MirageAccessProtocol.SLOWDNS,
+                    activeUdpgwPort = activeUdpgwPort,
+                    connectedAtMs = System.currentTimeMillis(),
+                    fallbackNote = fallbackNote,
+                    errorMessage = null
+                )
+                startMirageWatchers(attemptToken = attemptToken, mode = ActiveTunMode.SLOWDNS_SSH)
+                updateNotification()
+            } catch (e: CancellationException) {
+                if (connectionAttemptSeq == attemptToken) {
+                    activeMirageSettings = null
+                }
+                throw e
+            } catch (e: Exception) {
+                if (connectionAttemptSeq == attemptToken) {
+                    activeMirageSettings = null
+                    withContext(Dispatchers.IO) { teardownTunnelResources() }
+                    _runtimeState.value = _runtimeState.value.copy(
+                        state = VpnTunnelState.ERROR,
+                        errorMessage = e.message ?: "SlowDNS tunnel failed"
+                    )
+                    _mirageDiagnostics.value = MirageDiagnosticsState(
+                        accessProtocol = MirageAccessProtocol.SLOWDNS,
+                        transportLabel = "SlowDNS → SSH",
+                        socks5Status = MirageComponentStatus.ERROR,
+                        mapDnsStatus = MirageComponentStatus.ERROR,
+                        statusNote = e.message ?: "SlowDNS error"
+                    )
+                    updateNotification()
+                }
+            }
+        }
+    }
+
     private fun establishMirageTunInterface(
         sessionName: String,
         settings: VpnSettings,
@@ -1702,7 +1901,25 @@ class SanctumVpnService : VpnService() {
                     break
                 }
 
-                if (mode == ActiveTunMode.TUNNEL_CORE && !mirageSshEngine.isConnected) {
+                if (mode == ActiveTunMode.SLOWDNS_SSH && !slowDnsAdapter.isAlive) {
+                    withContext(Dispatchers.IO) { teardownTunnelResources() }
+                    _runtimeState.value = _runtimeState.value.copy(
+                        state = VpnTunnelState.ERROR,
+                        errorMessage = "SlowDNS (DNSTT) process terminated unexpectedly"
+                    )
+                    _mirageDiagnostics.value = _mirageDiagnostics.value.copy(
+                        socks5Status = MirageComponentStatus.DOWN,
+                        mapDnsStatus = MirageComponentStatus.OFF,
+                        activeUdpgwPort = null,
+                        statusNote = "DNSTT terminated"
+                    )
+                    updateNotification()
+                    break
+                }
+
+                if ((mode == ActiveTunMode.TUNNEL_CORE || mode == ActiveTunMode.SLOWDNS_SSH) &&
+                    !mirageSshEngine.isConnected
+                ) {
                     withContext(Dispatchers.IO) { teardownTunnelResources() }
                     _runtimeState.value = _runtimeState.value.copy(
                         state = VpnTunnelState.ERROR,
@@ -1718,8 +1935,9 @@ class SanctumVpnService : VpnService() {
                     break
                 }
 
+                val hasUdpgw = mode == ActiveTunMode.TUNNEL_CORE || mode == ActiveTunMode.SLOWDNS_SSH
                 val tunStats = withContext(Dispatchers.IO) { Tun2SocksBridge.getStats() }
-                val liveUdpgwPort = if (mode == ActiveTunMode.TUNNEL_CORE) udpgwClient.activePort.value else null
+                val liveUdpgwPort = if (hasUdpgw) udpgwClient.activePort.value else null
                 val cur = _runtimeState.value
                 if (tunStats.rxBytes != cur.bytesRx ||
                     tunStats.txBytes != cur.bytesTx ||
@@ -1732,7 +1950,7 @@ class SanctumVpnService : VpnService() {
                     )
                     updateNotification()
                 }
-                if (mode == ActiveTunMode.TUNNEL_CORE) {
+                if (hasUdpgw) {
                     _mirageDiagnostics.value = _mirageDiagnostics.value.copy(
                         activeUdpgwPort = liveUdpgwPort,
                         udpgwTcpOnlyFallback = udpgwClient.tcpOnlyFallback.value
@@ -1754,7 +1972,9 @@ class SanctumVpnService : VpnService() {
                     autoPingTimedOut = rttMs == null,
                     socks5Status = if (mode == ActiveTunMode.BYEDPI && !byeDpiRunner.isAlive) {
                         MirageComponentStatus.DOWN
-                    } else if (mode == ActiveTunMode.TUNNEL_CORE && localSocks5Server?.isListening != true) {
+                    } else if ((mode == ActiveTunMode.TUNNEL_CORE || mode == ActiveTunMode.SLOWDNS_SSH) &&
+                        localSocks5Server?.isListening != true
+                    ) {
                         MirageComponentStatus.DOWN
                     } else {
                         MirageComponentStatus.READY
@@ -3196,6 +3416,7 @@ class SanctumVpnService : VpnService() {
         runCatching { udpgwClient.disconnect() }
         runCatching { mirageSshEngine.disconnect() }
         runCatching { byeDpiRunner.stop() }
+        runCatching { slowDnsAdapter.stop() }
         runCatching { antiKillController.releaseAll() }
 
         activeTunMode = ActiveTunMode.NONE
@@ -3235,7 +3456,7 @@ class SanctumVpnService : VpnService() {
                 MirageAccessProtocol.BYEDPI -> "ByeDPI (Child)"
                 MirageAccessProtocol.TUNNEL_CORE -> "Tunnel Core"
                 MirageAccessProtocol.WIREGUARD -> "WireGuard"
-                MirageAccessProtocol.SLOWDNS -> "SlowDNS (v1.89)"
+                MirageAccessProtocol.SLOWDNS -> "SlowDNS → SSH"
             }
         )
     }
@@ -3272,7 +3493,7 @@ class SanctumVpnService : VpnService() {
                 MirageAccessProtocol.BYEDPI -> "ByeDPI (Child)"
                 MirageAccessProtocol.TUNNEL_CORE -> "Tunnel Core"
                 MirageAccessProtocol.WIREGUARD -> "WireGuard"
-                MirageAccessProtocol.SLOWDNS -> "SlowDNS (v1.89)"
+                MirageAccessProtocol.SLOWDNS -> "SlowDNS → SSH"
             }
         )
         _shieldRuntimeState.value = ShieldRuntimeState()

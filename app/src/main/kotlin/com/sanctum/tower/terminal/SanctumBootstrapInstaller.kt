@@ -142,6 +142,7 @@ object SanctumBootstrapInstaller {
         val prefixDir = SanctumTermuxConstants.hostPrefixDir(context)
 
         try {
+            VeritasStorageMigration.migrateIfNeeded(context)
             val filesDir = context.filesDir
             if (!filesDir.exists() && !filesDir.mkdirs()) {
                 throw IOException("App files directory is not accessible: ${filesDir.absolutePath}")
@@ -463,6 +464,7 @@ object SanctumBootstrapInstaller {
     }
 
     fun ensureSessionStartupFiles(context: Context) {
+        VeritasStorageMigration.migrateIfNeeded(context)
         val homeDir = SanctumTermuxConstants.hostHomeDir(context)
         ensureDirWithMode(homeDir, 0b111_000_000)
         val hushlogin = SanctumTermuxConstants.hostHushloginFile(context)

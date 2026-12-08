@@ -27,8 +27,6 @@ import moe.shizuku.server.IShizukuService;
  * Forked from Shizuku-Next 14.0.43-next (Apache-2.0, server API 13.6) for Sanctum Shizuku.
  * Re-pointed to {@link ShizukuApiConstants#MANAGER_APPLICATION_ID} ("com.sanctum.tower").
  */
-// UPSTREAM_PLACEHOLDER: Reconcile any extra Shizuku-Next 14.0.43-next helper overloads or
-// hidden-API workarounds during upstream sync if external 3P clients depend on them.
 public class Shizuku {
 
     private static final String TAG = "SanctumShizukuApi";
@@ -408,9 +406,25 @@ public class Shizuku {
         }
     }
 
+    public static void transactRemote(@NonNull android.os.Parcel data, @Nullable android.os.Parcel reply, int flags) throws RemoteException {
+        IBinder target = binder;
+        if (target == null) {
+            throw new IllegalStateException("binder haven't been received");
+        }
+        target.transact(ShizukuApiConstants.BINDER_TRANSACTION_transact, data, reply, flags);
+    }
+
     public static int checkRemotePermission(@NonNull String permission) {
         try {
             return requireService().checkPermission(permission);
+        } catch (RemoteException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    public static boolean isHidden(int uid) {
+        try {
+            return requireService().isHidden(uid);
         } catch (RemoteException e) {
             throw new RuntimeException(e);
         }
