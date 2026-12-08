@@ -24,4 +24,5 @@ dependencies {
     api(project(":shizuku-provider"))
     implementation(libs.androidx.annotation)
     implementation(libs.hiddenapibypass)
+    compileOnly(libs.hidden.stub)
 }
