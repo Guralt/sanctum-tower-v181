@@ -36,7 +36,7 @@ class ShizukuPtyService : Service() {
 
     private var masterFd: Int = -1
     private var shellPid: Int = -1
-    private var fallbackProcess: Process? = null
+    private var fallbackProcess: java.lang.Process? = null
     private val closed = AtomicBoolean(false)
     private var pumpThreadIn: Thread? = null
     private var pumpThreadOut: Thread? = null
