@@ -18,6 +18,19 @@ android {
         targetSdk = 36
         versionCode = 90
         versionName = "1.88"
+        externalNativeBuild {
+            cmake {
+                arguments += "-DANDROID_STL=none"
+                abiFilters("arm64-v8a", "armeabi-v7a")
+            }
+        }
+    }
+
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
+        }
     }
 
     splits {

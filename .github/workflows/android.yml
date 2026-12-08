@@ -35,6 +35,52 @@ jobs:
           fi
           yes | "$SDKMANAGER" --licenses >/dev/null || true
           "$SDKMANAGER" "ndk;27.2.12479018" "cmake;3.22.1"
+      - name: Build Native Engines (hev-socks5-tunnel & ByeDPI)
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          NDK_DIR="$SDK_ROOT/ndk/27.2.12479018"
+          HOST_TAG="$(uname -s | tr '[:upper:]' '[:lower:]')-$(uname -m)"
+          TOOLCHAIN="$NDK_DIR/toolchains/llvm/prebuilt/$HOST_TAG"
+
+          WORK_NATIVE="$(pwd)/build-native-deps"
+          rm -rf "$WORK_NATIVE"
+          mkdir -p "$WORK_NATIVE"
+
+          # 1. hev-socks5-tunnel -> app/src/main/jniLibs/<abi>/libhev-socks5-tunnel.so
+          git clone --depth 1 --recursive --branch 2.8.0 https://github.com/heiher/hev-socks5-tunnel.git "$WORK_NATIVE/hev-src" || \
+            git clone --depth 1 --recursive https://github.com/heiher/hev-socks5-tunnel.git "$WORK_NATIVE/hev-src"
+          mkdir -p "$WORK_NATIVE/hev-proj/jni"
+          ln -s "$WORK_NATIVE/hev-src" "$WORK_NATIVE/hev-proj/jni/hev-socks5-tunnel"
+          printf 'include $(call all-subdir-makefiles)\n' > "$WORK_NATIVE/hev-proj/jni/Android.mk"
+          printf 'APP_ABI := arm64-v8a armeabi-v7a\nAPP_PLATFORM := android-23\n' > "$WORK_NATIVE/hev-proj/jni/Application.mk"
+          "$NDK_DIR/ndk-build" -C "$WORK_NATIVE/hev-proj" -j"$(nproc)" \
+            APP_LDFLAGS="-Wl,-z,max-page-size=16384"
+
+          for ABI in arm64-v8a armeabi-v7a; do
+            mkdir -p "app/src/main/jniLibs/$ABI"
+            cp "$WORK_NATIVE/hev-proj/libs/$ABI/libhev-socks5-tunnel.so" "app/src/main/jniLibs/$ABI/libhev-socks5-tunnel.so"
+          done
+
+          # 2. byedpi (ciadpi) -> app/src/main/jniLibs/<abi>/libbyedpi.so (PIE executable)
+          git clone --depth 1 --branch v0.17.3 https://github.com/hufrea/byedpi.git "$WORK_NATIVE/byedpi" || \
+            git clone --depth 1 https://github.com/hufrea/byedpi.git "$WORK_NATIVE/byedpi"
+
+          make -C "$WORK_NATIVE/byedpi" clean || true
+          make -C "$WORK_NATIVE/byedpi" -j"$(nproc)" \
+            CC="$TOOLCHAIN/bin/aarch64-linux-android23-clang" \
+            CFLAGS="-fPIE -O2 -D_DEFAULT_SOURCE -std=c99 -Wall -Wno-unused" \
+            LDFLAGS="-pie -Wl,-z,max-page-size=16384"
+          cp "$WORK_NATIVE/byedpi/ciadpi" "app/src/main/jniLibs/arm64-v8a/libbyedpi.so"
+
+          make -C "$WORK_NATIVE/byedpi" clean
+          make -C "$WORK_NATIVE/byedpi" -j"$(nproc)" \
+            CC="$TOOLCHAIN/bin/armv7a-linux-androideabi23-clang" \
+            CFLAGS="-fPIE -O2 -D_DEFAULT_SOURCE -std=c99 -Wall -Wno-unused" \
+            LDFLAGS="-pie -Wl,-z,max-page-size=16384"
+          cp "$WORK_NATIVE/byedpi/ciadpi" "app/src/main/jniLibs/armeabi-v7a/libbyedpi.so"
+
+          rm -rf "$WORK_NATIVE"
       - name: Build with Gradle
         run: |
           touch signing.properties
@@ -46,6 +92,8 @@ jobs:
           ./gradlew assembleRelease
           echo "apk_arm64=$(jq -r '.elements[] | select(.filters[]?.value == "arm64-v8a") | .outputFile' app/build/outputs/apk/release/output-metadata.json)" >> $GITHUB_ENV
           echo "apk_armeabi=$(jq -r '.elements[] | select(.filters[]?.value == "armeabi-v7a") | .outputFile' app/build/outputs/apk/release/output-metadata.json)" >> $GITHUB_ENV
+          unzip -l "app/build/outputs/apk/release/${{ env.apk_arm64 }}" | grep -E "lib(tun2socks|hev-socks5-tunnel|byedpi)\.so" || true
+          unzip -l "app/build/outputs/apk/release/${{ env.apk_armeabi }}" | grep -E "lib(tun2socks|hev-socks5-tunnel|byedpi)\.so" || true
       - name: Upload arm64-v8a APK
         uses: actions/upload-artifact@v7.0.1
         with:

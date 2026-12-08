@@ -89,12 +89,14 @@ data class WireGuardProfile(
 
 data class VpnRuntimeState(
     val state: VpnTunnelState = VpnTunnelState.DISCONNECTED,
+    val accessProtocol: MirageAccessProtocol = MirageAccessProtocol.WIREGUARD,
     val serverName: String? = null,
     val countryCode: String? = null,
     val countryName: String? = null,
     val exitIpV4: String? = null,
     val exitIpV6: String? = null,
     val protocolInUse: VpnProtocol? = null,
+    val activeUdpgwPort: Int? = null,
     val bytesRx: Long = 0L,
     val bytesTx: Long = 0L,
     val connectedAtMs: Long = 0L,

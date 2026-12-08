@@ -229,8 +229,10 @@ class VpnFragment : MainFragment() {
         onDeactivateShield: () -> Unit
     ) {
         val runtimeState by SanctumVpnService.runtimeState.collectAsState()
+        val mirageDiagnostics by SanctumVpnService.mirageDiagnostics.collectAsState()
         var selectedTab by remember { mutableIntStateOf(activeTabIndex.coerceIn(0, 4)) }
         var settings by remember { mutableStateOf(vault.getSettings()) }
+        var mirageSettings by remember { mutableStateOf(vault.getMirageSettings()) }
         var profiles by remember { mutableStateOf(vault.getProfiles()) }
 
         val context = LocalContext.current
@@ -241,6 +243,7 @@ class VpnFragment : MainFragment() {
             val observer = LifecycleEventObserver { _, event ->
                 if (event == Lifecycle.Event.ON_RESUME && isAdded) {
                     settings = vault.getSettings()
+                    mirageSettings = vault.getMirageSettings()
                 }
             }
             lifecycleOwner.lifecycle.addObserver(observer)
@@ -387,11 +390,17 @@ class VpnFragment : MainFragment() {
                     when (selectedTab) {
                         0 -> ConnectionTabContent(
                             runtimeState = runtimeState,
+                            mirageDiagnostics = mirageDiagnostics,
                             settings = settings,
+                            mirageSettings = mirageSettings,
                             profiles = profiles,
                             onConnectClick = onConnectClick,
                             onDisconnectClick = onDisconnectClick,
                             onOpenSystemVpnSettings = onOpenSystemVpnSettings,
+                            onMirageSettingsChange = { updated ->
+                                mirageSettings = updated
+                                vault.saveMirageSettings(updated)
+                            },
                             onCountrySelected = { code ->
                                 val updated = settings.copy(selectedCountry = code, selectedProfileId = null)
                                 settings = updated
@@ -459,11 +468,14 @@ class VpnFragment : MainFragment() {
     @Composable
     private fun ConnectionTabContent(
         runtimeState: VpnRuntimeState,
+        mirageDiagnostics: MirageDiagnosticsState,
         settings: VpnSettings,
+        mirageSettings: MirageSettings,
         profiles: List<WireGuardProfile>,
         onConnectClick: () -> Unit,
         onDisconnectClick: () -> Unit,
         onOpenSystemVpnSettings: () -> Unit,
+        onMirageSettingsChange: (MirageSettings) -> Unit,
         onCountrySelected: (String) -> Unit,
         onProfileSelected: (String) -> Unit,
         onImportConfClick: () -> Unit,
@@ -486,12 +498,6 @@ class VpnFragment : MainFragment() {
         val latencyEntries by ServerLatencyProber.entries.collectAsState()
         val isProbing by ServerLatencyProber.isProbing.collectAsState()
         val lastBatchAllFailed by ServerLatencyProber.lastBatchAllFailed.collectAsState()
-
-        val profileHosts = remember(profiles) {
-            profiles.map { ServerLatencyProber.extractHost(it.endpoint) }
-                .filter { it.isNotBlank() }
-                .distinct()
-        }
 
         val sortedProfiles = remember(profiles, latencyEntries) {
             profiles.sortedWith(
@@ -526,10 +532,38 @@ class VpnFragment : MainFragment() {
                 StatusOverviewCard(
                     runtimeState = runtimeState,
                     settings = settings,
+                    mirageSettings = mirageSettings,
                     profiles = profiles,
                     onConnectClick = onConnectClick,
                     onDisconnectClick = onDisconnectClick
                 )
+            }
+
+            item {
+                AccessProtocolSelectorCard(
+                    selectedProtocol = mirageSettings.accessProtocol,
+                    onSelectProtocol = { proto ->
+                        onMirageSettingsChange(mirageSettings.copy(accessProtocol = proto))
+                    }
+                )
+            }
+
+            item {
+                CollapsibleCoreParametersCard(
+                    settings = mirageSettings,
+                    onSaveSettings = { updated ->
+                        onMirageSettingsChange(updated)
+                        HUI.showToast(R.string.mirage_params_saved)
+                    }
+                )
+            }
+
+            if (mirageSettings.accessProtocol != MirageAccessProtocol.WIREGUARD ||
+                runtimeState.accessProtocol != MirageAccessProtocol.WIREGUARD
+            ) {
+                item {
+                    MirageDiagnosticsCard(diagnostics = mirageDiagnostics)
+                }
             }
 
             if (!isKillSwitchActive) {
@@ -544,8 +578,9 @@ class VpnFragment : MainFragment() {
                 }
             }
 
-            // Servers Section
-            item {
+            if (mirageSettings.accessProtocol == MirageAccessProtocol.WIREGUARD) {
+                // Servers Section
+                item {
                 val colors = SanctumTheme.colors
                 Column(modifier = Modifier.fillMaxWidth()) {
                     Row(
@@ -787,6 +822,7 @@ class VpnFragment : MainFragment() {
                     }
                 }
             }
+            }
             item { Spacer(modifier = Modifier.height(24.dp)) }
         }
     }
@@ -826,6 +862,7 @@ class VpnFragment : MainFragment() {
     private fun StatusOverviewCard(
         runtimeState: VpnRuntimeState,
         settings: VpnSettings,
+        mirageSettings: MirageSettings,
         profiles: List<WireGuardProfile>,
         onConnectClick: () -> Unit,
         onDisconnectClick: () -> Unit
@@ -916,9 +953,20 @@ class VpnFragment : MainFragment() {
                 val selectedProfile = settings.selectedProfileId?.let { id ->
                     profiles.find { it.id == id }
                 }
-                val activeServer = runtimeState.serverName ?: when {
-                    selectedProfile != null -> selectedProfile.name
-                    else -> stringResource(R.string.vpn_country_fastest)
+                val displayProto = if (isConnected || isConnecting) {
+                    runtimeState.accessProtocol
+                } else {
+                    mirageSettings.accessProtocol
+                }
+                val activeServer = runtimeState.serverName ?: when (displayProto) {
+                    MirageAccessProtocol.BYEDPI -> stringResource(R.string.mirage_proto_byedpi)
+                    MirageAccessProtocol.TUNNEL_CORE -> mirageSettings.tunnelCoreConfig.sshHost
+                        .ifBlank { stringResource(R.string.mirage_proto_tunnel_core) }
+                    MirageAccessProtocol.SLOWDNS -> stringResource(R.string.mirage_proto_slowdns_upcoming)
+                    MirageAccessProtocol.WIREGUARD -> when {
+                        selectedProfile != null -> selectedProfile.name
+                        else -> stringResource(R.string.vpn_country_fastest)
+                    }
                 }
                 Text(
                     text = activeServer,
@@ -927,7 +975,17 @@ class VpnFragment : MainFragment() {
                     color = MaterialTheme.colorScheme.onSurface
                 )
 
-                val protoLabel = runtimeState.protocolInUse?.readableName
+                val protoLabel = when (runtimeState.accessProtocol) {
+                    MirageAccessProtocol.BYEDPI -> stringResource(R.string.mirage_proto_byedpi)
+                    MirageAccessProtocol.TUNNEL_CORE -> buildString {
+                        append(stringResource(R.string.mirage_proto_tunnel_core))
+                        runtimeState.activeUdpgwPort?.let { port ->
+                            append(" • UDPGW ").append(port)
+                        }
+                    }
+                    MirageAccessProtocol.SLOWDNS -> stringResource(R.string.mirage_proto_slowdns_upcoming)
+                    MirageAccessProtocol.WIREGUARD -> runtimeState.protocolInUse?.readableName
+                }
                 if (protoLabel != null && (isConnected || isConnecting)) {
                     Text(
                         text = "Protocol: $protoLabel",

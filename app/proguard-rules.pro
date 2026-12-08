@@ -52,3 +52,6 @@
 -dontwarn javax.naming.**
 -dontwarn java.beans.**
 -keep class org.bouncycastle.** { *; }
+
+# Mirage Dual-Mode JNI bridge (hev-socks5-tunnel)
+-keep class com.sanctum.tower.vpn.engine.Tun2SocksBridge { *; }

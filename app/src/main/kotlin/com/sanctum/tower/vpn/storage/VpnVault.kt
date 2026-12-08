@@ -8,7 +8,14 @@ import android.security.keystore.KeyProperties
 import android.util.Base64
 import androidx.core.content.edit
 import com.sanctum.tower.BuildConfig
+import com.sanctum.tower.vpn.model.ByeDpiConfig
+import com.sanctum.tower.vpn.model.ByeDpiPreset
+import com.sanctum.tower.vpn.model.InjectionMode
+import com.sanctum.tower.vpn.model.MirageAccessProtocol
+import com.sanctum.tower.vpn.model.MirageSettings
+import com.sanctum.tower.vpn.model.SlowDnsPreviewConfig
 import com.sanctum.tower.vpn.model.SplitTunnelMode
+import com.sanctum.tower.vpn.model.TunnelCoreConfig
 import com.sanctum.tower.vpn.model.VpnProtocol
 import com.sanctum.tower.vpn.model.VpnSettings
 import com.sanctum.tower.vpn.model.WireGuardProfile
@@ -23,6 +30,8 @@ import javax.crypto.spec.GCMParameterSpec
 enum class DesiredVpnSession {
     NONE,
     WIREGUARD,
+    BYEDPI,
+    TUNNEL_CORE,
     SHIELD_STANDALONE
 }
 
@@ -40,6 +49,7 @@ class VpnVault(context: Context) {
         private const val GCM_TAG_LENGTH = 128
 
         private const val KEY_SETTINGS_JSON = "vpn_settings_json"
+        private const val KEY_MIRAGE_SETTINGS_JSON = "vpn_mirage_settings_json"
         private const val KEY_PROFILES_JSON = "vpn_profiles_json"
         private const val KEY_DESIRED_SESSION_MODE = "vpn_desired_session_mode"
         private const val KEY_DESIRED_SESSION_BOOT_COUNT = "vpn_desired_session_boot_count"
@@ -195,6 +205,94 @@ class VpnVault(context: Context) {
             put("selectedProfileId", settings.selectedProfileId ?: "")
         }
         prefs.edit { putString(KEY_SETTINGS_JSON, json.toString()) }
+    }
+
+    fun getMirageSettings(): MirageSettings {
+        val raw = prefs.getString(KEY_MIRAGE_SETTINGS_JSON, null) ?: return MirageSettings()
+        return try {
+            val json = JSONObject(raw)
+            val proto = runCatching {
+                MirageAccessProtocol.valueOf(json.optString("accessProtocol", MirageAccessProtocol.WIREGUARD.name))
+            }.getOrDefault(MirageAccessProtocol.WIREGUARD)
+
+            val preset = runCatching {
+                ByeDpiPreset.valueOf(json.optString("byeDpiPreset", ByeDpiPreset.STANDARD_DESYNC.name))
+            }.getOrDefault(ByeDpiPreset.STANDARD_DESYNC)
+            val customArgs = json.optString("byeDpiCustomArgs", ByeDpiConfig.DEFAULT_CUSTOM_ARGS)
+                .ifBlank { ByeDpiConfig.DEFAULT_CUSTOM_ARGS }
+
+            val injection = runCatching {
+                InjectionMode.valueOf(json.optString("injectionMode", InjectionMode.WEBSOCKET.name))
+            }.getOrDefault(InjectionMode.WEBSOCKET)
+
+            val sshPassword = decrypt(json.optString("encSshPassword", "")) ?: ""
+            val sshPrivateKey = decrypt(json.optString("encSshPrivateKeyPem", "")) ?: ""
+            val sshPassphrase = decrypt(json.optString("encSshKeyPassphrase", "")) ?: ""
+            val proxyTcp = decrypt(json.optString("encProxyTcpHostPort", "")) ?: ""
+            val bugHost = decrypt(json.optString("encBugHost", "")) ?: ""
+            val payload = decrypt(json.optString("encPayload", "")) ?: TunnelCoreConfig.DEFAULT_WEBSOCKET_PAYLOAD
+            val dnsttPubKey = decrypt(json.optString("encDnsttPublicKeyHex", "")) ?: ""
+
+            MirageSettings(
+                accessProtocol = proto,
+                byeDpiConfig = ByeDpiConfig(
+                    preset = preset,
+                    customArgs = customArgs
+                ),
+                tunnelCoreConfig = TunnelCoreConfig(
+                    injectionMode = injection,
+                    sshHost = json.optString("sshHost", ""),
+                    sshPort = json.optInt("sshPort", TunnelCoreConfig.DEFAULT_SSH_PORT)
+                        .coerceIn(1, 65535),
+                    sshUsername = json.optString("sshUsername", ""),
+                    sshPassword = sshPassword,
+                    sshPrivateKeyPem = sshPrivateKey,
+                    sshKeyPassphrase = sshPassphrase,
+                    proxyTcpHostPort = proxyTcp,
+                    bugHost = bugHost,
+                    useTlsWrap = json.optBoolean("useTlsWrap", false),
+                    payload = payload,
+                    udpgwPrimaryPort = json.optInt("udpgwPrimaryPort", TunnelCoreConfig.DEFAULT_UDPGW_PRIMARY_PORT)
+                        .coerceIn(1, 65535),
+                    udpgwFallbackPort = json.optInt("udpgwFallbackPort", TunnelCoreConfig.DEFAULT_UDPGW_FALLBACK_PORT)
+                        .coerceIn(1, 65535)
+                ),
+                slowDnsPreviewConfig = SlowDnsPreviewConfig(
+                    nameserverDomain = json.optString("dnsttDomain", ""),
+                    resolverIp = json.optString("dnsttResolverIp", "1.1.1.1").ifBlank { "1.1.1.1" },
+                    publicKeyHex = dnsttPubKey
+                )
+            )
+        } catch (_: Exception) {
+            MirageSettings()
+        }
+    }
+
+    fun saveMirageSettings(settings: MirageSettings) {
+        val tc = settings.tunnelCoreConfig
+        val sd = settings.slowDnsPreviewConfig
+        val json = JSONObject().apply {
+            put("accessProtocol", settings.accessProtocol.name)
+            put("byeDpiPreset", settings.byeDpiConfig.preset.name)
+            put("byeDpiCustomArgs", settings.byeDpiConfig.customArgs)
+            put("injectionMode", tc.injectionMode.name)
+            put("sshHost", tc.sshHost)
+            put("sshPort", tc.sshPort.coerceIn(1, 65535))
+            put("sshUsername", tc.sshUsername)
+            put("encSshPassword", encrypt(tc.sshPassword) ?: "")
+            put("encSshPrivateKeyPem", encrypt(tc.sshPrivateKeyPem) ?: "")
+            put("encSshKeyPassphrase", encrypt(tc.sshKeyPassphrase) ?: "")
+            put("encProxyTcpHostPort", encrypt(tc.proxyTcpHostPort) ?: "")
+            put("encBugHost", encrypt(tc.bugHost) ?: "")
+            put("useTlsWrap", tc.useTlsWrap)
+            put("encPayload", encrypt(tc.payload) ?: "")
+            put("udpgwPrimaryPort", tc.udpgwPrimaryPort.coerceIn(1, 65535))
+            put("udpgwFallbackPort", tc.udpgwFallbackPort.coerceIn(1, 65535))
+            put("dnsttDomain", sd.nameserverDomain)
+            put("dnsttResolverIp", sd.resolverIp)
+            put("encDnsttPublicKeyHex", encrypt(sd.publicKeyHex) ?: "")
+        }
+        prefs.edit { putString(KEY_MIRAGE_SETTINGS_JSON, json.toString()) }
     }
 
     private fun readBootCount(context: Context): Int {
