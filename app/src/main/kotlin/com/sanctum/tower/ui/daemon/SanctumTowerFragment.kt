@@ -574,29 +574,38 @@ private fun TechCircuitHeader(
         color = colors.glassPanelElevated,
         border = BorderStroke(1.dp, colors.glassBorder)
     ) {
-        Row(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(horizontal = 16.dp, vertical = 12.dp)
         ) {
-            Column(modifier = Modifier.weight(1f)) {
+            Column(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .padding(horizontal = 48.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
                 Text(
                     text = stringResource(R.string.sanctum_shizuku_header_brand),
                     fontFamily = PixelifySansFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 18.sp,
-                    color = colors.accent
+                    color = colors.accent,
+                    textAlign = TextAlign.Center
                 )
                 Text(
                     text = stringResource(R.string.sanctum_shizuku_header_sub),
                     fontFamily = DaemonVt323FontFamily,
                     fontSize = 15.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
                 )
             }
 
-            IconButton(onClick = onRefresh) {
+            IconButton(
+                onClick = onRefresh,
+                modifier = Modifier.align(Alignment.CenterEnd)
+            ) {
                 Icon(
                     imageVector = Icons.Outlined.Refresh,
                     contentDescription = stringResource(R.string.sanctum_shizuku_refresh),

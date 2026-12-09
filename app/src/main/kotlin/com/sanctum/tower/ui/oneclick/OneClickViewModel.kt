@@ -105,8 +105,7 @@ data class OneClickDimmerSummary(
     val isActive: Boolean = false,
     val intensityPercent: Int = DimmerPreferences.DEFAULT_INTENSITY,
     val style: DimmerStyle = DimmerStyle.EDGE_VIGNETTE,
-    val activeMode: DimmerOverlayMode = DimmerOverlayMode.OFF,
-    val useAccessibilityOverlay: Boolean = false
+    val activeMode: DimmerOverlayMode = DimmerOverlayMode.OFF
 )
 
 data class OneClickUiState(
@@ -874,8 +873,7 @@ class OneClickViewModel : ViewModel() {
             isActive = runtime.isActive,
             intensityPercent = config.intensityPercent,
             style = config.style,
-            activeMode = runtime.activeMode,
-            useAccessibilityOverlay = config.useAccessibilityOverlay
+            activeMode = runtime.activeMode
         )
     }
 

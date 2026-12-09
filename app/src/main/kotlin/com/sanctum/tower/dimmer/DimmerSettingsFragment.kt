@@ -68,7 +68,6 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 import com.sanctum.tower.R
 import com.sanctum.tower.autoclick.permissions.AutoClickPermissions
-import com.sanctum.tower.autoclick.service.AutoClickAccessibilityService
 import com.sanctum.tower.ui.main.MainFragment
 import com.sanctum.tower.ui.main.rememberBottomDockPaddingDp
 import com.sanctum.tower.ui.theme.AppTheme
@@ -106,20 +105,25 @@ private fun DimmerSettingsScreen(lifecycleOwner: LifecycleOwner) {
 
     val config by DimmerPreferences.configFlow.collectAsState()
     val runtime by DimmerPreferences.runtimeFlow.collectAsState()
+    val a11yError by DimmerPreferences.accessibilityErrorFlow.collectAsState()
 
-    var a11yRunning by remember { mutableStateOf(AutoClickAccessibilityService.isRunning()) }
-    var a11yEnabled by remember { mutableStateOf(AutoClickPermissions.isAccessibilityEnabled(context)) }
+    var a11yHealth by remember {
+        mutableStateOf(DimmerPreferences.evaluateAccessibilityHealth(context))
+    }
     var overlayAttachable by remember {
         mutableStateOf(AutoClickPermissions.checkOverlayAttachable(context).attachable)
     }
 
     fun refreshPermissions() {
-        a11yRunning = AutoClickAccessibilityService.isRunning()
-        a11yEnabled = AutoClickPermissions.isAccessibilityEnabled(context)
+        a11yHealth = DimmerPreferences.evaluateAccessibilityHealth(context)
         overlayAttachable = AutoClickPermissions.checkOverlayAttachable(context).attachable
         if (runtime.isActive) {
             DimmerService.onAccessibilityStateChanged(context)
         }
+    }
+
+    LaunchedEffect(runtime, a11yError) {
+        a11yHealth = DimmerPreferences.evaluateAccessibilityHealth(context)
     }
 
     DisposableEffect(lifecycleOwner) {
@@ -201,11 +205,7 @@ private fun DimmerSettingsScreen(lifecycleOwner: LifecycleOwner) {
                                 DimmerService.start(context)
                             } else {
                                 HUI.showToast(
-                                    if (config.useAccessibilityOverlay) {
-                                        R.string.dimmer_accessibility_or_overlay_missing
-                                    } else {
-                                        R.string.dimmer_overlay_permission_missing
-                                    },
+                                    R.string.dimmer_accessibility_or_overlay_missing,
                                     isLengthLong = true
                                 )
                             }
@@ -383,7 +383,10 @@ private fun DimmerSettingsScreen(lifecycleOwner: LifecycleOwner) {
                 Spacer(Modifier.height(10.dp))
 
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable { AutoClickPermissions.openAccessibilitySettings(context) },
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
@@ -402,14 +405,9 @@ private fun DimmerSettingsScreen(lifecycleOwner: LifecycleOwner) {
                     }
                     Spacer(Modifier.width(12.dp))
                     Switch(
-                        checked = config.useAccessibilityOverlay,
-                        onCheckedChange = { enabled ->
-                            DimmerPreferences.updateConfig(context) {
-                                it.copy(useAccessibilityOverlay = enabled)
-                            }
-                            if (runtime.isActive) {
-                                DimmerService.onConfigUpdated(context)
-                            }
+                        checked = a11yHealth == AccessibilityOverlayHealth.ON_HEALTHY,
+                        onCheckedChange = {
+                            AutoClickPermissions.openAccessibilitySettings(context)
                         },
                         colors = SwitchDefaults.colors(
                             checkedThumbColor = colors.onAccent,
@@ -424,14 +422,18 @@ private fun DimmerSettingsScreen(lifecycleOwner: LifecycleOwner) {
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    val a11yReady = a11yRunning || a11yEnabled
+                    val (statusRes, statusColor) = when (a11yHealth) {
+                        AccessibilityOverlayHealth.ON_HEALTHY ->
+                            R.string.dimmer_perm_a11y_ready to colors.success
+                        AccessibilityOverlayHealth.ON_ERROR ->
+                            R.string.dimmer_perm_a11y_error to colors.danger
+                        AccessibilityOverlayHealth.OFF ->
+                            R.string.dimmer_perm_a11y_needed to colors.warningAmber
+                    }
                     Text(
-                        text = stringResource(
-                            if (a11yReady) R.string.dimmer_perm_a11y_ready
-                            else R.string.dimmer_perm_a11y_needed
-                        ),
+                        text = stringResource(statusRes),
                         style = MaterialTheme.typography.labelMedium,
-                        color = if (a11yReady) colors.success else colors.warningAmber,
+                        color = statusColor,
                         modifier = Modifier.weight(1f)
                     )
                     OutlinedButton(

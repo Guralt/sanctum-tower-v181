@@ -95,15 +95,9 @@ class DimmerService : Service() {
             instance.mainHandler.post { instance.applyCurrentConfig() }
         }
 
-        fun canStartInCurrentMode(context: Context): Boolean {
-            val config = DimmerPreferences.getConfig(context)
-            return if (config.useAccessibilityOverlay) {
-                AutoClickAccessibilityService.isRunning() ||
-                    AutoClickPermissions.checkOverlayAttachable(context).attachable
-            } else {
+        fun canStartInCurrentMode(context: Context): Boolean =
+            AutoClickAccessibilityService.isRunning() ||
                 AutoClickPermissions.checkOverlayAttachable(context).attachable
-            }
-        }
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -149,42 +143,57 @@ class DimmerService : Service() {
         val a11yService = AutoClickAccessibilityService.getInstance()
         val overlayPerm = AutoClickPermissions.checkOverlayAttachable(this).attachable
 
-        val targetMode: DimmerOverlayMode
-        val targetWindowManager: WindowManager?
-
-        if (config.useAccessibilityOverlay && a11yService != null) {
-            targetMode = DimmerOverlayMode.ACCESSIBILITY_SYSTEM
-            targetWindowManager = a11yService.getSystemService(Context.WINDOW_SERVICE) as? WindowManager
-        } else if (overlayPerm) {
-            targetMode = DimmerOverlayMode.STANDARD_APP
-            targetWindowManager = applicationContext.getSystemService(Context.WINDOW_SERVICE) as? WindowManager
-        } else {
-            mainHandler.post {
-                HUI.showToast(
-                    if (config.useAccessibilityOverlay) {
-                        R.string.dimmer_accessibility_or_overlay_missing
-                    } else {
-                        R.string.dimmer_overlay_permission_missing
-                    },
-                    isLengthLong = true
-                )
+        val a11yWindowManager = a11yService?.getSystemService(Context.WINDOW_SERVICE) as? WindowManager
+        if (a11yService != null && a11yWindowManager != null) {
+            if (overlayView != null &&
+                activeMode == DimmerOverlayMode.ACCESSIBILITY_SYSTEM &&
+                attachedWindowManager === a11yWindowManager
+            ) {
+                overlayView?.updateConfig(config)
+                DimmerPreferences.clearAccessibilityOverlayError()
+                DimmerPreferences.updateRuntimeState(true, DimmerOverlayMode.ACCESSIBILITY_SYSTEM)
+                updateNotification(config, DimmerOverlayMode.ACCESSIBILITY_SYSTEM)
+                return
             }
-            stopServiceSafely()
-            return
+
+            if (attachOverlay(config, DimmerOverlayMode.ACCESSIBILITY_SYSTEM, a11yWindowManager)) {
+                DimmerPreferences.clearAccessibilityOverlayError()
+                return
+            }
+            DimmerPreferences.reportAccessibilityOverlayError("Accessibility overlay attach failed")
         }
 
-        if (targetWindowManager == null) {
-            stopServiceSafely()
-            return
+        if (overlayPerm) {
+            val appWindowManager = applicationContext.getSystemService(Context.WINDOW_SERVICE) as? WindowManager
+            if (appWindowManager == null) {
+                stopServiceSafely()
+                return
+            }
+            if (overlayView != null &&
+                activeMode == DimmerOverlayMode.STANDARD_APP &&
+                attachedWindowManager === appWindowManager
+            ) {
+                overlayView?.updateConfig(config)
+                DimmerPreferences.updateRuntimeState(true, DimmerOverlayMode.STANDARD_APP)
+                updateNotification(config, DimmerOverlayMode.STANDARD_APP)
+                return
+            }
+            if (attachOverlay(config, DimmerOverlayMode.STANDARD_APP, appWindowManager)) {
+                return
+            }
         }
 
-        if (overlayView != null && activeMode == targetMode && attachedWindowManager === targetWindowManager) {
-            overlayView?.updateConfig(config)
-            DimmerPreferences.updateRuntimeState(true, targetMode)
-            updateNotification(config, targetMode)
-            return
+        mainHandler.post {
+            HUI.showToast(R.string.dimmer_accessibility_or_overlay_missing, isLengthLong = true)
         }
+        stopServiceSafely()
+    }
 
+    private fun attachOverlay(
+        config: DimmerConfig,
+        targetMode: DimmerOverlayMode,
+        targetWindowManager: WindowManager
+    ): Boolean {
         detachOverlay()
 
         val view = DimmerOverlayView(this).apply {
@@ -198,7 +207,7 @@ class DimmerService : Service() {
                 @Suppress("DEPRECATION")
                 WindowManager.LayoutParams.TYPE_SYSTEM_ALERT
             }
-            DimmerOverlayMode.OFF -> return
+            DimmerOverlayMode.OFF -> return false
         }
 
         val params = WindowManager.LayoutParams(
@@ -225,16 +234,10 @@ class DimmerService : Service() {
         val attached = runCatching {
             targetWindowManager.addView(view, params)
             true
-        }.getOrElse {
-            mainHandler.post {
-                HUI.showToast(R.string.dimmer_overlay_permission_missing, isLengthLong = true)
-            }
-            false
-        }
+        }.getOrElse { false }
 
         if (!attached) {
-            stopServiceSafely()
-            return
+            return false
         }
 
         overlayView = view
@@ -242,6 +245,7 @@ class DimmerService : Service() {
         activeMode = targetMode
         DimmerPreferences.updateRuntimeState(true, targetMode)
         updateNotification(config, targetMode)
+        return true
     }
 
     private fun detachOverlay() {

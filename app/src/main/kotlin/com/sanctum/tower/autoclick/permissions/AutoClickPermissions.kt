@@ -157,17 +157,22 @@ object AutoClickPermissions {
 
     fun isAccessibilityEnabled(context: Context): Boolean {
         if (AutoClickAccessibilityService.isRunning()) return true
+        return isAccessibilityEnabledInSettings(context)
+    }
+
+    fun isAccessibilityEnabledInSettings(context: Context): Boolean {
         val expected = ComponentName(context, AutoClickAccessibilityService::class.java)
         val enabled = Settings.Secure.getString(
             context.contentResolver,
             Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
         ).orEmpty()
-        if (enabled.isBlank()) return false
-        val colonSplitter = enabled.split(':')
-        val flat = expected.flattenToString()
-        val shortFlat = expected.flattenToShortString()
-        if (colonSplitter.any { it.equals(flat, ignoreCase = true) || it.equals(shortFlat, ignoreCase = true) }) {
-            return true
+        if (enabled.isNotBlank()) {
+            val colonSplitter = enabled.split(':')
+            val flat = expected.flattenToString()
+            val shortFlat = expected.flattenToShortString()
+            if (colonSplitter.any { it.equals(flat, ignoreCase = true) || it.equals(shortFlat, ignoreCase = true) }) {
+                return true
+            }
         }
         val am = context.getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager
         val list = am?.getEnabledAccessibilityServiceList(

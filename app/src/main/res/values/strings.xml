@@ -492,8 +492,8 @@
     <string name="title_autoclick_smart">Neural Sequence</string>
     <string name="title_autoclick_event">Neural Event</string>
 
-    <string name="autoclick_accessibility_label">Sanctum Auto Clicker</string>
-    <string name="autoclick_accessibility_description">Performs configured automated taps, swipes, system actions, and writes text only in the currently focused input field. Never reads or stores other screen content.</string>
+    <string name="autoclick_accessibility_label">Sanctum Tower</string>
+    <string name="autoclick_accessibility_description">Provides System Overlay dimming and performs configured Auto Clicker taps, swipes, system actions, and text input in focused fields only.</string>
     <string name="autoclick_qs_tile_label">Auto Clicker</string>
     <string name="autoclick_notification_channel">Auto Clicker Engine</string>
     <string name="autoclick_notification_running">%1$s • Running (%2$d runs)</string>
@@ -1585,9 +1585,10 @@
     <string name="dimmer_style_section_title">Dimmer Style</string>
     <string name="dimmer_mode_section_title">Overlay Mode &amp; Permissions</string>
     <string name="dimmer_use_a11y_title">System Overlay (Accessibility)</string>
-    <string name="dimmer_use_a11y_desc">Draws over system UI, status bar, and system apps using Accessibility when enabled.</string>
+    <string name="dimmer_use_a11y_desc">Mirrors your Accessibility Service state — tap to open Accessibility Settings. Draws over system UI when active.</string>
     <string name="dimmer_perm_a11y_ready">Accessibility Service: Enabled</string>
     <string name="dimmer_perm_a11y_needed">Accessibility Service: Not Enabled</string>
+    <string name="dimmer_perm_a11y_error">Accessibility Service: Error — reopen Accessibility Settings</string>
     <string name="dimmer_open_a11y_settings">Accessibility Settings</string>
     <string name="dimmer_standard_overlay_title">Standard App Overlay</string>
     <string name="dimmer_standard_overlay_desc">Works without Accessibility using Display Over Other Apps permission.</string>

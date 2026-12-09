@@ -162,6 +162,18 @@ class SettingsFragment : MainFragment(), MenuProvider {
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(bottom = bottomDockPadding)
         ) {
+            preferenceCategory(key = "working_mode", title = { Text(text = stringResource(R.string.working_mode)) })
+            listPreference(
+                key = HailData.WORKING_MODE,
+                defaultValue = HailData.MODE_DEFAULT,
+                onValueChange = ::onWorkingModeChange,
+                values = HailData.WORKING_MODE_VALUES,
+                entriesId = R.array.working_mode_entries,
+                titleId = R.string.working_mode,
+                icon = Icons.Outlined.Adb,
+                type = ListPreferenceType.ALERT_DIALOG
+            )
+            horizontalDivider()
             preferenceCategory(key = "vpn", title = { Text(text = stringResource(R.string.title_vpn)) })
             preference(
                 key = "proton_vpn",
@@ -379,17 +391,6 @@ class SettingsFragment : MainFragment(), MenuProvider {
                 entriesId = R.array.tile_action_entries,
                 titleId = R.string.tile_action,
                 icon = Icons.Outlined.DashboardCustomize
-            )
-            horizontalDivider()
-            listPreference(
-                key = HailData.WORKING_MODE,
-                defaultValue = HailData.MODE_DEFAULT,
-                onValueChange = ::onWorkingModeChange,
-                values = HailData.WORKING_MODE_VALUES,
-                entriesId = R.array.working_mode_entries,
-                titleId = R.string.working_mode,
-                icon = Icons.Outlined.Adb,
-                type = ListPreferenceType.ALERT_DIALOG
             )
             switchPreference(
                 key = HailData.BIOMETRIC_LOGIN,

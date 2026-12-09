@@ -2,6 +2,7 @@ package com.sanctum.tower.dimmer
 
 import android.content.Context
 import com.sanctum.tower.HailApp
+import com.sanctum.tower.autoclick.permissions.AutoClickPermissions
 import com.sanctum.tower.autoclick.service.AutoClickAccessibilityService
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -18,10 +19,15 @@ enum class DimmerOverlayMode {
     STANDARD_APP
 }
 
+enum class AccessibilityOverlayHealth {
+    OFF,
+    ON_HEALTHY,
+    ON_ERROR
+}
+
 data class DimmerConfig(
     val intensityPercent: Int = DimmerPreferences.DEFAULT_INTENSITY,
-    val style: DimmerStyle = DimmerStyle.EDGE_VIGNETTE,
-    val useAccessibilityOverlay: Boolean = false
+    val style: DimmerStyle = DimmerStyle.EDGE_VIGNETTE
 )
 
 data class DimmerRuntimeState(
@@ -33,7 +39,6 @@ object DimmerPreferences {
     private const val PREFS_NAME = "sanctum_dimmer_prefs"
     private const val KEY_INTENSITY = "dimmer_intensity_percent"
     private const val KEY_STYLE = "dimmer_style"
-    private const val KEY_USE_ACCESSIBILITY = "dimmer_use_accessibility"
 
     const val MIN_INTENSITY = 5
     const val MAX_INTENSITY = 90
@@ -50,6 +55,9 @@ object DimmerPreferences {
     private val _runtimeFlow = MutableStateFlow(DimmerRuntimeState())
     val runtimeFlow: StateFlow<DimmerRuntimeState> = _runtimeFlow.asStateFlow()
 
+    private val _accessibilityErrorFlow = MutableStateFlow<String?>(null)
+    val accessibilityErrorFlow: StateFlow<String?> = _accessibilityErrorFlow.asStateFlow()
+
     fun getConfig(context: Context = HailApp.app): DimmerConfig {
         if (!initialized) {
             synchronized(lock) {
@@ -61,11 +69,9 @@ object DimmerPreferences {
                     val style = runCatching {
                         DimmerStyle.valueOf(styleName ?: DimmerStyle.EDGE_VIGNETTE.name)
                     }.getOrDefault(DimmerStyle.EDGE_VIGNETTE)
-                    val useA11y = prefs.getBoolean(KEY_USE_ACCESSIBILITY, false)
                     _configFlow.value = DimmerConfig(
                         intensityPercent = intensity,
-                        style = style,
-                        useAccessibilityOverlay = useA11y
+                        style = style
                     )
                     initialized = true
                 }
@@ -85,7 +91,6 @@ object DimmerPreferences {
                 .edit()
                 .putInt(KEY_INTENSITY, sanitized.intensityPercent)
                 .putString(KEY_STYLE, sanitized.style.name)
-                .putBoolean(KEY_USE_ACCESSIBILITY, sanitized.useAccessibilityOverlay)
                 .apply()
             _configFlow.value = sanitized
             initialized = true
@@ -100,6 +105,22 @@ object DimmerPreferences {
         )
     }
 
-    fun isAccessibilityOverlayReady(config: DimmerConfig = getConfig()): Boolean =
-        config.useAccessibilityOverlay && AutoClickAccessibilityService.isRunning()
+    fun reportAccessibilityOverlayError(reason: String?) {
+        _accessibilityErrorFlow.value = reason?.takeIf { it.isNotBlank() } ?: "Overlay attach failed"
+    }
+
+    fun clearAccessibilityOverlayError() {
+        _accessibilityErrorFlow.value = null
+    }
+
+    fun evaluateAccessibilityHealth(context: Context = HailApp.app): AccessibilityOverlayHealth {
+        val running = AutoClickAccessibilityService.isRunning()
+        val enabledInSettings = AutoClickPermissions.isAccessibilityEnabledInSettings(context)
+        val hasError = _accessibilityErrorFlow.value != null
+        return when {
+            running && !hasError -> AccessibilityOverlayHealth.ON_HEALTHY
+            hasError || (enabledInSettings && !running) -> AccessibilityOverlayHealth.ON_ERROR
+            else -> AccessibilityOverlayHealth.OFF
+        }
+    }
 }

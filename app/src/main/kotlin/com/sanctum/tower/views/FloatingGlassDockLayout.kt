@@ -94,14 +94,23 @@ class FloatingGlassDockLayout @JvmOverloads constructor(
         strokeCap = Paint.Cap.ROUND
     }
 
+    interface OnCenterPullListener {
+        fun onPullStart()
+        fun onPullProgress(dragUpPx: Float)
+        fun onPullRelease(dragUpPx: Float, velocityY: Float)
+        fun onPullCancel()
+    }
+
+    var onCenterPullListener: OnCenterPullListener? = null
     var onCenterPullUp: (() -> Unit)? = null
 
     private val touchSlop = android.view.ViewConfiguration.get(context).scaledTouchSlop
     private val pullThresholdPx = 52f * density
-    private var downX = 0f
-    private var downY = 0f
+    private var downRawX = 0f
+    private var downRawY = 0f
     private var trackingCenterPull = false
     private var interceptingPull = false
+    private var velocityTracker: android.view.VelocityTracker? = null
 
     init {
         setWillNotDraw(false)
@@ -118,25 +127,54 @@ class FloatingGlassDockLayout @JvmOverloads constructor(
         }
     }
 
+    private fun trackRawMovement(event: android.view.MotionEvent) {
+        val tracker = velocityTracker ?: return
+        val copy = android.view.MotionEvent.obtain(event)
+        copy.setLocation(event.rawX, event.rawY)
+        tracker.addMovement(copy)
+        copy.recycle()
+    }
+
+    private fun recycleVelocityTracker() {
+        velocityTracker?.recycle()
+        velocityTracker = null
+    }
+
+    override fun onDetachedFromWindow() {
+        recycleVelocityTracker()
+        super.onDetachedFromWindow()
+    }
+
     override fun onInterceptTouchEvent(ev: android.view.MotionEvent): Boolean {
-        if (onCenterPullUp == null || width <= 0) return super.onInterceptTouchEvent(ev)
+        if ((onCenterPullListener == null && onCenterPullUp == null) || width <= 0) {
+            return super.onInterceptTouchEvent(ev)
+        }
         when (ev.actionMasked) {
             android.view.MotionEvent.ACTION_DOWN -> {
-                downX = ev.x
-                downY = ev.y
+                downRawX = ev.rawX
+                downRawY = ev.rawY
                 interceptingPull = false
                 // Center horizontal band (22%..78% of dock width) or top grip zone
                 val inCenterBand = ev.x >= width * 0.22f && ev.x <= width * 0.78f
                 val inTopZone = ev.y <= 22f * density
                 trackingCenterPull = inCenterBand || inTopZone
+                if (trackingCenterPull) {
+                    recycleVelocityTracker()
+                    velocityTracker = android.view.VelocityTracker.obtain()
+                    trackRawMovement(ev)
+                }
             }
 
             android.view.MotionEvent.ACTION_MOVE -> {
                 if (trackingCenterPull) {
-                    val dy = ev.y - downY
-                    val dx = ev.x - downX
-                    if (dy < -touchSlop && kotlin.math.abs(dy) > kotlin.math.abs(dx) * 1.25f) {
+                    trackRawMovement(ev)
+                    val dy = ev.rawY - downRawY
+                    val dx = ev.rawX - downRawX
+                    if (dy < -touchSlop && kotlin.math.abs(dy) > kotlin.math.abs(dx) * 1.15f) {
                         interceptingPull = true
+                        parent?.requestDisallowInterceptTouchEvent(true)
+                        onCenterPullListener?.onPullStart()
+                        onCenterPullListener?.onPullProgress((-dy).coerceAtLeast(0f))
                         return true
                     }
                 }
@@ -146,6 +184,7 @@ class FloatingGlassDockLayout @JvmOverloads constructor(
             android.view.MotionEvent.ACTION_CANCEL -> {
                 trackingCenterPull = false
                 interceptingPull = false
+                recycleVelocityTracker()
             }
         }
         return super.onInterceptTouchEvent(ev)
@@ -154,30 +193,54 @@ class FloatingGlassDockLayout @JvmOverloads constructor(
     @android.annotation.SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: android.view.MotionEvent): Boolean {
         if (interceptingPull) {
+            trackRawMovement(event)
             when (event.actionMasked) {
                 android.view.MotionEvent.ACTION_MOVE -> {
-                    val upward = (downY - event.y).coerceAtLeast(0f)
-                    val damped = -(upward * 0.42f).coerceAtMost(pullThresholdPx)
-                    translationY = damped
+                    val dragUpPx = (downRawY - event.rawY).coerceAtLeast(0f)
+                    val listener = onCenterPullListener
+                    if (listener != null) {
+                        listener.onPullProgress(dragUpPx)
+                    } else {
+                        val damped = -(dragUpPx * 0.42f).coerceAtMost(pullThresholdPx)
+                        translationY = damped
+                    }
                     return true
                 }
 
                 android.view.MotionEvent.ACTION_UP -> {
-                    val upward = downY - event.y
-                    val triggered = upward >= pullThresholdPx
-                    animate().translationY(0f).setDuration(180L).start()
+                    val dragUpPx = (downRawY - event.rawY).coerceAtLeast(0f)
+                    velocityTracker?.computeCurrentVelocity(1000)
+                    val velY = velocityTracker?.yVelocity ?: 0f
+                    recycleVelocityTracker()
                     trackingCenterPull = false
                     interceptingPull = false
-                    if (triggered) {
-                        onCenterPullUp?.invoke()
+                    parent?.requestDisallowInterceptTouchEvent(false)
+
+                    val listener = onCenterPullListener
+                    if (listener != null) {
+                        listener.onPullRelease(dragUpPx, velY)
+                    } else {
+                        val triggered = dragUpPx >= pullThresholdPx
+                        animate().translationY(0f).setDuration(180L).start()
+                        if (triggered) {
+                            onCenterPullUp?.invoke()
+                        }
                     }
                     return true
                 }
 
                 android.view.MotionEvent.ACTION_CANCEL -> {
-                    animate().translationY(0f).setDuration(180L).start()
+                    recycleVelocityTracker()
                     trackingCenterPull = false
                     interceptingPull = false
+                    parent?.requestDisallowInterceptTouchEvent(false)
+
+                    val listener = onCenterPullListener
+                    if (listener != null) {
+                        listener.onPullCancel()
+                    } else {
+                        animate().translationY(0f).setDuration(180L).start()
+                    }
                     return true
                 }
             }
