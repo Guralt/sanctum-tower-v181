@@ -97,7 +97,7 @@ import com.sanctum.tower.utils.HPackages
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import rikka.shizuku.ShizukuApiConstants
+import rikka.shizuku.ShizukuProvider
 import java.util.Locale
 
 internal data class DaemonClientAppRow(
@@ -149,7 +149,7 @@ internal suspend fun loadDaemonClientRows(context: Context): List<DaemonClientAp
             if (pkgName == BuildConfig.APPLICATION_ID) continue
 
             val requestsPermission = pkgInfo.requestedPermissions?.any {
-                it == ShizukuApiConstants.PERMISSION
+                it == ShizukuProvider.PERMISSION
             } == true
             val stored = storedByPkg[pkgName]
             if (!requestsPermission && stored == null) continue

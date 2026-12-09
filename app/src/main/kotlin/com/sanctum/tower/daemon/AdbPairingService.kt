@@ -281,7 +281,7 @@ class AdbPairingService : Service() {
         )
 
         val builder = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_baseline_adb)
+            .setSmallIcon(R.drawable.ic_tower)
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
@@ -311,7 +311,7 @@ class AdbPairingService : Service() {
             )
 
             val replyAction = NotificationCompat.Action.Builder(
-                R.drawable.ic_baseline_adb,
+                R.drawable.ic_tower,
                 getString(R.string.adb_pairing_notif_action_pair),
                 replyPendingIntent
             )
@@ -322,14 +322,14 @@ class AdbPairingService : Service() {
             builder.addAction(replyAction)
         } else if (!busy) {
             builder.addAction(
-                R.drawable.ic_baseline_adb,
+                R.drawable.ic_baseline_settings,
                 getString(R.string.sanctum_shizuku_open_dev_options),
                 devOptionsIntent
             )
         }
 
         builder.addAction(
-            R.drawable.ic_round_close,
+            R.drawable.ic_outline_close,
             getString(android.R.string.cancel),
             stopIntent
         )
@@ -349,7 +349,7 @@ class AdbPairingService : Service() {
         )
 
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_baseline_adb)
+            .setSmallIcon(R.drawable.ic_tower)
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
