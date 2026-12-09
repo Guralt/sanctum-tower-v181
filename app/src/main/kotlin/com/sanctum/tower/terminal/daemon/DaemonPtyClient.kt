@@ -1,10 +1,10 @@
-package com.sanctum.tower.terminal.shizuku
+package com.sanctum.tower.terminal.daemon
 
 import android.os.IBinder
 import android.os.Parcel
 import android.os.ParcelFileDescriptor
 
-class ShizukuPtyClient(private val binder: IBinder) {
+class DaemonPtyClient(private val binder: IBinder) {
 
     fun startPty(
         nativeLibDir: String,
@@ -18,7 +18,7 @@ class ShizukuPtyClient(private val binder: IBinder) {
         val data = Parcel.obtain()
         val reply = Parcel.obtain()
         try {
-            data.writeInterfaceToken(ShizukuPtyService.DESCRIPTOR)
+            data.writeInterfaceToken(DaemonPtyService.DESCRIPTOR)
             data.writeString(nativeLibDir)
             data.writeInt(rows)
             data.writeInt(cols)
@@ -27,7 +27,7 @@ class ShizukuPtyClient(private val binder: IBinder) {
             stdinPipe.writeToParcel(data, 0)
             stdoutPipe.writeToParcel(data, 0)
 
-            binder.transact(ShizukuPtyService.TRANSACTION_START_PTY, data, reply, 0)
+            binder.transact(DaemonPtyService.TRANSACTION_START_PTY, data, reply, 0)
             reply.readException()
             return reply.readInt()
         } finally {
@@ -40,12 +40,12 @@ class ShizukuPtyClient(private val binder: IBinder) {
         val data = Parcel.obtain()
         val reply = Parcel.obtain()
         try {
-            data.writeInterfaceToken(ShizukuPtyService.DESCRIPTOR)
+            data.writeInterfaceToken(DaemonPtyService.DESCRIPTOR)
             data.writeInt(cols)
             data.writeInt(rows)
             data.writeInt(wp)
             data.writeInt(hp)
-            binder.transact(ShizukuPtyService.TRANSACTION_RESIZE, data, reply, 0)
+            binder.transact(DaemonPtyService.TRANSACTION_RESIZE, data, reply, 0)
             reply.readException()
         } finally {
             data.recycle()
@@ -57,8 +57,8 @@ class ShizukuPtyClient(private val binder: IBinder) {
         val data = Parcel.obtain()
         val reply = Parcel.obtain()
         try {
-            data.writeInterfaceToken(ShizukuPtyService.DESCRIPTOR)
-            binder.transact(ShizukuPtyService.TRANSACTION_WAIT_FOR_EXIT, data, reply, 0)
+            data.writeInterfaceToken(DaemonPtyService.DESCRIPTOR)
+            binder.transact(DaemonPtyService.TRANSACTION_WAIT_FOR_EXIT, data, reply, 0)
             reply.readException()
             return reply.readInt()
         } finally {
@@ -71,8 +71,8 @@ class ShizukuPtyClient(private val binder: IBinder) {
         val data = Parcel.obtain()
         val reply = Parcel.obtain()
         try {
-            data.writeInterfaceToken(ShizukuPtyService.DESCRIPTOR)
-            binder.transact(ShizukuPtyService.TRANSACTION_CLOSE_PTY, data, reply, 0)
+            data.writeInterfaceToken(DaemonPtyService.DESCRIPTOR)
+            binder.transact(DaemonPtyService.TRANSACTION_CLOSE_PTY, data, reply, 0)
             reply.readException()
         } finally {
             data.recycle()
@@ -83,8 +83,8 @@ class ShizukuPtyClient(private val binder: IBinder) {
     fun destroy() {
         val data = Parcel.obtain()
         try {
-            data.writeInterfaceToken(ShizukuPtyService.DESCRIPTOR)
-            binder.transact(ShizukuPtyService.TRANSACTION_DESTROY, data, null, IBinder.FLAG_ONEWAY)
+            data.writeInterfaceToken(DaemonPtyService.DESCRIPTOR)
+            binder.transact(DaemonPtyService.TRANSACTION_DESTROY, data, null, IBinder.FLAG_ONEWAY)
         } catch (_: Exception) {
         } finally {
             data.recycle()

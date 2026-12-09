@@ -365,7 +365,7 @@
             android:textAppearance="?attr/textAppearanceLabelSmall"
             android:textColor="@color/md_theme_onSurfaceVariant"
             android:visibility="gone"
-            tools:text="System app uninstall requires Root or Shizuku"
+            tools:text="System app uninstall requires Root or Daemon"
             tools:visibility="visible" />
     </LinearLayout>
 

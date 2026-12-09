@@ -85,6 +85,6 @@
         android:textAppearance="?attr/textAppearanceLabelSmall"
         android:textColor="@color/md_theme_error"
         android:visibility="gone"
-        tools:text="Clearing other apps' caches requires Shizuku or Root working mode"
+        tools:text="Clearing other apps' caches requires Daemon or Root working mode"
         tools:visibility="visible" />
 </LinearLayout>

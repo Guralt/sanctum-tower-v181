@@ -45,7 +45,7 @@ import com.sanctum.tower.utils.HIsland
 import com.sanctum.tower.utils.HPackages
 import com.sanctum.tower.utils.HPolicy
 import com.sanctum.tower.utils.HShell
-import com.sanctum.tower.utils.HShizuku
+import com.sanctum.tower.utils.HDaemon
 import com.sanctum.tower.utils.HSystem
 import com.sanctum.tower.utils.HTarget
 import kotlinx.coroutines.CancellationException
@@ -880,10 +880,10 @@ class OneClickViewModel : ViewModel() {
             }
 
             mode.startsWith(HailData.SHIZUKU) -> {
-                if (HShizuku.isReady) MacroCapability(true)
+                if (HDaemon.isReady) MacroCapability(true)
                 else MacroCapability(
                     false,
-                    HShizuku.getUnavailableReason(context)
+                    HDaemon.getUnavailableReason(context)
                         ?: context.getString(R.string.oneclick_trim_caches_unavailable_shizuku)
                 )
             }
@@ -899,22 +899,22 @@ class OneClickViewModel : ViewModel() {
                 MacroCapability(false, context.getString(R.string.oneclick_freeze_unavailable_idle))
 
             mode == HailData.MODE_SHIZUKU_HIDE -> when {
-                !HShizuku.isReady ->
+                !HDaemon.isReady ->
                     MacroCapability(
                         false,
-                        HShizuku.getUnavailableReason(context)
+                        HDaemon.getUnavailableReason(context)
                             ?: context.getString(R.string.oneclick_freeze_unavailable_shizuku)
                     )
-                !HShizuku.isRoot ->
+                !HDaemon.isRoot ->
                     MacroCapability(false, context.getString(R.string.oneclick_freeze_unavailable_shizuku_root))
                 else -> MacroCapability(true)
             }
 
             mode.startsWith(HailData.SHIZUKU) -> {
-                if (HShizuku.isReady) MacroCapability(true)
+                if (HDaemon.isReady) MacroCapability(true)
                 else MacroCapability(
                     false,
-                    HShizuku.getUnavailableReason(context)
+                    HDaemon.getUnavailableReason(context)
                         ?: context.getString(R.string.oneclick_freeze_unavailable_shizuku)
                 )
             }
@@ -962,10 +962,10 @@ class OneClickViewModel : ViewModel() {
             }
 
             mode.startsWith(HailData.SHIZUKU) -> {
-                if (HShizuku.isReady) MacroCapability(true)
+                if (HDaemon.isReady) MacroCapability(true)
                 else MacroCapability(
                     false,
-                    HShizuku.getUnavailableReason(context)
+                    HDaemon.getUnavailableReason(context)
                         ?: context.getString(R.string.oneclick_freeze_unavailable_shizuku)
                 )
             }
@@ -1094,8 +1094,8 @@ class OneClickViewModel : ViewModel() {
             }
         }
 
-        val processes = if (HShizuku.isReady) {
-            HShizuku.getRunningAppProcesses()
+        val processes = if (HDaemon.isReady) {
+            HDaemon.getRunningAppProcesses()
         } else {
             runCatching {
                 (context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)

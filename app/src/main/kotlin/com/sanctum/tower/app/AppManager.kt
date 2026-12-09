@@ -14,7 +14,7 @@ object AppManager {
                 startsWith(HailData.OWNER) -> HPolicy.lockScreen
                 startsWith(HailData.DHIZUKU) -> HDhizuku.lockScreen
                 startsWith(HailData.SU) || startsWith(HailData.JAILBREAK) -> HShell.lockScreen
-                startsWith(HailData.SHIZUKU) -> HShizuku.lockScreen
+                startsWith(HailData.SHIZUKU) -> HDaemon.lockScreen
                 else -> false
             }
         }
@@ -68,10 +68,10 @@ object AppManager {
             HailData.MODE_SU_DISABLE -> HShell.setAppDisabled(packageName, frozen)
             HailData.MODE_SU_HIDE -> HShell.setAppHidden(packageName, frozen)
             HailData.MODE_SU_SUSPEND -> HShell.setAppSuspended(packageName, frozen)
-            HailData.MODE_SHIZUKU_STOP -> !frozen || HShizuku.forceStopApp(packageName)
-            HailData.MODE_SHIZUKU_DISABLE -> HShizuku.setAppDisabled(packageName, frozen)
-            HailData.MODE_SHIZUKU_HIDE -> HShizuku.setAppHidden(packageName, frozen)
-            HailData.MODE_SHIZUKU_SUSPEND -> HShizuku.setAppSuspended(packageName, frozen)
+            HailData.MODE_SHIZUKU_STOP -> !frozen || HDaemon.forceStopApp(packageName)
+            HailData.MODE_SHIZUKU_DISABLE -> HDaemon.setAppDisabled(packageName, frozen)
+            HailData.MODE_SHIZUKU_HIDE -> HDaemon.setAppHidden(packageName, frozen)
+            HailData.MODE_SHIZUKU_SUSPEND -> HDaemon.setAppSuspended(packageName, frozen)
             HailData.MODE_ISLAND_HIDE -> HIsland.setAppHidden(packageName, frozen)
             HailData.MODE_ISLAND_SUSPEND -> HIsland.setAppSuspended(packageName, frozen)
             HailData.MODE_PRIVAPP_STOP -> !frozen || HPackages.forceStopApp(packageName)
@@ -85,7 +85,7 @@ object AppManager {
         packageName != BuildConfig.APPLICATION_ID && with(HailData.workingMode) {
             when {
                 startsWith(HailData.SU) || startsWith(HailData.JAILBREAK) -> HShell.forceStopApp(packageName)
-                startsWith(HailData.SHIZUKU) -> HShizuku.forceStopApp(packageName)
+                startsWith(HailData.SHIZUKU) -> HDaemon.forceStopApp(packageName)
                 startsWith(HailData.PRIVAPP) -> HPackages.forceStopApp(packageName)
                 else -> false
             }
@@ -96,7 +96,7 @@ object AppManager {
             (startsWith(HailData.OWNER) && HPolicy.uninstallApp(packageName))
             || (startsWith(HailData.DHIZUKU) && HDhizuku.uninstallApp(packageName))
             || ((startsWith(HailData.SU) || startsWith(HailData.JAILBREAK)) && HShell.uninstallApp(packageName))
-            || (startsWith(HailData.SHIZUKU) && HShizuku.uninstallApp(packageName))
+            || (startsWith(HailData.SHIZUKU) && HDaemon.uninstallApp(packageName))
         )
             return true
         HUI.startActivity(Intent.ACTION_DELETE, HPackages.packageUri(packageName))
@@ -106,7 +106,7 @@ object AppManager {
     fun reinstallApp(packageName: String): Boolean = with(HailData.workingMode) {
         when {
             startsWith(HailData.SU) || startsWith(HailData.JAILBREAK) -> HShell.reinstallApp(packageName)
-            startsWith(HailData.SHIZUKU) -> HShizuku.reinstallApp(packageName)
+            startsWith(HailData.SHIZUKU) -> HDaemon.reinstallApp(packageName)
             else -> false
         }
     }
@@ -115,7 +115,7 @@ object AppManager {
         packageName != BuildConfig.APPLICATION_ID && with(HailData.workingMode) {
             when {
                 startsWith(HailData.SU) || startsWith(HailData.JAILBREAK) -> HShell.clearAppCache(packageName)
-                startsWith(HailData.SHIZUKU) -> HShizuku.clearAppCache(packageName)
+                startsWith(HailData.SHIZUKU) -> HDaemon.clearAppCache(packageName)
                 else -> false
             }
         }
@@ -124,7 +124,7 @@ object AppManager {
         with(HailData.workingMode) {
             when {
                 startsWith(HailData.SU) || startsWith(HailData.JAILBREAK) -> HShell.execute(command, true)
-                startsWith(HailData.SHIZUKU) -> HShizuku.execute(command)
+                startsWith(HailData.SHIZUKU) -> HDaemon.execute(command)
                 else -> 0 to null
             }
         }

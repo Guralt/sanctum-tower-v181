@@ -330,9 +330,9 @@ object CrashLogger {
                     !hasReadLogs -> {
                         appendLine("No prior-process crash entries accessible without READ_LOGS.")
                         appendLine("Android prevents unprivileged apps from reading crash logs from an earlier dead process.")
-                        appendLine("To enable one-tap logcat export (or pull via ADB/LADB):")
+                        appendLine("To enable one-tap logcat export (or pull via ADB):")
                         appendLine("  adb shell pm grant ${BuildConfig.APPLICATION_ID} android.permission.READ_LOGS")
-                        appendLine("Or capture directly via ADB/LADB:")
+                        appendLine("Or capture directly via ADB:")
                         appendLine("  adb logcat -b crash -d > crash.txt")
                     }
                     else -> {

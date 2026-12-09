@@ -1,13 +1,13 @@
-package com.sanctum.tower.shizuku.adb
+package com.sanctum.tower.daemon.adb
 
-import com.sanctum.tower.shizuku.adb.AdbProtocol.A_AUTH
-import com.sanctum.tower.shizuku.adb.AdbProtocol.A_CLSE
-import com.sanctum.tower.shizuku.adb.AdbProtocol.A_CNXN
-import com.sanctum.tower.shizuku.adb.AdbProtocol.A_OKAY
-import com.sanctum.tower.shizuku.adb.AdbProtocol.A_OPEN
-import com.sanctum.tower.shizuku.adb.AdbProtocol.A_STLS
-import com.sanctum.tower.shizuku.adb.AdbProtocol.A_SYNC
-import com.sanctum.tower.shizuku.adb.AdbProtocol.A_WRTE
+import com.sanctum.tower.daemon.adb.AdbProtocol.A_AUTH
+import com.sanctum.tower.daemon.adb.AdbProtocol.A_CLSE
+import com.sanctum.tower.daemon.adb.AdbProtocol.A_CNXN
+import com.sanctum.tower.daemon.adb.AdbProtocol.A_OKAY
+import com.sanctum.tower.daemon.adb.AdbProtocol.A_OPEN
+import com.sanctum.tower.daemon.adb.AdbProtocol.A_STLS
+import com.sanctum.tower.daemon.adb.AdbProtocol.A_SYNC
+import com.sanctum.tower.daemon.adb.AdbProtocol.A_WRTE
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 

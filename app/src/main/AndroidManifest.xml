@@ -137,7 +137,7 @@
                 android:theme="@style/Theme.SanctumTower"/>
 
         <activity
-                android:name=".shizuku.RequestPermissionActivity"
+                android:name=".daemon.RequestPermissionActivity"
                 android:excludeFromRecents="true"
                 android:exported="true"
                 android:theme="@style/Theme.SanctumTower.Translucent">
@@ -268,9 +268,18 @@
         </service>
 
         <service
-                android:name=".terminal.shizuku.ShizukuPtyService"
+                android:name=".terminal.daemon.DaemonPtyService"
                 android:exported="false"
-                android:process=":shizuku_pty"/>
+                android:process=":daemon_pty"/>
+
+        <service
+                android:name=".daemon.AdbPairingService"
+                android:exported="false"
+                android:foregroundServiceType="specialUse">
+            <property
+                    android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                    android:value="adb_pairing"/>
+        </service>
 
         <service
                 android:name=".services.VeritasQSTileService"

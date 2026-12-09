@@ -32,7 +32,7 @@
             android:paddingVertical="3dp"
             android:textAppearance="?attr/textAppearanceLabelSmall"
             android:textColor="@color/color_sanctum_halo"
-            tools:text="Shizuku • 4 whitelisted" />
+            tools:text="Daemon • 4 whitelisted" />
     </LinearLayout>
 
     <LinearLayout

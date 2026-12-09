@@ -46,10 +46,10 @@
     <string name="mode_su_stop">Root - Force Stop</string>
     <string name="mode_su_disable">Root - Disable</string>
     <string name="mode_su_suspend">Root - Suspend</string>
-    <string name="mode_shizuku_stop">Shizuku - Force Stop</string>
-    <string name="mode_shizuku_disable">Shizuku - Disable</string>
-    <string name="mode_shizuku_hide">Shizuku - Hide</string>
-    <string name="mode_shizuku_suspend">Shizuku - Suspend</string>
+    <string name="mode_shizuku_stop">Daemon - Force Stop</string>
+    <string name="mode_shizuku_disable">Daemon - Disable</string>
+    <string name="mode_shizuku_hide">Daemon - Hide</string>
+    <string name="mode_shizuku_suspend">Daemon - Suspend</string>
     <string name="mode_privapp_stop">System App - Force Stop</string>
     <string name="mode_privapp_disable">System App - Disable</string>
     <string name="title_set_owner">Set Device Owner</string>
@@ -100,7 +100,7 @@
     <string name="msg_crash_logs_cleared">Crash logs cleared</string>
     <string name="action_share">Share</string>
     <string name="action_clear">Clear</string>
-    <string name="msg_help_plain">Select a working mode to freeze or unfreeze apps (Disable, Hide, Suspend on Android 7.0+, or Uninstall/Reinstall via Shizuku or Root). Apps frozen in one mode should be unfrozen in the same mode.</string>
+    <string name="msg_help_plain">Select a working mode to freeze or unfreeze apps (Disable, Hide, Suspend on Android 7.0+, or Uninstall/Reinstall via Daemon or Root). Apps frozen in one mode should be unfrozen in the same mode.</string>
     <string name="tap_to_select">Tap to multiselect</string>
     <string name="filter_by">Filter</string>
     <string name="filter_user_apps">User</string>
@@ -114,7 +114,7 @@
     <string name="permission_denied">Permission denied</string>
     <string name="app_not_installed">App not installed</string>
     <string name="activity_not_found">Launch activity not found</string>
-    <string name="shizuku_missing">Shizuku missing :(</string>
+    <string name="shizuku_missing">Daemon missing :(</string>
     <string name="operation_failed">Operation failed: %s</string>
     <string name="msg_selected">Selected: %s</string>
     <string name="msg_exported">Exported: %s</string>
@@ -171,7 +171,7 @@
     <string name="xposed_description">Allow scoped apps to launch suspended apps</string>
     <string name="mode_island_hide">Island/Insular - Hide</string>
     <string name="mode_island_suspend">Island/Insular - Suspend</string>
-    <string name="shizuku_hide_adb">Shizuku is running as adb. To hide apps, please restart Shizuku with root.</string>
+    <string name="shizuku_hide_adb">Daemon is running as adb. To hide apps, please restart the daemon with root.</string>
     <string name="command">Command</string>
     <string name="tag">Tag</string>
     <string name="freeze_system_app">Freezing or uninstalling system applications may cause the device to bootloop. Make sure you know what you are doing and backup your data in advance or use recovery that supports file management.</string>
@@ -229,10 +229,10 @@
     <string name="perm_defining_package_format">Package: %s</string>
     <string name="perm_readonly_badge">Read-only</string>
     <string name="perm_readonly_title">Read-only Mode</string>
-    <string name="perm_uses_readonly_banner">Shizuku, Root, or Device Owner privilege is required to toggle runtime permissions.</string>
-    <string name="perm_appops_readonly_banner">Shizuku or Root privilege is required to inspect all live AppOps and toggle modes.</string>
+    <string name="perm_uses_readonly_banner">Daemon, Root, or Device Owner privilege is required to toggle runtime permissions.</string>
+    <string name="perm_appops_readonly_banner">Daemon or Root privilege is required to inspect all live AppOps and toggle modes.</string>
     <string name="perm_owner_banner_title">Device Owner Mode</string>
-    <string name="perm_owner_banner">Runtime permissions can be toggled directly. Modifying AppOps still requires Shizuku or Root privilege.</string>
+    <string name="perm_owner_banner">Runtime permissions can be toggled directly. Modifying AppOps still requires Daemon or Root privilege.</string>
     <string name="perm_empty_declared">No permissions declared by this app</string>
     <string name="perm_empty_permissions">No requested permissions declared</string>
     <string name="perm_empty_appops">No AppOps entries available</string>
@@ -257,7 +257,7 @@
     <string name="appop_meta_accept_time">Accept time: %s</string>
     <string name="appop_meta_controlled_by">Controlled by %s</string>
     <string name="perm_privapp_banner_title">Privileged App Mode</string>
-    <string name="perm_privapp_banner">AppOps can be toggled. Runtime permissions still require Shizuku, Root, or Device Owner.</string>
+    <string name="perm_privapp_banner">AppOps can be toggled. Runtime permissions still require Daemon, Root, or Device Owner.</string>
     <string name="inspector_search_hint">Filter current tab…</string>
     <string name="inspector_clear_search">Clear filter</string>
     <string name="empty_search_results">No matching items</string>
@@ -280,9 +280,9 @@
     <string name="rule_badge_forced_enabled">Forced Enabled</string>
     <string name="rule_tier_root_ifw">Root active • Default: Intent Firewall (IFW)</string>
     <string name="rule_tier_pm_only">Non-root • Tier 1: PackageManager Disable</string>
-    <string name="rule_tier_readonly">Read-only • Shizuku or Root required</string>
+    <string name="rule_tier_readonly">Read-only • Daemon or Root required</string>
     <string name="rule_tier_self_protected">Sanctum Tower itself cannot have components blocked</string>
-    <string name="rule_readonly_banner">Shizuku, Root, or Privileged System mode is required to toggle components.</string>
+    <string name="rule_readonly_banner">Daemon, Root, or Privileged System mode is required to toggle components.</string>
     <string name="rule_self_protected_banner">Sanctum Tower protects its own components from being blocked to prevent lockouts.</string>
     <string name="rule_block_confirm_title">Block component?</string>
     <string name="rule_block_confirm_message">%1$s (%2$s)\n\nMethod: %3$s\n\nWarning: Disabling an essential component can crash the target app on launch or boot. You can recover anytime using Reset All Components.</string>
@@ -321,9 +321,9 @@
     <string name="running_filter_user_only">User apps only</string>
     <string name="running_search_hint">Search apps, packages, or PID…</string>
     <string name="running_readonly_title">Limited Process Visibility</string>
-    <string name="running_readonly_banner">Shizuku, Root, or System App privilege is required to view all running apps and stop background processes.</string>
+    <string name="running_readonly_banner">Daemon, Root, or System App privilege is required to view all running apps and stop background processes.</string>
     <string name="running_priv_root">Root</string>
-    <string name="running_priv_shizuku">Shizuku</string>
+    <string name="running_priv_shizuku">Daemon</string>
     <string name="running_priv_privapp">Privileged</string>
     <string name="running_priv_readonly">Read-only</string>
     <string name="running_non_app_badge">Native</string>
@@ -416,14 +416,14 @@
     <!-- Part A: Inspector Uninstall -->
     <string name="inspector_uninstall_confirm_title">Uninstall app?</string>
     <string name="inspector_uninstall_confirm_message">%1$s (%2$s)\n\nUninstalling will permanently remove this application and its app data.</string>
-    <string name="uninstall_reason_system_mode">System app uninstall requires Root or Shizuku</string>
+    <string name="uninstall_reason_system_mode">System app uninstall requires Root or Daemon</string>
     <string name="uninstall_reason_root_required">Requires Root access to uninstall</string>
-    <string name="uninstall_reason_shizuku_required">Requires Shizuku permission to uninstall</string>
-    <string name="uninstall_reason_shizuku_not_running">Shizuku server is not running — start it via wireless debugging or LADB, then come back here.</string>
-    <string name="uninstall_reason_shizuku_permission_denied">Shizuku permission not granted — allow Sanctum Tower in the Shizuku app.</string>
+    <string name="uninstall_reason_shizuku_required">Requires Sanctum Tower permission to uninstall</string>
+    <string name="uninstall_reason_shizuku_not_running">Sanctum Tower daemon is not running — start it via Wireless Debugging or ADB, then come back here.</string>
+    <string name="uninstall_reason_shizuku_permission_denied">Sanctum Tower permission not granted — allow Sanctum Tower in the Daemon panel.</string>
     <string name="uninstall_reason_owner_required">Device Owner is not active</string>
     <string name="uninstall_reason_dhizuku_required">Dhizuku permission is not granted</string>
-    <string name="reinstall_reason_mode_required">Reinstall requires Root or Shizuku working mode</string>
+    <string name="reinstall_reason_mode_required">Reinstall requires Root or Daemon working mode</string>
     <string name="reinstall_success">Reinstalled %1$s</string>
 
     <!-- Phase 10: One-Click Operations -->
@@ -440,15 +440,15 @@
 
     <string name="oneclick_trim_caches_title">Trim Caches for All Apps</string>
     <string name="oneclick_trim_caches_desc">Clears internal &amp; external application cache directories without touching user data.</string>
-    <string name="oneclick_trim_caches_unavailable_mode">Clearing other apps\' caches requires Shizuku or Root working mode</string>
-    <string name="oneclick_trim_caches_unavailable_shizuku">Requires Shizuku service running and permission granted</string>
+    <string name="oneclick_trim_caches_unavailable_mode">Clearing other apps\' caches requires Daemon or Root working mode</string>
+    <string name="oneclick_trim_caches_unavailable_shizuku">Requires Daemon running with permission granted</string>
     <string name="oneclick_trim_caches_unavailable_root">Requires active Root access</string>
 
     <string name="oneclick_freeze_non_whitelisted_title">Freeze All Non-Whitelisted Apps</string>
     <string name="oneclick_freeze_non_whitelisted_desc">Freezes all unfrozen eligible apps except your whitelist, critical system packages, foreground app, and Sanctum Tower.</string>
     <string name="oneclick_freeze_unavailable_idle">Select a working mode in Settings first</string>
-    <string name="oneclick_freeze_unavailable_shizuku">Requires Shizuku running with permission granted</string>
-    <string name="oneclick_freeze_unavailable_shizuku_root">Shizuku Hide mode requires Shizuku running as Root</string>
+    <string name="oneclick_freeze_unavailable_shizuku">Requires Daemon running with permission granted</string>
+    <string name="oneclick_freeze_unavailable_shizuku_root">Daemon Hide mode requires Daemon running as Root</string>
     <string name="oneclick_freeze_unavailable_root">Requires active Root access</string>
     <string name="oneclick_freeze_unavailable_owner">Device Owner is not active</string>
     <string name="oneclick_freeze_unavailable_dhizuku">Requires active Dhizuku permission</string>
@@ -457,7 +457,7 @@
 
     <string name="oneclick_force_stop_title">Force Stop All Background User Apps</string>
     <string name="oneclick_force_stop_desc">Force-stops idle background user apps while excluding your whitelist, active foreground apps, system packages, and Sanctum Tower.</string>
-    <string name="oneclick_force_stop_unavailable_mode">Force Stop requires Shizuku, Root, or Privileged App mode</string>
+    <string name="oneclick_force_stop_unavailable_mode">Force Stop requires Daemon, Root, or Privileged App mode</string>
 
     <string name="oneclick_confirm_title">Run %1$s?</string>
     <string name="oneclick_confirm_message">This will process %1$d apps.\n\nExcluded safely:\n• Sanctum Tower itself\n• %2$d whitelisted apps\n• %3$d critical / protected system packages\n• %4$d currently foreground apps\n• %5$d filtered system or already-processed apps</string>
@@ -1400,23 +1400,23 @@
     <string name="sftp_delete_failed">Failed to delete: %1$s</string>
     <string name="sftp_item_count">%1$d items</string>
 
-    <!-- v1.80: Veritas Shizuku Elevated Shell -->
-    <string name="termux_action_shizuku_shell">Shizuku shell</string>
-    <string name="termux_session_shizuku_label">Shizuku shell</string>
+    <!-- v1.90: Veritas Daemon Elevated Shell -->
+    <string name="termux_action_shizuku_shell">Elevated shell</string>
+    <string name="termux_session_shizuku_label">Elevated shell</string>
     <string name="termux_session_shizuku_badge">Elevated</string>
-    <string name="shizuku_error_server_not_running">Sanctum Shizuku server is not running. Pull up the bottom navigator center handle and start it via Wireless Debugging or ADB.</string>
-    <string name="shizuku_error_permission_required">Sanctum Shizuku permission is required for the elevated shell.</string>
-    <string name="shizuku_error_permission_denied">Sanctum Shizuku permission was denied. Grant access in the Sanctum Shizuku panel.</string>
-    <string name="shizuku_error_bind_timeout">Timed out connecting to Sanctum Shizuku privileged service (15s).</string>
-    <string name="shizuku_error_generic">Failed to start Shizuku shell: %1$s</string>
-    <string name="shizuku_server_stopped">Sanctum Shizuku server stopped</string>
-    <string name="shizuku_open_manager">Open Sanctum Shizuku</string>
-    <string name="shizuku_dialog_title">Shizuku Elevated Shell</string>
+    <string name="shizuku_error_server_not_running">Sanctum Tower daemon is not running. Pull up the bottom navigator center handle and start it via Wireless Debugging or ADB.</string>
+    <string name="shizuku_error_permission_required">Sanctum Tower permission is required for the elevated shell.</string>
+    <string name="shizuku_error_permission_denied">Sanctum Tower permission was denied. Grant access in the Sanctum Tower panel.</string>
+    <string name="shizuku_error_bind_timeout">Timed out connecting to Sanctum Tower privileged daemon service (15s).</string>
+    <string name="shizuku_error_generic">Failed to start elevated shell: %1$s</string>
+    <string name="shizuku_server_stopped">Sanctum Tower daemon stopped</string>
+    <string name="shizuku_open_manager">Open Sanctum Tower</string>
+    <string name="shizuku_dialog_title">Elevated Shell</string>
     <string name="shizuku_permission_dialog_title">Permission Required</string>
-    <string name="shizuku_not_running_title">Sanctum Shizuku Not Running</string>
-    <string name="shizuku_not_installed_title">Sanctum Shizuku Unavailable</string>
-    <string name="shizuku_not_installed">Sanctum Shizuku embedded server is not running.</string>
-    <string name="termux_shizuku_session_ended">Shizuku shell ended — %1$s</string>
+    <string name="shizuku_not_running_title">Daemon Not Running</string>
+    <string name="shizuku_not_installed_title">Daemon Unavailable</string>
+    <string name="shizuku_not_installed">Sanctum Tower embedded daemon is not running.</string>
+    <string name="termux_shizuku_session_ended">Elevated shell ended — %1$s</string>
 
     <!-- v1.81: Neural Transfer (LocalSend-compatible local Wi-Fi transfer) -->
     <string name="neural_transfer_title">Neural Transfer</string>
@@ -1475,26 +1475,26 @@
     <string name="documents_root_title">Sanctum Tower</string>
     <string name="documents_root_summary">Veritas</string>
 
-    <!-- v1.88: Sanctum Shizuku (Self-contained Shizuku) -->
-    <string name="sanctum_shizuku_title">Sanctum Shizuku</string>
-    <string name="sanctum_shizuku_short">Shizuku</string>
-    <string name="sanctum_shizuku_pull_hint">Pull up for Sanctum Shizuku</string>
+    <!-- v1.90: Sanctum Tower Embedded Daemon -->
+    <string name="sanctum_shizuku_title">Sanctum Tower</string>
+    <string name="sanctum_shizuku_short">Daemon</string>
+    <string name="sanctum_shizuku_pull_hint">Pull up for Sanctum Tower</string>
     <string name="sanctum_shizuku_header_brand">SANCTUM TOWER</string>
-    <string name="sanctum_shizuku_header_sub">SANCTUM SHIZUKU // EMBEDDED DAEMON</string>
+    <string name="sanctum_shizuku_header_sub">SANCTUM TOWER // EMBEDDED DAEMON</string>
     <string name="sanctum_shizuku_refresh">Refresh diagnostics</string>
     <string name="sanctum_shizuku_tap_to_start">TAP TO START</string>
     <string name="sanctum_shizuku_tap_to_stop">TAP TO STOP</string>
     <string name="sanctum_shizuku_state_connected">CONNECTED</string>
     <string name="sanctum_shizuku_state_disconnected">DISCONNECTED</string>
-    <string name="sanctum_shizuku_service_running">SERVICE RUNNING</string>
-    <string name="sanctum_shizuku_service_off">SERVICE OFF</string>
-    <string name="sanctum_shizuku_stop_title">Stop Sanctum Shizuku?</string>
-    <string name="sanctum_shizuku_stop_message">This will shut down the embedded Shizuku server until started again via Wireless Debugging or ADB.</string>
-    <string name="sanctum_shizuku_pair_btn">Pair LADB</string>
-    <string name="sanctum_shizuku_connect_btn">Connect LADB</string>
+    <string name="sanctum_shizuku_service_running">DAEMON RUNNING</string>
+    <string name="sanctum_shizuku_service_off">DAEMON OFF</string>
+    <string name="sanctum_shizuku_stop_title">Stop Sanctum Tower daemon?</string>
+    <string name="sanctum_shizuku_stop_message">This will shut down the embedded daemon until started again via Wireless Debugging or ADB.</string>
+    <string name="sanctum_shizuku_pair_btn">Pair Wireless Debugging</string>
+    <string name="sanctum_shizuku_connect_btn">Connect Wireless Debugging</string>
     <string name="sanctum_shizuku_pair_dialog_title">Pair Wireless Debugging</string>
-    <string name="sanctum_shizuku_pair_dialog_help">Enable Developer Options -> Wireless Debugging -> Pair device with pairing code, then enter the pairing port and 6-digit code.</string>
-    <string name="sanctum_shizuku_connect_dialog_title">Connect &amp; Start Server</string>
+    <string name="sanctum_shizuku_pair_dialog_help">Enable Developer Options -> Wireless Debugging -> Pair device with pairing code, then reply from the notification or enter the pairing port and 6-digit code below.</string>
+    <string name="sanctum_shizuku_connect_dialog_title">Connect &amp; Start Daemon</string>
     <string name="sanctum_shizuku_connect_dialog_help">First start requires one manual Wireless Debugging pairing/connect or USB ADB shell launch. Port values are verified live.</string>
     <string name="sanctum_shizuku_discovered_ports">Discovered Wireless Debugging endpoints:</string>
     <string name="sanctum_shizuku_host_label">Host IP</string>
@@ -1505,26 +1505,55 @@
     <string name="sanctum_shizuku_diagnostics_header">[ DIAGNOSTICS ]</string>
     <string name="sanctum_shizuku_diagnostics_probing">Probing live system state…</string>
     <string name="diag_label_app">App</string>
-    <string name="diag_label_server">Server</string>
-    <string name="diag_label_api_version">API version</string>
+    <string name="diag_label_server">Daemon</string>
+    <string name="diag_label_api_version">Daemon version</string>
     <string name="diag_label_uid">UID</string>
     <string name="diag_label_permission">Permission</string>
-    <string name="diag_label_ladb">LADB</string>
+    <string name="diag_label_ladb">Wireless ADB</string>
     <string name="diag_label_started_with">Started with</string>
     <string name="diag_label_transport">Transport</string>
     <string name="diag_label_process_killer">Process killer</string>
     <string name="diag_label_local_network">Local network</string>
-    <string name="sanctum_shizuku_conflict_installed_title">External Shizuku App Detected</string>
-    <string name="sanctum_shizuku_conflict_running_title">External Shizuku Server Running (Conflict)</string>
-    <string name="sanctum_shizuku_conflict_desc">Sanctum Tower runs its embedded Shizuku server exclusively. The external Shizuku app (moe.shizuku.privileged.api) competes on the same ADB/binder path.</string>
+    <string name="sanctum_shizuku_conflict_installed_title">External Daemon App Detected</string>
+    <string name="sanctum_shizuku_conflict_running_title">External Daemon Server Running (Conflict)</string>
+    <string name="sanctum_shizuku_conflict_desc">Sanctum Tower runs its embedded daemon exclusively. An external daemon app competes on the same ADB/binder path.</string>
     <string name="sanctum_shizuku_inspect">Inspect</string>
     <string name="sanctum_shizuku_clients_title">Authorized Apps</string>
-    <string name="sanctum_shizuku_clients_subtitle">Third-party apps allowed to bind to Sanctum Shizuku\'s embedded server.</string>
-    <string name="sanctum_shizuku_clients_empty">No third-party apps have requested Sanctum Shizuku access yet.</string>
-    <string name="shizuku_3p_prompt_title">Allow Sanctum Shizuku access?</string>
-    <string name="shizuku_3p_prompt_body">%1$s is requesting permission to execute privileged commands through Sanctum Tower\'s embedded Shizuku server.</string>
+    <string name="sanctum_shizuku_clients_subtitle">Third-party apps allowed to bind to Sanctum Tower\'s embedded daemon.</string>
+    <string name="sanctum_shizuku_clients_empty">No third-party apps request daemon access yet.</string>
+    <string name="shizuku_3p_prompt_title">Allow Sanctum Tower access?</string>
+    <string name="shizuku_3p_prompt_body">%1$s is requesting permission to execute privileged commands through Sanctum Tower\'s embedded daemon.</string>
     <string name="shizuku_3p_allow_always">Allow always</string>
     <string name="shizuku_3p_deny">Deny</string>
+
+    <!-- v1.90: Daemon Apps Screen, Swipe Gesture & Pairing Notification -->
+    <string name="daemon_clients_screen_title">Apps</string>
+    <string name="daemon_clients_toggle_all">Toggle all</string>
+    <string name="daemon_clients_search_hint">Search app name or package…</string>
+    <string name="daemon_clients_summary_counts">%1$d granted • %2$d total requesting</string>
+    <string name="daemon_clients_summary_empty">No requesting apps detected yet — tap to manage</string>
+    <string name="daemon_clients_filter_all">All</string>
+    <string name="daemon_clients_filter_user">User</string>
+    <string name="daemon_clients_filter_system">System</string>
+    <string name="daemon_clients_filter_disabled">Disabled</string>
+    <string name="daemon_clients_filter_hidden">Hidden</string>
+    <string name="daemon_clients_filter_granted">Granted</string>
+    <string name="daemon_clients_filter_revoked">Revoked</string>
+    <string name="daemon_clients_empty_filtered">No apps match the current filters.</string>
+    <string name="daemon_swipe_up_home_hint">Swipe up to return Home</string>
+    <string name="adb_pairing_notif_channel_name">Wireless Debugging Pairing</string>
+    <string name="adb_pairing_notif_channel_desc">Detects Wireless Debugging pairing endpoints and accepts your 6-digit code via notification reply.</string>
+    <string name="adb_pairing_notif_title_searching">Searching for Wireless Debugging…</string>
+    <string name="adb_pairing_notif_body_searching">Open Developer Options -> Wireless Debugging -> Pair device with pairing code.</string>
+    <string name="adb_pairing_notif_title_ready">Pairing Ready (%1$s)</string>
+    <string name="adb_pairing_notif_body_ready">Tap Pair with code and enter the 6-digit Wireless Debugging pairing code.</string>
+    <string name="adb_pairing_notif_title_pairing">Pairing Wireless Debugging…</string>
+    <string name="adb_pairing_notif_in_progress">Completing SPAKE2+ handshake at %1$s…</string>
+    <string name="adb_pairing_notif_action_pair">Pair with code</string>
+    <string name="adb_pairing_notif_reply_hint">Enter 6-digit pairing code</string>
+    <string name="adb_pairing_notif_no_endpoint">No Wireless Debugging pairing port detected yet. Keep Pair device with pairing code open and retry.</string>
+    <string name="adb_pairing_notif_invalid_code">Enter the exact 6-digit pairing code shown on screen.</string>
+    <string name="adb_pairing_notif_success_title">Wireless Debugging Paired</string>
 
     <!-- v1.88/v1.89: Mirage Dual-Mode (ByeDPI, Tunnel Core, SlowDNS DNSTT, MapDNS, BadVPN UDPGW) -->
     <string name="mirage_access_protocol_title">Access Protocol</string>

@@ -8,7 +8,7 @@ import java.util.List;
 /**
  * Privilege backend abstraction allowing the Java rules engine to execute
  * PackageManager and Intent Firewall operations through Sanctum Tower's
- * existing HShizuku, HShell, and HPackages engines.
+ * existing HDaemon, HShell, and HPackages engines.
  */
 public interface RulesBackend {
 

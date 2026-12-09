@@ -15,7 +15,7 @@
         app:showAsAction="never" />
 
     <item
-        android:id="@+id/action_shizuku_shell"
+        android:id="@+id/action_daemon_shell"
         android:title="@string/termux_action_shizuku_shell"
         app:showAsAction="never" />
 

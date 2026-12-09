@@ -10,7 +10,7 @@ import com.sanctum.tower.app.HailData
 import com.sanctum.tower.ui.apps.AppsViewModel
 import com.sanctum.tower.utils.AppIconCache
 import com.sanctum.tower.utils.HPackages
-import com.sanctum.tower.utils.HShizuku
+import com.sanctum.tower.utils.HDaemon
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -36,17 +36,17 @@ object BatchOpsExecutor {
                     requiresWorkingMode = true
                 )
             }
-            if (HailData.workingMode.startsWith(HailData.SHIZUKU) && !HShizuku.isReady) {
+            if (HailData.workingMode.startsWith(HailData.SHIZUKU) && !HDaemon.isReady) {
                 return@withLock BatchResult(
                     action = action,
                     total = 0,
                     succeeded = 0,
                     failed = 0,
-                    shizukuUnavailableReason = HShizuku.getUnavailableReason(appContext)
+                    shizukuUnavailableReason = HDaemon.getUnavailableReason(appContext)
                 )
             }
             if (HailData.workingMode == HailData.MODE_SHIZUKU_HIDE &&
-                !runCatching { HShizuku.isRoot }.getOrDefault(false)
+                !runCatching { HDaemon.isRoot }.getOrDefault(false)
             ) {
                 return@withLock BatchResult(
                     action = action,
@@ -60,14 +60,14 @@ object BatchOpsExecutor {
 
         if ((action == BatchActionType.UNINSTALL || action == BatchActionType.REINSTALL) &&
             HailData.workingMode.startsWith(HailData.SHIZUKU) &&
-            !HShizuku.isReady
+            !HDaemon.isReady
         ) {
             return@withLock BatchResult(
                 action = action,
                 total = 0,
                 succeeded = 0,
                 failed = 0,
-                shizukuUnavailableReason = HShizuku.getUnavailableReason(appContext)
+                shizukuUnavailableReason = HDaemon.getUnavailableReason(appContext)
             )
         }
 

@@ -267,7 +267,7 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *) {
     if (vm->GetEnv(reinterpret_cast<void **>(&env), JNI_VERSION_1_6) != JNI_OK)
         return -1;
 
-    jclass clazz = env->FindClass("com/sanctum/tower/shizuku/adb/PairingContext");
+    jclass clazz = env->FindClass("com/sanctum/tower/daemon/adb/PairingContext");
     if (clazz == nullptr) {
         LOGE("PairingContext class not found");
         return -1;

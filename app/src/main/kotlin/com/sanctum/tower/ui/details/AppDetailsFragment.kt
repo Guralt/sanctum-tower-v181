@@ -32,7 +32,7 @@ import com.sanctum.tower.ui.main.MainFragment
 import com.sanctum.tower.ui.usage.UsageFormatters
 import com.sanctum.tower.usage.TimeInterval
 import com.sanctum.tower.utils.HPackages
-import com.sanctum.tower.utils.HShizuku
+import com.sanctum.tower.utils.HDaemon
 import com.sanctum.tower.utils.HTarget
 import com.sanctum.tower.utils.HUI
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -171,7 +171,7 @@ class AppDetailsFragment : MainFragment() {
     private fun observeViewModel() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                HShizuku.readinessVersion.collect {
+                HDaemon.readinessVersion.collect {
                     if (isAdded) {
                         viewModel.refreshUninstallCapability(requireContext())
                     }

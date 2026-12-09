@@ -444,7 +444,7 @@ object SanctumBootstrapInstaller {
         ensureDir(profileD)
         val script = File(profileD, PROFILE_D_SHIZUKU_SCRIPT)
         val content = """
-            # Veritas Sanctum Shizuku environment & live status diagnostic
+            # Veritas Sanctum Daemon environment & live status diagnostic
             export RISH_APPLICATION_ID="${context.packageName}"
             export RISH_PRESERVE_ENV=1
             export SANCTUM_RISH_PATH="${SanctumTermuxConstants.GUEST_RISH_PATH}"
@@ -482,7 +482,7 @@ object SanctumBootstrapInstaller {
                 writeShizukuProfileSnippet(context, profileD)
                 SanctumShellEnvironment.writeEnvironmentToFile(context)
             }
-            com.sanctum.tower.terminal.shizuku.ShizukuRishBridge.ensureStartedAndInstalled(context)
+            com.sanctum.tower.terminal.daemon.DaemonRishBridge.ensureStartedAndInstalled(context)
         }
     }
 

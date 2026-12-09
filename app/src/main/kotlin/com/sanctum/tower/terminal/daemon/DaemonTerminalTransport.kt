@@ -1,4 +1,4 @@
-package com.sanctum.tower.terminal.shizuku
+package com.sanctum.tower.terminal.daemon
 
 import android.os.ParcelFileDescriptor
 import com.termux.terminal.TerminalTransport
@@ -6,8 +6,8 @@ import java.io.InputStream
 import java.io.OutputStream
 import java.util.concurrent.atomic.AtomicBoolean
 
-class ShizukuTerminalTransport(
-    private val client: ShizukuPtyClient,
+class DaemonTerminalTransport(
+    private val client: DaemonPtyClient,
     private val stdinPipe: ParcelFileDescriptor,
     private val stdoutPipe: ParcelFileDescriptor,
     private val onCloseCallback: () -> Unit

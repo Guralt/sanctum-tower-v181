@@ -1,4 +1,4 @@
-package com.sanctum.tower.shizuku
+package com.sanctum.tower.daemon
 
 import android.app.ActivityManager
 import android.content.Context
@@ -9,7 +9,7 @@ import androidx.core.content.edit
 import com.sanctum.tower.BuildConfig
 import com.sanctum.tower.shizuku.server.ClientPermissionStore
 import com.sanctum.tower.shizuku.starter.ShizukuStarterSpec
-import com.sanctum.tower.utils.HShizuku
+import com.sanctum.tower.utils.HDaemon
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -21,40 +21,40 @@ import rikka.shizuku.Shizuku
 import rikka.shizuku.ShizukuApiConstants
 import rikka.shizuku.ShizukuProvider
 
-data class SanctumShizukuDiagnostics(
+data class SanctumTowerDiagnostics(
     val appLabel: String,
-    val serverRunning: Boolean,
-    val serverStatusText: String,
-    val apiVersionText: String,
-    val apiVersionAvailable: Boolean,
+    val daemonRunning: Boolean,
+    val daemonStatusText: String,
+    val daemonVersionText: String,
+    val daemonVersionAvailable: Boolean,
     val uidText: String,
     val uidAvailable: Boolean,
     val permissionText: String,
     val permissionGranted: Boolean,
-    val ladbConnected: Boolean,
-    val ladbStatusText: String,
+    val wirelessAdbConnected: Boolean,
+    val wirelessAdbStatusText: String,
     val startedWithText: String,
     val transportText: String,
     val processKillerText: String,
     val localNetworkText: String,
     val starterPackaged: Boolean,
-    val externalShizukuInstalled: Boolean,
-    val externalShizukuRunning: Boolean
+    val externalDaemonInstalled: Boolean,
+    val externalDaemonRunning: Boolean
 )
 
-data class SanctumShizukuUiState(
-    val diagnostics: SanctumShizukuDiagnostics,
+data class SanctumTowerUiState(
+    val diagnostics: SanctumTowerDiagnostics,
     val authorizedClients: List<ClientPermissionStore.ClientRecord> = emptyList(),
     val lastActionMessage: String? = null,
     val isBusy: Boolean = false
 )
 
 /**
- * Coordinates embedded Sanctum Shizuku server lifecycle, live LADB port state,
- * external Shizuku conflict detection (embedded-only enforcement), and live telemetry
+ * Coordinates embedded Sanctum Tower daemon lifecycle, live Wireless Debugging port state,
+ * external daemon conflict detection (embedded-only enforcement), and live telemetry
  * for the [ DIAGNOSTICS ] panel.
  */
-object SanctumShizukuManager {
+object SanctumTowerManager {
 
     private const val PREF_NAME = "sanctum_shizuku_state"
     private const val KEY_STARTED_WITH = "started_with"
@@ -68,8 +68,8 @@ object SanctumShizukuManager {
     @Volatile
     private var mdnsDiscovery: AdbMdnsDiscovery? = null
 
-    private val _uiState = MutableStateFlow<SanctumShizukuUiState?>(null)
-    val uiState: StateFlow<SanctumShizukuUiState?> = _uiState.asStateFlow()
+    private val _uiState = MutableStateFlow<SanctumTowerUiState?>(null)
+    val uiState: StateFlow<SanctumTowerUiState?> = _uiState.asStateFlow()
 
     fun getMdnsDiscovery(context: Context): AdbMdnsDiscovery {
         val current = mdnsDiscovery
@@ -79,7 +79,7 @@ object SanctumShizukuManager {
         }
     }
 
-    fun recordServerStarted(
+    fun recordDaemonStarted(
         startedWith: String,
         transport: String,
         host: String? = null,
@@ -95,7 +95,7 @@ object SanctumShizukuManager {
         refreshNow(context)
     }
 
-    fun recordServerStopped(context: Context) {
+    fun recordDaemonStopped(context: Context) {
         context.applicationContext.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE).edit {
             remove(KEY_STARTED_WITH)
             remove(KEY_TRANSPORT)
@@ -103,7 +103,7 @@ object SanctumShizukuManager {
         refreshNow(context)
     }
 
-    fun recordLadbConnected(context: Context, host: String, port: Int) {
+    fun recordWirelessAdbConnected(context: Context, host: String, port: Int) {
         context.applicationContext.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE).edit {
             putString(KEY_ADB_HOST, host)
             putInt(KEY_ADB_PORT, port)
@@ -112,7 +112,7 @@ object SanctumShizukuManager {
         refreshNow(context)
     }
 
-    fun clearLadbConnection(context: Context) {
+    fun clearWirelessAdbConnection(context: Context) {
         context.applicationContext.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE).edit {
             remove(KEY_ADB_HOST)
             remove(KEY_ADB_PORT)
@@ -126,7 +126,7 @@ object SanctumShizukuManager {
             val diag = collectLiveDiagnostics(appCtx)
             val clients = ClientPermissionStore.getInstance(appCtx).listThirdPartyClients()
             val prev = _uiState.value
-            _uiState.value = SanctumShizukuUiState(
+            _uiState.value = SanctumTowerUiState(
                 diagnostics = diag,
                 authorizedClients = clients,
                 lastActionMessage = prev?.lastActionMessage,
@@ -135,13 +135,13 @@ object SanctumShizukuManager {
         }
     }
 
-    fun stopEmbeddedServer(context: Context) {
+    fun stopEmbeddedDaemon(context: Context) {
         val appCtx = context.applicationContext
         scope.launch {
             runCatching { Shizuku.exit() }
             runCatching { ShizukuProvider.setServerBinder(appCtx, null) }
-            recordServerStopped(appCtx)
-            HShizuku.refreshReadiness()
+            recordDaemonStopped(appCtx)
+            HDaemon.refreshReadiness()
             refreshNow(appCtx)
         }
     }
@@ -174,24 +174,11 @@ object SanctumShizukuManager {
         }
     }
 
-    fun isExternalShizukuInstalled(context: Context): Boolean {
-        val pm = context.applicationContext.packageManager
-        return runCatching {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                pm.getPackageInfo(
-                    ShizukuApiConstants.LEGACY_SHIZUKU_PACKAGE,
-                    PackageManager.PackageInfoFlags.of(0L)
-                )
-            } else {
-                @Suppress("DEPRECATION")
-                pm.getPackageInfo(ShizukuApiConstants.LEGACY_SHIZUKU_PACKAGE, 0)
-            }
-        }.isSuccess
-    }
+    fun isExternalDaemonInstalled(context: Context): Boolean = HDaemon.isExternalDaemonInstalled(context)
 
     @Suppress("DEPRECATION")
-    fun isExternalShizukuRunning(context: Context): Boolean {
-        if (!isExternalShizukuInstalled(context)) return false
+    fun isExternalDaemonRunning(context: Context): Boolean {
+        if (!isExternalDaemonInstalled(context)) return false
         val am = context.applicationContext.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
             ?: return false
         return runCatching {
@@ -204,7 +191,7 @@ object SanctumShizukuManager {
     /**
      * Evaluates ALL diagnostics strictly live at display time. Never uses hardcoded status strings.
      */
-    suspend fun collectLiveDiagnostics(context: Context): SanctumShizukuDiagnostics {
+    suspend fun collectLiveDiagnostics(context: Context): SanctumTowerDiagnostics {
         val appCtx = context.applicationContext
         val prefs = appCtx.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
 
@@ -223,17 +210,16 @@ object SanctumShizukuManager {
 
         val probeHost = savedHost ?: mdnsEndpoint?.host
         val probePort = if (savedPort > 0) savedPort else (mdnsEndpoint?.port ?: -1)
-        val ladbLive = if (!probeHost.isNullOrBlank() && probePort > 0) {
+        val wirelessAdbLive = if (!probeHost.isNullOrBlank() && probePort > 0) {
             AdbPairingManager.verifyPortReachable(probeHost, probePort)
         } else false
 
-        if (savedPort > 0 && !ladbLive && !binderAlive) {
-            // Clear stale recorded port so Android 11 / Vivo Y20 restarts do not show phantom LADB connection
+        if (savedPort > 0 && !wirelessAdbLive && !binderAlive) {
             prefs.edit { remove(KEY_ADB_PORT) }
         }
 
-        val serverStatusText = if (binderAlive) "Running" else "Off"
-        val apiVersionText = when {
+        val daemonStatusText = if (binderAlive) "Running" else "Off"
+        val daemonVersionText = when {
             !binderAlive || versionNum < 0 -> "unavailable"
             patchNum >= 0 -> "$versionNum.$patchNum"
             else -> "$versionNum"
@@ -249,7 +235,7 @@ object SanctumShizukuManager {
             selfGranted -> "granted"
             else -> "denied"
         }
-        val ladbStatusText = if (ladbLive && probeHost != null && probePort > 0) {
+        val wirelessAdbStatusText = if (wirelessAdbLive && probeHost != null && probePort > 0) {
             "connected ($probeHost:$probePort)"
         } else {
             "disconnected"
@@ -261,18 +247,17 @@ object SanctumShizukuManager {
             !recordedStartedWith.isNullOrBlank() -> recordedStartedWith
             serverUid == 0 -> "Root / su"
             serverUid == 2000 -> "ADB / Wireless debugging"
-            else -> "Embedded server"
+            else -> "Embedded daemon"
         }
 
         val recordedTransport = prefs.getString(KEY_TRANSPORT, null)
         val transportText = when {
             !binderAlive -> "unavailable"
             !recordedTransport.isNullOrBlank() -> recordedTransport
-            ladbLive -> "Wireless ADB TLS"
+            wirelessAdbLive -> "Wireless ADB TLS"
             else -> "Binder IPC"
         }
 
-        // Device fact (Vivo Y20 2021, Android 11 API 30): no phantom-process monitor on API < 31 -> "N/A".
         val processKillerText = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
             "N/A"
         } else {
@@ -282,32 +267,31 @@ object SanctumShizukuManager {
             if (monitorEnabled == 0) "disabled" else "active (Android ${Build.VERSION.SDK_INT})"
         }
 
-        // Device fact (Android 11 / API 30): local network permission prompt does not apply (< API 35).
         val localNetworkText = if (Build.VERSION.SDK_INT < 35) {
             "not required"
         } else {
             "required"
         }
 
-        return SanctumShizukuDiagnostics(
+        return SanctumTowerDiagnostics(
             appLabel = "Sanctum Tower v${BuildConfig.VERSION_NAME}",
-            serverRunning = binderAlive,
-            serverStatusText = serverStatusText,
-            apiVersionText = apiVersionText,
-            apiVersionAvailable = binderAlive && versionNum >= 0,
+            daemonRunning = binderAlive,
+            daemonStatusText = daemonStatusText,
+            daemonVersionText = daemonVersionText,
+            daemonVersionAvailable = binderAlive && versionNum >= 0,
             uidText = uidText,
             uidAvailable = binderAlive && serverUid >= 0,
             permissionText = permissionText,
             permissionGranted = selfGranted,
-            ladbConnected = ladbLive,
-            ladbStatusText = ladbStatusText,
+            wirelessAdbConnected = wirelessAdbLive,
+            wirelessAdbStatusText = wirelessAdbStatusText,
             startedWithText = startedWithText,
             transportText = transportText,
             processKillerText = processKillerText,
             localNetworkText = localNetworkText,
             starterPackaged = ShizukuStarterSpec.isStarterPackaged(appCtx),
-            externalShizukuInstalled = isExternalShizukuInstalled(appCtx),
-            externalShizukuRunning = isExternalShizukuRunning(appCtx)
+            externalDaemonInstalled = isExternalDaemonInstalled(appCtx),
+            externalDaemonRunning = isExternalDaemonRunning(appCtx)
         )
     }
 }

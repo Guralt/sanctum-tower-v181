@@ -9,7 +9,7 @@ import com.sanctum.tower.ui.details.ComponentRuleEntry
 import com.sanctum.tower.utils.AppIconCache
 import com.sanctum.tower.utils.HPackages
 import com.sanctum.tower.utils.HShell
-import com.sanctum.tower.utils.HShizuku
+import com.sanctum.tower.utils.HDaemon
 import com.sanctum.tower.utils.HTarget
 import rikka.shizuku.Shizuku
 
@@ -70,7 +70,7 @@ object RulesController {
                 }.getOrDefault(false)
                 if (!ready) {
                     RulesPrivilege(RulesBackendMode.READ_ONLY, canUsePm = false, canUseIfw = false)
-                } else if (HShizuku.isRoot) {
+                } else if (HDaemon.isRoot) {
                     RulesPrivilege(RulesBackendMode.SHIZUKU_ROOT, canUsePm = true, canUseIfw = true)
                 } else {
                     RulesPrivilege(RulesBackendMode.SHIZUKU_ADB, canUsePm = true, canUseIfw = false)
@@ -111,7 +111,7 @@ object RulesController {
             if (!privilege.canUsePm || packageName == BuildConfig.APPLICATION_ID) return false
             return when (privilege.mode) {
                 RulesBackendMode.SHIZUKU_ROOT,
-                RulesBackendMode.SHIZUKU_ADB -> HShizuku.setComponentEnabledSetting(packageName, componentName, newState)
+                RulesBackendMode.SHIZUKU_ADB -> HDaemon.setComponentEnabledSetting(packageName, componentName, newState)
                 RulesBackendMode.ROOT -> HShell.setComponentEnabledSetting(packageName, componentName, newState)
                 RulesBackendMode.PRIVAPP -> HPackages.setComponentEnabledSetting(packageName, componentName, newState)
                 RulesBackendMode.READ_ONLY -> false
@@ -122,25 +122,25 @@ object RulesController {
             HPackages.getComponentEnabledSetting(packageName, componentName)
 
         override fun readIfwFile(path: String): String? = when (privilege.mode) {
-            RulesBackendMode.SHIZUKU_ROOT -> HShizuku.readIfwFile(path)
+            RulesBackendMode.SHIZUKU_ROOT -> HDaemon.readIfwFile(path)
             RulesBackendMode.ROOT -> HShell.readIfwFile(path)
             else -> null
         }
 
         override fun writeIfwFile(path: String, xmlContent: String): Boolean = when (privilege.mode) {
-            RulesBackendMode.SHIZUKU_ROOT -> HShizuku.writeIfwFile(path, xmlContent)
+            RulesBackendMode.SHIZUKU_ROOT -> HDaemon.writeIfwFile(path, xmlContent)
             RulesBackendMode.ROOT -> HShell.writeIfwFile(path, xmlContent)
             else -> false
         }
 
         override fun deleteIfwFile(path: String): Boolean = when (privilege.mode) {
-            RulesBackendMode.SHIZUKU_ROOT -> HShizuku.deleteIfwFile(path)
+            RulesBackendMode.SHIZUKU_ROOT -> HDaemon.deleteIfwFile(path)
             RulesBackendMode.ROOT -> HShell.deleteIfwFile(path)
             else -> false
         }
 
         override fun listIfwFiles(): List<String> = when (privilege.mode) {
-            RulesBackendMode.SHIZUKU_ROOT -> HShizuku.listIfwFiles()
+            RulesBackendMode.SHIZUKU_ROOT -> HDaemon.listIfwFiles()
             RulesBackendMode.ROOT -> HShell.listIfwFiles()
             else -> emptyList()
         }

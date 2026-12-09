@@ -1,4 +1,4 @@
-package com.sanctum.tower.terminal.shizuku
+package com.sanctum.tower.terminal.daemon
 
 import android.app.Service
 import android.content.Intent
@@ -7,7 +7,6 @@ import android.os.IBinder
 import android.os.Parcel
 import android.os.ParcelFileDescriptor
 import android.os.Process
-import android.util.Log
 import androidx.annotation.Keep
 import com.termux.terminal.JNI
 import java.io.File
@@ -18,11 +17,10 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.system.exitProcess
 
 @Keep
-class ShizukuPtyService : Service() {
+class DaemonPtyService : Service() {
 
     companion object {
-        private const val TAG = "ShizukuPtyService"
-        const val DESCRIPTOR = "com.sanctum.tower.terminal.shizuku.IShizukuPtyService"
+        const val DESCRIPTOR = "com.sanctum.tower.terminal.daemon.IDaemonPtyService"
 
         const val TRANSACTION_START_PTY = IBinder.FIRST_CALL_TRANSACTION + 1
         const val TRANSACTION_RESIZE = IBinder.FIRST_CALL_TRANSACTION + 2
@@ -30,8 +28,8 @@ class ShizukuPtyService : Service() {
         const val TRANSACTION_CLOSE_PTY = IBinder.FIRST_CALL_TRANSACTION + 4
         const val TRANSACTION_DESTROY = IBinder.FIRST_CALL_TRANSACTION + 5
 
-        // Shizuku default destroy transaction code
-        private const val SHIZUKU_DESTROY_TRANSACTION = 16777115
+        // Daemon default destroy transaction code
+        private const val DAEMON_DESTROY_TRANSACTION = 16777115
     }
 
     private var masterFd: Int = -1
@@ -90,7 +88,7 @@ class ShizukuPtyService : Service() {
                     return true
                 }
 
-                TRANSACTION_DESTROY, SHIZUKU_DESTROY_TRANSACTION -> {
+                TRANSACTION_DESTROY, DAEMON_DESTROY_TRANSACTION -> {
                     closePty()
                     destroy()
                     return true
@@ -175,7 +173,7 @@ class ShizukuPtyService : Service() {
             val appOut = ParcelFileDescriptor.AutoCloseOutputStream(stdoutPipe)
             runCatching {
                 val priv = if (Process.myUid() == 0) "root" else "adb"
-                val banner = "[Veritas] Shizuku shell active ($priv, uid=${Process.myUid()}) | rish: /data/data/com.termux/files/usr/bin/rish\r\n"
+                val banner = "[Veritas] Daemon shell active ($priv, uid=${Process.myUid()}) | rish: /data/data/com.termux/files/usr/bin/rish\r\n"
                 appOut.write(banner.toByteArray(Charsets.UTF_8))
                 appOut.flush()
             }
@@ -192,7 +190,7 @@ class ShizukuPtyService : Service() {
                 } catch (_: IOException) {
                 } catch (_: Exception) {
                 }
-            }, "ShizukuPtyIn").apply { isDaemon = true; start() }
+            }, "DaemonPtyIn").apply { isDaemon = true; start() }
 
             pumpThreadOut = Thread({
                 val buffer = ByteArray(4096)
@@ -206,11 +204,10 @@ class ShizukuPtyService : Service() {
                 } catch (_: IOException) {
                 } catch (_: Exception) {
                 }
-            }, "ShizukuPtyOut").apply { isDaemon = true; start() }
+            }, "DaemonPtyOut").apply { isDaemon = true; start() }
 
             return shellPid
         } else {
-            // Clean-room fallback if native lib is unavailable
             val pb = ProcessBuilder("/system/bin/sh", "-l")
                 .directory(File("/data/local/tmp"))
             for (entry in env) {
@@ -224,7 +221,7 @@ class ShizukuPtyService : Service() {
             val appOut = ParcelFileDescriptor.AutoCloseOutputStream(stdoutPipe)
             runCatching {
                 val priv = if (Process.myUid() == 0) "root" else "adb"
-                val banner = "[Veritas] Shizuku shell active ($priv, uid=${Process.myUid()}) | rish: /data/data/com.termux/files/usr/bin/rish\r\n"
+                val banner = "[Veritas] Daemon shell active ($priv, uid=${Process.myUid()}) | rish: /data/data/com.termux/files/usr/bin/rish\r\n"
                 appOut.write(banner.toByteArray(Charsets.UTF_8))
                 appOut.flush()
             }
@@ -243,7 +240,7 @@ class ShizukuPtyService : Service() {
                 } catch (_: IOException) {
                 } catch (_: Exception) {
                 }
-            }, "ShizukuPbIn").apply { isDaemon = true; start() }
+            }, "DaemonPbIn").apply { isDaemon = true; start() }
 
             pumpThreadOut = Thread({
                 val buffer = ByteArray(4096)
@@ -257,7 +254,7 @@ class ShizukuPtyService : Service() {
                 } catch (_: IOException) {
                 } catch (_: Exception) {
                 }
-            }, "ShizukuPbOut").apply { isDaemon = true; start() }
+            }, "DaemonPbOut").apply { isDaemon = true; start() }
 
             return 2000
         }

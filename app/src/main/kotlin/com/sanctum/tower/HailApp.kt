@@ -19,7 +19,7 @@ import com.sanctum.tower.shield.BlocklistManager
 import com.sanctum.tower.shield.ShieldUpdateWorker
 import com.sanctum.tower.utils.CrashLogger
 import com.sanctum.tower.utils.HDhizuku
-import com.sanctum.tower.utils.HShizuku
+import com.sanctum.tower.utils.HDaemon
 import com.sanctum.tower.utils.HTarget
 import org.lsposed.hiddenapibypass.HiddenApiBypass
 
@@ -32,7 +32,7 @@ class HailApp : Application() {
         BlocklistManager.get(this).preloadAsync()
         ShieldUpdateWorker.syncSchedule(this)
         if (HTarget.P) runCatching { HiddenApiBypass.setHiddenApiExemptions("") }
-        HShizuku.registerBinderListeners()
+        HDaemon.registerBinderListeners()
         registerPackageRemovedReceiver()
         // DirtyDataUpdater.update(app)
         if (!HTarget.S) runCatching { setAppTheme(HailData.appTheme) }

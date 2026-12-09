@@ -1,4 +1,4 @@
-package com.sanctum.tower.shizuku.adb
+package com.sanctum.tower.daemon.adb
 
 open class AdbException : Exception {
     constructor(message: String, cause: Throwable?) : super(message, cause)

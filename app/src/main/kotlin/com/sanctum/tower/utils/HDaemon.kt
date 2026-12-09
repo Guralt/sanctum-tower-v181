@@ -28,11 +28,11 @@ import rikka.shizuku.Shizuku
 import rikka.shizuku.ShizukuBinderWrapper
 import rikka.shizuku.SystemServiceHelper
 
-object HShizuku {
-    const val SHIZUKU_MANAGER_PACKAGE = BuildConfig.APPLICATION_ID
+object HDaemon {
+    const val DAEMON_MANAGER_PACKAGE = BuildConfig.APPLICATION_ID
     const val LEGACY_SHIZUKU_PACKAGE = "moe.shizuku.privileged.api"
 
-    enum class ShizukuStatus {
+    enum class DaemonStatus {
         NOT_INSTALLED,
         SERVER_NOT_RUNNING,
         PERMISSION_DENIED,
@@ -88,15 +88,15 @@ object HShizuku {
         val pm = context.applicationContext.packageManager
         return runCatching {
             if (HTarget.T) {
-                pm.getPackageInfo(SHIZUKU_MANAGER_PACKAGE, PackageManager.PackageInfoFlags.of(0L))
+                pm.getPackageInfo(DAEMON_MANAGER_PACKAGE, PackageManager.PackageInfoFlags.of(0L))
             } else {
                 @Suppress("DEPRECATION")
-                pm.getPackageInfo(SHIZUKU_MANAGER_PACKAGE, 0)
+                pm.getPackageInfo(DAEMON_MANAGER_PACKAGE, 0)
             }
         }.isSuccess
     }
 
-    fun isExternalShizukuInstalled(context: Context = HailApp.app): Boolean {
+    fun isExternalDaemonInstalled(context: Context = HailApp.app): Boolean {
         val pm = context.applicationContext.packageManager
         return runCatching {
             if (HTarget.T) {
@@ -108,31 +108,30 @@ object HShizuku {
         }.isSuccess
     }
 
-    fun getStatus(context: Context = HailApp.app): ShizukuStatus {
+    fun getStatus(context: Context = HailApp.app): DaemonStatus {
         val alive = runCatching { Shizuku.pingBinder() }.getOrDefault(false)
         binderAlive = alive
         if (!alive) {
-            // Sanctum Tower embeds its own Shizuku server, so if binder is dead the server simply isn't running.
-            return ShizukuStatus.SERVER_NOT_RUNNING
+            return DaemonStatus.SERVER_NOT_RUNNING
         }
         val granted = runCatching {
             Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
         }.getOrDefault(false)
-        return if (granted) ShizukuStatus.READY else ShizukuStatus.PERMISSION_DENIED
+        return if (granted) DaemonStatus.READY else DaemonStatus.PERMISSION_DENIED
     }
 
     fun getUnavailableReason(context: Context): String? = when (getStatus(context)) {
-        ShizukuStatus.READY -> null
-        ShizukuStatus.NOT_INSTALLED -> context.getString(R.string.uninstall_reason_shizuku_not_running)
-        ShizukuStatus.SERVER_NOT_RUNNING -> context.getString(R.string.uninstall_reason_shizuku_not_running)
-        ShizukuStatus.PERMISSION_DENIED -> context.getString(R.string.uninstall_reason_shizuku_permission_denied)
+        DaemonStatus.READY -> null
+        DaemonStatus.NOT_INSTALLED -> context.getString(R.string.uninstall_reason_shizuku_not_running)
+        DaemonStatus.SERVER_NOT_RUNNING -> context.getString(R.string.uninstall_reason_shizuku_not_running)
+        DaemonStatus.PERMISSION_DENIED -> context.getString(R.string.uninstall_reason_shizuku_permission_denied)
     }
 
     fun getEndReasonMessage(context: Context): String = when (getStatus(context)) {
-        ShizukuStatus.NOT_INSTALLED -> context.getString(R.string.uninstall_reason_shizuku_not_running)
-        ShizukuStatus.PERMISSION_DENIED -> context.getString(R.string.uninstall_reason_shizuku_permission_denied)
-        ShizukuStatus.SERVER_NOT_RUNNING -> context.getString(R.string.uninstall_reason_shizuku_not_running)
-        ShizukuStatus.READY -> context.getString(R.string.shizuku_server_stopped)
+        DaemonStatus.NOT_INSTALLED -> context.getString(R.string.uninstall_reason_shizuku_not_running)
+        DaemonStatus.PERMISSION_DENIED -> context.getString(R.string.uninstall_reason_shizuku_permission_denied)
+        DaemonStatus.SERVER_NOT_RUNNING -> context.getString(R.string.uninstall_reason_shizuku_not_running)
+        DaemonStatus.READY -> context.getString(R.string.shizuku_server_stopped)
     }
 
     val isRoot get() = runCatching { Shizuku.pingBinder() && Shizuku.getUid() == 0 }.getOrDefault(false)
@@ -144,7 +143,7 @@ object HShizuku {
     }
 
     private fun asInterface(className: String, serviceName: String): Any {
-        if (!Shizuku.pingBinder()) throw IllegalStateException("Shizuku binder unavailable")
+        if (!Shizuku.pingBinder()) throw IllegalStateException("Daemon binder unavailable")
         val binder = SystemServiceHelper.getSystemService(serviceName)
             ?: throw IllegalStateException("System service unavailable: $serviceName")
         return asInterface(className, binder)
@@ -727,8 +726,8 @@ object HShizuku {
     }
 
     fun execute(command: String, root: Boolean = isRoot): Pair<Int, String?> = runCatching {
-        if (!Shizuku.pingBinder()) throw IllegalStateException("Shizuku binder unavailable")
-        val binder = Shizuku.getBinder() ?: throw IllegalStateException("Shizuku binder is null")
+        if (!Shizuku.pingBinder()) throw IllegalStateException("Daemon binder unavailable")
+        val binder = Shizuku.getBinder() ?: throw IllegalStateException("Daemon binder is null")
         val proc = IShizukuService.Stub.asInterface(binder)
             .newProcess(arrayOf(if (root) "su" else "sh"), null, null)
         try {

@@ -222,7 +222,7 @@ class VeritasTerminalService : Service() {
         activeInstance = this
         VeritasStorageMigration.migrateIfNeeded(this)
         activeCursorStyle = VeritasPropertiesLoader.load(this).cursorStyle
-        com.sanctum.tower.terminal.shizuku.ShizukuRishBridge.ensureStartedAndInstalled(this)
+        com.sanctum.tower.terminal.daemon.DaemonRishBridge.ensureStartedAndInstalled(this)
         createTerminalNotificationChannel()
         overlayController = VeritasSessionsOverlayController(
             context = this,
@@ -328,7 +328,7 @@ class VeritasTerminalService : Service() {
             val props = VeritasPropertiesLoader.load(this)
             activeCursorStyle = props.cursorStyle
             SanctumBootstrapInstaller.ensureSessionStartupFiles(this)
-            com.sanctum.tower.terminal.shizuku.ShizukuRishBridge.ensureStartedAndInstalled(this)
+            com.sanctum.tower.terminal.daemon.DaemonRishBridge.ensureStartedAndInstalled(this)
             SanctumShellEnvironment.ensureProotRuntimeLibs(this)
             SanctumBootstrapInstaller.ensureGuestAptCacheDirsIfNeeded(this)
             val prootBinary =
@@ -422,17 +422,17 @@ class VeritasTerminalService : Service() {
         }
     }
 
-    fun createShizukuSession(
+    fun createDaemonSession(
         label: String,
         transport: TerminalTransport
     ): Result<SessionEntry> {
-        com.sanctum.tower.terminal.shizuku.ShizukuRishBridge.ensureStartedAndInstalled(this)
+        com.sanctum.tower.terminal.daemon.DaemonRishBridge.ensureStartedAndInstalled(this)
         return runCatching {
             if (sessions.isEmpty()) {
                 nextSessionNumber = 1
             }
             val sessionNumber = nextSessionNumber++
-            val safeLabel = label.trim().ifEmpty { "Shizuku shell $sessionNumber" }
+            val safeLabel = label.trim().ifEmpty { "Elevated shell $sessionNumber" }
 
             val newSession = TerminalSession(
                 transport,

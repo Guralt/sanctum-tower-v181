@@ -66,10 +66,10 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
     private var savedScrollingBehavior: CoordinatorLayout.Behavior<*>? = null
     private var lastSelectedTabId: Int = R.id.nav_home
     private var pendingOpenMirage: Boolean = false
-    private var pendingOpenShizuku: Boolean = false
+    private var pendingOpenDaemon: Boolean = false
 
     companion object {
-        const val EXTRA_OPEN_SHIZUKU = "com.sanctum.tower.EXTRA_OPEN_SHIZUKU"
+        const val EXTRA_OPEN_DAEMON = "com.sanctum.tower.EXTRA_OPEN_DAEMON"
     }
 
     var isImmersiveBrowserMode: Boolean = false
@@ -151,15 +151,15 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
             pendingOpenMirage = true
             navigateToMirageIfPending()
         }
-        if (intent?.getBooleanExtra(EXTRA_OPEN_SHIZUKU, false) == true) {
-            intent.removeExtra(EXTRA_OPEN_SHIZUKU)
-            pendingOpenShizuku = true
+        if (intent?.getBooleanExtra(EXTRA_OPEN_DAEMON, false) == true) {
+            intent.removeExtra(EXTRA_OPEN_DAEMON)
+            pendingOpenDaemon = true
             navigateToMirageIfPending()
         }
     }
 
     private fun navigateToMirageIfPending() {
-        if ((!pendingOpenMirage && !pendingOpenShizuku) || supportFragmentManager.isStateSaved) return
+        if ((!pendingOpenMirage && !pendingOpenDaemon) || supportFragmentManager.isStateSaved) return
         val navHostFragment = supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as? NavHostFragment
         val navController = navHostFragment?.navController ?: return
         if (pendingOpenMirage) {
@@ -176,9 +176,9 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
                 runCatching { navController.navigate(R.id.nav_vpn, null, options) }
             }
         }
-        if (pendingOpenShizuku) {
-            pendingOpenShizuku = false
-            openSanctumShizukuScreen()
+        if (pendingOpenDaemon) {
+            pendingOpenDaemon = false
+            openSanctumDaemonScreen()
         }
         syncTabSelection(navController.currentDestination?.id)
     }
@@ -256,13 +256,13 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
         val baseFabMargin = resources.getDimensionPixelSize(R.dimen.fab_margin)
         dockBackdropView = bottomDockBackdrop
         (bottomDockContainer as? com.sanctum.tower.views.FloatingGlassDockLayout)?.onCenterPullUp = {
-            openSanctumShizukuScreen()
+            openSanctumDaemonScreen()
         }
-        shizukuPullHandle?.setOnClickListener {
-            openSanctumShizukuScreen()
+        daemonPullHandle?.setOnClickListener {
+            openSanctumDaemonScreen()
         }
-        navRail?.headerView?.findViewById<View>(R.id.nav_rail_shizuku_trigger)?.setOnClickListener {
-            openSanctumShizukuScreen()
+        navRail?.headerView?.findViewById<View>(R.id.nav_rail_daemon_trigger)?.setOnClickListener {
+            openSanctumDaemonScreen()
         }
         bottomDockContainer?.let { dock ->
             dock.applyDefaultInsetter { marginRelative(isRtl, start = true, end = true, bottom = true) }
@@ -394,13 +394,13 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
             }.setNegativeButton(android.R.string.cancel, null).show()
     }
 
-    fun openSanctumShizukuScreen() {
+    fun openSanctumDaemonScreen() {
         if (supportFragmentManager.isStateSaved) return
         val navHostFragment = supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as? NavHostFragment
         val navController = navHostFragment?.navController ?: return
-        if (navController.currentDestination?.id == R.id.nav_shizuku) return
+        if (navController.currentDestination?.id == R.id.nav_daemon) return
         runCatching {
-            navController.navigate(R.id.action_global_sanctum_shizuku)
+            navController.navigate(R.id.action_global_sanctum_daemon)
         }
     }
 
@@ -411,9 +411,27 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
         if (shouldImmersive != isImmersiveBrowserMode) {
             setImmersiveBrowserMode(shouldImmersive)
         }
-        val isShizukuPullUp = destination.id == R.id.nav_shizuku
+        val isDaemonHome = destination.id == R.id.nav_daemon
+        val isDaemonFlow = isDaemonHome || destination.id == R.id.nav_daemon_clients
         if (!isImmersiveBrowserMode) {
-            bottomDockContainer?.isVisible = !isShizukuPullUp
+            appbar.isVisible = !isDaemonHome
+            bottomDockContainer?.isVisible = !isDaemonFlow
+            navRailBar?.isVisible = !isDaemonFlow
+            contentMainContainer?.let { container ->
+                (container.layoutParams as? CoordinatorLayout.LayoutParams)?.let { lp ->
+                    val targetBehavior = if (isDaemonHome) {
+                        null
+                    } else {
+                        savedScrollingBehavior ?: AppBarLayout.ScrollingViewBehavior()
+                    }
+                    if (lp.behavior !== targetBehavior) {
+                        lp.behavior = targetBehavior
+                        container.layoutParams = lp
+                    }
+                }
+                container.requestLayout()
+                ViewCompat.requestApplyInsets(container)
+            }
         }
         applyFullscreen()
         syncTabSelection(destination.id)

@@ -57,7 +57,7 @@ import com.sanctum.tower.terminal.SanctumTermuxConstants
 import com.sanctum.tower.terminal.VeritasTerminalService
 import com.sanctum.tower.terminal.ssh.SshHandoffPayload
 import com.sanctum.tower.terminal.ssh.SshSessionHandoff
-import com.sanctum.tower.utils.HShizuku
+import com.sanctum.tower.utils.HDaemon
 import com.sanctum.tower.vpn.service.SanctumVpnService
 import com.termux.terminal.TerminalSession
 import com.termux.view.TerminalViewClient
@@ -159,17 +159,17 @@ class TerminalActivity : AppCompatActivity() {
             secondStagePollJob = null
             binding.secondStageBanner.isVisible = false
             binding.sessionEndedBar.isVisible = true
-            val shizukuReason = if (lastAttachedWasShizuku) {
-                lastShizukuDisconnectReason ?: if (!HShizuku.isReady) {
-                    HShizuku.getUnavailableReason(this@TerminalActivity)
+            val daemonReason = if (lastAttachedWasShizuku) {
+                lastShizukuDisconnectReason ?: if (!HDaemon.isReady) {
+                    HDaemon.getUnavailableReason(this@TerminalActivity)
                 } else {
                     null
                 }
             } else {
                 null
             }
-            binding.tvSessionEnded.text = if (!shizukuReason.isNullOrBlank()) {
-                getString(R.string.termux_shizuku_session_ended, shizukuReason)
+            binding.tvSessionEnded.text = if (!daemonReason.isNullOrBlank()) {
+                getString(R.string.termux_shizuku_session_ended, daemonReason)
             } else {
                 getString(R.string.termux_session_ended, lastExitCode)
             }
@@ -314,7 +314,7 @@ class TerminalActivity : AppCompatActivity() {
             if (keyCode == KeyEvent.KEYCODE_ENTER && !currentSession.isRunning) {
                 when {
                     lastAttachedWasSsh -> openSshConnections()
-                    lastAttachedWasShizuku -> startShizukuShellSession()
+                    lastAttachedWasShizuku -> startDaemonShellSession()
                     else -> {
                         terminalService?.stopCurrentSessionForRestart()
                         startTerminalSession()
@@ -439,7 +439,7 @@ class TerminalActivity : AppCompatActivity() {
         setupExtraKeys()
         setupInstallerButtons()
         syncSessionControls()
-        com.sanctum.tower.terminal.shizuku.ShizukuRishBridge.ensureStartedAndInstalled(applicationContext)
+        com.sanctum.tower.terminal.daemon.DaemonRishBridge.ensureStartedAndInstalled(applicationContext)
 
         bindToTerminalService()
     }
@@ -642,8 +642,8 @@ class TerminalActivity : AppCompatActivity() {
                     openSshConnections()
                     true
                 }
-                R.id.action_shizuku_shell -> {
-                    startShizukuShellSession()
+                R.id.action_daemon_shell -> {
+                    startDaemonShellSession()
                     true
                 }
                 R.id.action_sftp_files -> {
@@ -870,7 +870,7 @@ class TerminalActivity : AppCompatActivity() {
         binding.btnRestartShell.setOnClickListener {
             when {
                 lastAttachedWasSsh && currentSession()?.isRunning != true -> openSshConnections()
-                lastAttachedWasShizuku && currentSession()?.isRunning != true -> startShizukuShellSession()
+                lastAttachedWasShizuku && currentSession()?.isRunning != true -> startDaemonShellSession()
                 SanctumBootstrapInstaller.isBootstrapInstalled(this) -> {
                     terminalService?.stopCurrentSessionForRestart()
                     startTerminalSession()
@@ -1071,7 +1071,7 @@ class TerminalActivity : AppCompatActivity() {
         }
     }
 
-    private fun startShizukuShellSession() {
+    private fun startDaemonShellSession() {
         if (isFinishing || isDestroyed) return
         val service = terminalService
         if (service == null) {
@@ -1079,16 +1079,16 @@ class TerminalActivity : AppCompatActivity() {
             return
         }
 
-        when (HShizuku.getStatus(this)) {
-            HShizuku.ShizukuStatus.NOT_INSTALLED,
-            HShizuku.ShizukuStatus.SERVER_NOT_RUNNING -> {
+        when (HDaemon.getStatus(this)) {
+            HDaemon.DaemonStatus.NOT_INSTALLED,
+            HDaemon.DaemonStatus.SERVER_NOT_RUNNING -> {
                 MaterialAlertDialogBuilder(this)
                     .setTitle(R.string.shizuku_not_running_title)
                     .setMessage(R.string.shizuku_error_server_not_running)
                     .setPositiveButton(R.string.shizuku_open_manager) { _, _ ->
                         startActivity(
                             Intent(this, com.sanctum.tower.ui.main.MainActivity::class.java).apply {
-                                putExtra(com.sanctum.tower.ui.main.MainActivity.EXTRA_OPEN_SHIZUKU, true)
+                                putExtra(com.sanctum.tower.ui.main.MainActivity.EXTRA_OPEN_DAEMON, true)
                                 addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
                             }
                         )
@@ -1097,7 +1097,7 @@ class TerminalActivity : AppCompatActivity() {
                     .show()
                 return
             }
-            HShizuku.ShizukuStatus.PERMISSION_DENIED -> {
+            HDaemon.DaemonStatus.PERMISSION_DENIED -> {
                 runCatching {
                     rikka.shizuku.Shizuku.requestPermission(0)
                 }
@@ -1107,7 +1107,7 @@ class TerminalActivity : AppCompatActivity() {
                     .setPositiveButton(R.string.shizuku_open_manager) { _, _ ->
                         startActivity(
                             Intent(this, com.sanctum.tower.ui.main.MainActivity::class.java).apply {
-                                putExtra(com.sanctum.tower.ui.main.MainActivity.EXTRA_OPEN_SHIZUKU, true)
+                                putExtra(com.sanctum.tower.ui.main.MainActivity.EXTRA_OPEN_DAEMON, true)
                                 addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
                             }
                         )
@@ -1116,7 +1116,7 @@ class TerminalActivity : AppCompatActivity() {
                     .show()
                 return
             }
-            HShizuku.ShizukuStatus.READY -> Unit
+            HDaemon.DaemonStatus.READY -> Unit
         }
 
         lastShizukuDisconnectReason = null
@@ -1125,7 +1125,7 @@ class TerminalActivity : AppCompatActivity() {
 
         val appCtx = applicationContext
         lifecycleScope.launch {
-            val result = com.sanctum.tower.terminal.shizuku.ShizukuSessionManager.launchElevatedShell(
+            val result = com.sanctum.tower.terminal.daemon.DaemonSessionManager.launchElevatedShell(
                 context = this@TerminalActivity,
                 onServerDied = { reason ->
                     lastShizukuDisconnectReason = reason
@@ -1138,8 +1138,8 @@ class TerminalActivity : AppCompatActivity() {
             )
 
             when (result) {
-                is com.sanctum.tower.terminal.shizuku.ShizukuLaunchResult.Success -> {
-                    service.createShizukuSession(getString(R.string.termux_session_shizuku_label), result.transport).onSuccess { entry ->
+                is com.sanctum.tower.terminal.daemon.DaemonLaunchResult.Success -> {
+                    service.createDaemonSession(getString(R.string.termux_session_shizuku_label), result.transport).onSuccess { entry ->
                         attachEntryToTerminalView(entry, focusKeyboard = true)
                     }.onFailure { t ->
                         Toast.makeText(
@@ -1149,7 +1149,7 @@ class TerminalActivity : AppCompatActivity() {
                         ).show()
                     }
                 }
-                is com.sanctum.tower.terminal.shizuku.ShizukuLaunchResult.Error -> {
+                is com.sanctum.tower.terminal.daemon.DaemonLaunchResult.Error -> {
                     Toast.makeText(
                         this@TerminalActivity,
                         result.message,
@@ -1242,9 +1242,9 @@ class TerminalActivity : AppCompatActivity() {
             dialog.dismiss()
             openSshConnections()
         }
-        sheetBinding.root.findViewById<View>(R.id.btn_shizuku_sessions)?.setOnClickListener {
+        sheetBinding.root.findViewById<View>(R.id.btn_daemon_sessions)?.setOnClickListener {
             dialog.dismiss()
-            startShizukuShellSession()
+            startDaemonShellSession()
         }
         sheetBinding.btnEnableOverlay.setOnClickListener {
             dialog.dismiss()
@@ -1513,7 +1513,7 @@ class TerminalActivity : AppCompatActivity() {
         super.onResume()
         veritasProperties = com.sanctum.tower.terminal.VeritasPropertiesLoader.load(applicationContext)
         SanctumVpnService.restoreDesiredSessionIfInterrupted(this)
-        com.sanctum.tower.terminal.shizuku.ShizukuRishBridge.ensureStartedAndInstalled(applicationContext)
+        com.sanctum.tower.terminal.daemon.DaemonRishBridge.ensureStartedAndInstalled(applicationContext)
         terminalService?.refreshNotificationAndTile()
         refreshSessionsSheetIfShowing()
         if (currentSession() != null && binding.terminalView.mEmulator != null) {

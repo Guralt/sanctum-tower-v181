@@ -1,6 +1,5 @@
-package com.sanctum.tower.shizuku
+package com.sanctum.tower.daemon
 
-import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.appcompat.app.AppCompatActivity
@@ -41,8 +40,8 @@ import rikka.shizuku.Shizuku
 import rikka.shizuku.ShizukuApiConstants
 
 /**
- * Translucent Blue Archive Night glass confirmation dialog for third-party Shizuku clients
- * requesting access to Sanctum Tower's embedded Shizuku server.
+ * Translucent Blue Archive Night glass confirmation dialog for third-party clients
+ * requesting access to Sanctum Tower's embedded daemon.
  */
 class RequestPermissionActivity : AppCompatActivity() {
 
@@ -103,7 +102,7 @@ class RequestPermissionActivity : AppCompatActivity() {
             }
         }
         setResult(if (allowed) RESULT_OK else RESULT_CANCELED)
-        SanctumShizukuManager.refreshNow(this)
+        SanctumTowerManager.refreshNow(this)
         finish()
     }
 }

@@ -16,12 +16,12 @@ android {
         applicationId = "com.sanctum.tower"
         minSdk = 23
         targetSdk = 36
-        versionCode = 91
-        versionName = "1.89"
+        versionCode = 92
+        versionName = "1.90"
         externalNativeBuild {
             cmake {
                 arguments += "-DANDROID_STL=none"
-                abiFilters("arm64-v8a", "armeabi-v7a")
+                abiFilters("arm64-v8a")
             }
         }
     }
@@ -37,7 +37,7 @@ android {
         abi {
             isEnable = true
             reset()
-            include("arm64-v8a", "armeabi-v7a")
+            include("arm64-v8a")
             isUniversalApk = false
         }
     }

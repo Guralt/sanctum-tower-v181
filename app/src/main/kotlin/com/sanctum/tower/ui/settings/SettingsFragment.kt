@@ -870,19 +870,19 @@ class SettingsFragment : MainFragment(), MenuProvider {
             }
 
             mode.startsWith(HailData.SHIZUKU) -> return runCatching {
-                when (HShizuku.getStatus(requireContext())) {
-                    HShizuku.ShizukuStatus.NOT_INSTALLED,
-                    HShizuku.ShizukuStatus.SERVER_NOT_RUNNING -> {
+                when (HDaemon.getStatus(requireContext())) {
+                    HDaemon.DaemonStatus.NOT_INSTALLED,
+                    HDaemon.DaemonStatus.SERVER_NOT_RUNNING -> {
                         HUI.showToast(R.string.uninstall_reason_shizuku_not_running)
-                        (activity as? MainActivity)?.openSanctumShizukuScreen()
+                        (activity as? MainActivity)?.openSanctumDaemonScreen()
                         false
                     }
-                    HShizuku.ShizukuStatus.READY -> {
-                        if (Shizuku.isPreV11()) throw IllegalStateException("unsupported shizuku version")
+                    HDaemon.DaemonStatus.READY -> {
+                        if (Shizuku.isPreV11()) throw IllegalStateException("unsupported daemon version")
                         true
                     }
-                    HShizuku.ShizukuStatus.PERMISSION_DENIED -> {
-                        if (Shizuku.isPreV11()) throw IllegalStateException("unsupported shizuku version")
+                    HDaemon.DaemonStatus.PERMISSION_DENIED -> {
+                        if (Shizuku.isPreV11()) throw IllegalStateException("unsupported daemon version")
                         if (Shizuku.shouldShowRequestPermissionRationale()) {
                             HUI.showToast(R.string.uninstall_reason_shizuku_permission_denied)
                             false
@@ -905,7 +905,7 @@ class SettingsFragment : MainFragment(), MenuProvider {
                                         rememberState.value = mode
                                     } else {
                                         HUI.showToast(
-                                            HShizuku.getUnavailableReason(requireContext())
+                                            HDaemon.getUnavailableReason(requireContext())
                                                 ?: getString(R.string.uninstall_reason_shizuku_permission_denied)
                                         )
                                     }
@@ -917,7 +917,7 @@ class SettingsFragment : MainFragment(), MenuProvider {
                 }
             }.getOrElse {
                 HLog.e(it)
-                val reason = HShizuku.getUnavailableReason(requireContext())
+                val reason = HDaemon.getUnavailableReason(requireContext())
                 if (reason != null) {
                     HUI.showToast(reason)
                 } else {

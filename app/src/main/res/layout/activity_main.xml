@@ -53,7 +53,7 @@
             app:menu="@menu/nav_main" />
 
         <FrameLayout
-            android:id="@+id/shizuku_pull_handle"
+            android:id="@+id/daemon_pull_handle"
             android:layout_width="72dp"
             android:layout_height="18dp"
             android:layout_gravity="top|center_horizontal"

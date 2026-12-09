@@ -159,13 +159,26 @@
         android:label="@string/neural_transfer_title" />
 
     <fragment
-        android:id="@+id/nav_shizuku"
-        android:name="com.sanctum.tower.ui.shizuku.SanctumShizukuFragment"
-        android:label="@string/sanctum_shizuku_title" />
+        android:id="@+id/nav_daemon"
+        android:name="com.sanctum.tower.ui.daemon.SanctumTowerFragment"
+        android:label="@string/sanctum_shizuku_title">
+        <action
+            android:id="@+id/action_daemon_to_clients"
+            app:destination="@id/nav_daemon_clients"
+            app:enterAnim="@anim/slide_up_enter"
+            app:exitAnim="@anim/fade_hold"
+            app:popEnterAnim="@anim/fade_hold"
+            app:popExitAnim="@anim/slide_down_exit" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/nav_daemon_clients"
+        android:name="com.sanctum.tower.ui.daemon.DaemonClientsFragment"
+        android:label="@string/daemon_clients_screen_title" />
 
     <action
-        android:id="@+id/action_global_sanctum_shizuku"
-        app:destination="@id/nav_shizuku"
+        android:id="@+id/action_global_sanctum_daemon"
+        app:destination="@id/nav_daemon"
         app:enterAnim="@anim/slide_up_enter"
         app:exitAnim="@anim/fade_hold"
         app:launchSingleTop="true"

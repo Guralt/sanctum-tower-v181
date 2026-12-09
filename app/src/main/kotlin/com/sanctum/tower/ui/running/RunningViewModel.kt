@@ -18,7 +18,7 @@ import com.sanctum.tower.running.ProcessParser
 import com.sanctum.tower.utils.AppIconCache
 import com.sanctum.tower.utils.HPackages
 import com.sanctum.tower.utils.HShell
-import com.sanctum.tower.utils.HShizuku
+import com.sanctum.tower.utils.HDaemon
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -171,7 +171,7 @@ class RunningViewModel : ViewModel() {
                 }.getOrDefault(false)
                 when {
                     !ready -> RunningPrivilege.READ_ONLY
-                    HShizuku.isRoot -> RunningPrivilege.SHIZUKU_ROOT
+                    HDaemon.isRoot -> RunningPrivilege.SHIZUKU_ROOT
                     else -> RunningPrivilege.SHIZUKU_ADB
                 }
             }
@@ -193,7 +193,7 @@ class RunningViewModel : ViewModel() {
                     Shizuku.pingBinder() && Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
                 }.getOrDefault(false)
                 when {
-                    shizukuReady && HShizuku.isRoot -> RunningPrivilege.SHIZUKU_ROOT
+                    shizukuReady && HDaemon.isRoot -> RunningPrivilege.SHIZUKU_ROOT
                     shizukuReady -> RunningPrivilege.SHIZUKU_ADB
                     HPackages.isPrivilegedApp(BuildConfig.APPLICATION_ID) -> RunningPrivilege.PRIVAPP
                     else -> RunningPrivilege.READ_ONLY
@@ -213,7 +213,7 @@ class RunningViewModel : ViewModel() {
 
         override fun queryFrameworkProcesses(): List<ProcessBackend.FrameworkProcessRecord> {
             val privilegedList = if (privilege.isShizuku) {
-                HShizuku.getRunningAppProcesses()
+                HDaemon.getRunningAppProcesses()
             } else {
                 emptyList()
             }
@@ -235,7 +235,7 @@ class RunningViewModel : ViewModel() {
 
         override fun executePsCommand(): String? = when (privilege) {
             RunningPrivilege.SHIZUKU_ROOT,
-            RunningPrivilege.SHIZUKU_ADB -> HShizuku.executePs()
+            RunningPrivilege.SHIZUKU_ADB -> HDaemon.executePs()
             RunningPrivilege.ROOT -> HShell.executePs()
             RunningPrivilege.PRIVAPP,
             RunningPrivilege.READ_ONLY -> null
@@ -244,7 +244,7 @@ class RunningViewModel : ViewModel() {
         override fun queryPssKbBatch(pids: IntArray): Map<Int, Long> {
             if (pids.isEmpty()) return emptyMap()
             val memInfos = if (privilege.isShizuku) {
-                HShizuku.getProcessMemoryInfo(pids)
+                HDaemon.getProcessMemoryInfo(pids)
             } else {
                 runCatching { am?.getProcessMemoryInfo(pids) }.getOrNull()
             } ?: return emptyMap()

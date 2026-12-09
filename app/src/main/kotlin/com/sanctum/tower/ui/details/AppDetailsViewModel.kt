@@ -37,7 +37,7 @@ import com.sanctum.tower.utils.AppIconCache
 import com.sanctum.tower.utils.HPackages
 import com.sanctum.tower.utils.HPolicy
 import com.sanctum.tower.utils.HShell
-import com.sanctum.tower.utils.HShizuku
+import com.sanctum.tower.utils.HDaemon
 import com.sanctum.tower.utils.HTarget
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -621,7 +621,7 @@ class AppDetailsViewModel : ViewModel() {
                 }
 
                 mode.startsWith(HailData.SHIZUKU) -> {
-                    val reason = HShizuku.getUnavailableReason(context)
+                    val reason = HDaemon.getUnavailableReason(context)
                     if (reason == null) true to null else false to reason
                 }
 
@@ -646,7 +646,7 @@ class AppDetailsViewModel : ViewModel() {
             }
 
             mode.startsWith(HailData.SHIZUKU) -> {
-                val reason = HShizuku.getUnavailableReason(context)
+                val reason = HDaemon.getUnavailableReason(context)
                 if (reason == null) Triple(true, null, false)
                 else Triple(false, reason, false)
             }

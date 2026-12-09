@@ -1,18 +1,18 @@
-package com.sanctum.tower.shizuku
+package com.sanctum.tower.daemon
 
 import android.content.Context
 import android.os.Build
 import android.util.Log
-import com.sanctum.tower.shizuku.adb.AdbClient
-import com.sanctum.tower.shizuku.adb.AdbException
-import com.sanctum.tower.shizuku.adb.AdbInvalidPairingCodeException
-import com.sanctum.tower.shizuku.adb.AdbKey
-import com.sanctum.tower.shizuku.adb.AdbKeyException
-import com.sanctum.tower.shizuku.adb.AdbPairingClient
-import com.sanctum.tower.shizuku.adb.AdbPairingRequiredException
-import com.sanctum.tower.shizuku.adb.PreferenceAdbKeyStore
+import com.sanctum.tower.daemon.adb.AdbClient
+import com.sanctum.tower.daemon.adb.AdbException
+import com.sanctum.tower.daemon.adb.AdbInvalidPairingCodeException
+import com.sanctum.tower.daemon.adb.AdbKey
+import com.sanctum.tower.daemon.adb.AdbKeyException
+import com.sanctum.tower.daemon.adb.AdbPairingClient
+import com.sanctum.tower.daemon.adb.AdbPairingRequiredException
+import com.sanctum.tower.daemon.adb.PreferenceAdbKeyStore
 import com.sanctum.tower.shizuku.starter.ShizukuStarterSpec
-import com.sanctum.tower.utils.HShizuku
+import com.sanctum.tower.utils.HDaemon
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -27,7 +27,7 @@ sealed interface AdbOperationResult {
 
 /**
  * Manages Keystore-backed RSA ADB key persistence, live TCP/ADB handshake checks,
- * Wireless Debugging SPAKE2+ TLS-PSK pairing, and TLS starter execution for Sanctum Shizuku.
+ * Wireless Debugging SPAKE2+ TLS-PSK pairing, and TLS starter execution for Sanctum Tower Daemon.
  */
 object AdbPairingManager {
 
@@ -58,8 +58,6 @@ object AdbPairingManager {
 
     /**
      * Verifies a Wireless Debugging port is actively accepting connections right now.
-     * Prevents stale port false-positives (common on Android 11 / Vivo Y20 when Wi-Fi
-     * or Wireless Debugging toggles).
      */
     suspend fun verifyPortReachable(host: String, port: Int): Boolean = withContext(Dispatchers.IO) {
         if (host.isBlank() || port !in 1..65535) return@withContext false
@@ -111,7 +109,7 @@ object AdbPairingManager {
             }
             if (paired) {
                 AdbOperationResult.Success(
-                    "Wireless Debugging pairing succeeded ($cleanHost:$port). Use Connect & Start to launch Sanctum Shizuku."
+                    "Wireless Debugging pairing succeeded ($cleanHost:$port). Use Connect Wireless Debugging to launch the daemon."
                 )
             } else {
                 AdbOperationResult.Error("SPAKE2+ pairing handshake did not complete. Verify the pairing port and code.")
@@ -127,7 +125,7 @@ object AdbPairingManager {
         }
     }
 
-    suspend fun connectAndStartServer(
+    suspend fun connectAndStartDaemon(
         context: Context,
         host: String,
         port: Int
@@ -165,7 +163,7 @@ object AdbPairingManager {
             }
         } catch (_: AdbPairingRequiredException) {
             return@withContext AdbOperationResult.Error(
-                "Wireless Debugging TLS rejected this key. Pair the device first using Pair with Code."
+                "Wireless Debugging TLS rejected this key. Pair the device first using Pair Wireless Debugging."
             )
         } catch (e: AdbException) {
             Log.w(TAG, "ADB client execution failed", e)
@@ -177,16 +175,16 @@ object AdbPairingManager {
 
         repeat(BINDER_WAIT_STEPS) {
             if (runCatching { Shizuku.pingBinder() }.getOrDefault(false)) {
-                HShizuku.refreshReadiness()
-                SanctumShizukuManager.recordServerStarted(
-                    startedWith = "Wireless debugging (LADB)",
+                HDaemon.refreshReadiness()
+                SanctumTowerManager.recordDaemonStarted(
+                    startedWith = "Wireless Debugging",
                     transport = "Wireless ADB TLS",
                     host = cleanHost,
                     port = port,
                     context = appCtx
                 )
                 return@withContext AdbOperationResult.Success(
-                    "Sanctum Shizuku server started via Wireless Debugging ($cleanHost:$port)."
+                    "Sanctum Tower daemon started via Wireless Debugging ($cleanHost:$port)."
                 )
             }
             delay(BINDER_POLL_DELAY_MS)
@@ -194,9 +192,9 @@ object AdbPairingManager {
 
         val detail = outputBuffer.toString().trim().take(240)
         val reason = if (detail.isNotEmpty()) {
-            "Starter ran on $cleanHost:$port, waiting for binder timed out: $detail"
+            "Starter ran on $cleanHost:$port, waiting for daemon timed out: $detail"
         } else {
-            "Starter ran on $cleanHost:$port, but Sanctum Shizuku binder did not attach within timeout."
+            "Starter ran on $cleanHost:$port, but Sanctum Tower daemon did not attach within timeout."
         }
         AdbOperationResult.Error(reason)
     }

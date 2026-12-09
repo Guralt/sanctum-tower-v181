@@ -1,4 +1,4 @@
-package com.sanctum.tower.shizuku.adb
+package com.sanctum.tower.daemon.adb
 
 object AdbProtocol {
     const val A_SYNC = 0x434e5953

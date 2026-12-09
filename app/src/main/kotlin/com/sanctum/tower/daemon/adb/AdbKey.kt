@@ -1,4 +1,4 @@
-package com.sanctum.tower.shizuku.adb
+package com.sanctum.tower.daemon.adb
 
 import android.annotation.SuppressLint
 import android.content.Context

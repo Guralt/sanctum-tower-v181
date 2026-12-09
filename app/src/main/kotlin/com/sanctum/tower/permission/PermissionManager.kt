@@ -11,7 +11,7 @@ import com.sanctum.tower.app.HailData
 import com.sanctum.tower.utils.HPackages
 import com.sanctum.tower.utils.HPolicy
 import com.sanctum.tower.utils.HShell
-import com.sanctum.tower.utils.HShizuku
+import com.sanctum.tower.utils.HDaemon
 import com.sanctum.tower.utils.HTarget
 import rikka.shizuku.Shizuku
 
@@ -222,7 +222,7 @@ object PermissionManager {
     ): Boolean {
         if (!privilege.canTogglePermissions) return false
         return when (privilege.backend) {
-            PrivilegeBackend.SHIZUKU -> HShizuku.setRuntimePermission(packageName, permissionName, granted)
+            PrivilegeBackend.SHIZUKU -> HDaemon.setRuntimePermission(packageName, permissionName, granted)
             PrivilegeBackend.ROOT -> HShell.setRuntimePermission(packageName, permissionName, granted)
             PrivilegeBackend.DEVICE_OWNER -> HPolicy.setPermissionGrantState(packageName, permissionName, granted)
             PrivilegeBackend.PRIVILEGED_APP, PrivilegeBackend.READ_ONLY -> false
@@ -238,7 +238,7 @@ object PermissionManager {
         if (!privilege.canToggleAppOps) return false
         val (targetOpCode, targetOpName, targetCliName) = resolveTargetAppOp(entry)
         return when (privilege.backend) {
-            PrivilegeBackend.SHIZUKU -> HShizuku.setAppOpMode(
+            PrivilegeBackend.SHIZUKU -> HDaemon.setAppOpMode(
                 packageName = packageName,
                 opName = targetOpName,
                 cliName = targetCliName,
@@ -325,13 +325,13 @@ object PermissionManager {
         byCliName: MutableMap<String, AppOpSnapshot>
     ) {
         val opCodes = catalog.map { it.opCode }.toIntArray()
-        val rawPair = HShizuku.queryRawAppOps(packageName, opCodes)
+        val rawPair = HDaemon.queryRawAppOps(packageName, opCodes)
         if (rawPair != null) {
             AppOpEntryExtractor.collectFromPackageOps(rawPair.first, byCode, byOpName)
             AppOpEntryExtractor.collectFromPackageOps(rawPair.second, byCode, byOpName)
             return
         }
-        val cliOutput = HShizuku.getAppOpsOutput(packageName)
+        val cliOutput = HDaemon.getAppOpsOutput(packageName)
         if (cliOutput != null) {
             parseAppOpsCliOutput(cliOutput, catalog, byCliName)
         } else {

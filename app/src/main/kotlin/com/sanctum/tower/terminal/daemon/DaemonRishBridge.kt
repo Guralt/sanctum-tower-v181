@@ -1,11 +1,11 @@
-package com.sanctum.tower.terminal.shizuku
+package com.sanctum.tower.terminal.daemon
 
 import android.content.Context
 import android.system.Os
 import android.util.Base64
 import android.util.Log
 import com.sanctum.tower.terminal.SanctumTermuxConstants
-import com.sanctum.tower.utils.HShizuku
+import com.sanctum.tower.utils.HDaemon
 import moe.shizuku.server.IShizukuService
 import rikka.shizuku.Shizuku
 import java.io.BufferedInputStream
@@ -21,15 +21,15 @@ import java.security.SecureRandom
 import java.util.Locale
 import java.util.concurrent.Executors
 
-object ShizukuRishBridge {
-    private const val TAG = "ShizukuRishBridge"
+object DaemonRishBridge {
+    private const val TAG = "DaemonRishBridge"
     private const val MAX_HEADER_BYTES = 64 * 1024
     private const val MAX_BODY_BYTES = 8 * 1024 * 1024
     private const val SOCKET_TIMEOUT_MS = 30_000
 
     private val lock = Any()
     private val executor = Executors.newCachedThreadPool { runnable ->
-        Thread(runnable, "ShizukuRishWorker").apply { isDaemon = true }
+        Thread(runnable, "DaemonRishWorker").apply { isDaemon = true }
     }
 
     @Volatile
@@ -73,7 +73,7 @@ object ShizukuRishBridge {
                 bridgePort = socket.localPort
                 Thread({
                     acceptLoop(socket, appContext)
-                }, "ShizukuRishAccept").apply {
+                }, "DaemonRishAccept").apply {
                     isDaemon = true
                     start()
                 }
@@ -126,7 +126,6 @@ object ShizukuRishBridge {
             binDir.mkdirs()
         }
 
-        // Extract bundled rish_shizuku.dex if present in assets alongside the Veritas rish wrapper.
         val dexTarget = SanctumTermuxConstants.hostRishDexFile(context)
         runCatching {
             context.assets.open("rish_shizuku.dex").use { input ->
@@ -263,35 +262,35 @@ object ShizukuRishBridge {
     }
 
     private fun buildStatusLine(appContext: Context): Pair<Int, String> {
-        HShizuku.refreshReadiness()
+        HDaemon.refreshReadiness()
         val rishPath = SanctumTermuxConstants.GUEST_RISH_PATH
-        return when (HShizuku.getStatus(appContext)) {
-            HShizuku.ShizukuStatus.READY -> {
-                val priv = if (HShizuku.isRoot) "root" else "adb"
-                0 to "[Veritas] Sanctum Shizuku: active ($priv) | rish: $rishPath\n"
+        return when (HDaemon.getStatus(appContext)) {
+            HDaemon.DaemonStatus.READY -> {
+                val priv = if (HDaemon.isRoot) "root" else "adb"
+                0 to "[Veritas] Sanctum Tower daemon: active ($priv) | rish: $rishPath\n"
             }
-            HShizuku.ShizukuStatus.NOT_INSTALLED,
-            HShizuku.ShizukuStatus.SERVER_NOT_RUNNING ->
-                1 to "[Veritas] Sanctum Shizuku: server not running — pull up dock to start | rish: $rishPath\n"
-            HShizuku.ShizukuStatus.PERMISSION_DENIED ->
-                13 to "[Veritas] Sanctum Shizuku: permission denied — grant in Sanctum Shizuku | rish: $rishPath\n"
+            HDaemon.DaemonStatus.NOT_INSTALLED,
+            HDaemon.DaemonStatus.SERVER_NOT_RUNNING ->
+                1 to "[Veritas] Sanctum Tower daemon: not running — pull up dock to start | rish: $rishPath\n"
+            HDaemon.DaemonStatus.PERMISSION_DENIED ->
+                13 to "[Veritas] Sanctum Tower daemon: permission denied — grant in Sanctum Tower | rish: $rishPath\n"
         }
     }
 
     private fun buildStatusReport(appContext: Context): Pair<Int, String> {
-        HShizuku.refreshReadiness()
+        HDaemon.refreshReadiness()
         val rishPath = SanctumTermuxConstants.GUEST_RISH_PATH
-        return when (HShizuku.getStatus(appContext)) {
-            HShizuku.ShizukuStatus.READY -> {
-                val priv = if (HShizuku.isRoot) "root" else "adb"
+        return when (HDaemon.getStatus(appContext)) {
+            HDaemon.DaemonStatus.READY -> {
+                val priv = if (HDaemon.isRoot) "root" else "adb"
                 val uid = runCatching { Shizuku.getUid() }.getOrDefault(-1)
-                0 to "Sanctum Shizuku is active ($priv, uid=$uid, RISH_PRESERVE_ENV=1). rish path: $rishPath\n"
+                0 to "Sanctum Tower daemon is active ($priv, uid=$uid, RISH_PRESERVE_ENV=1). rish path: $rishPath\n"
             }
-            HShizuku.ShizukuStatus.NOT_INSTALLED,
-            HShizuku.ShizukuStatus.SERVER_NOT_RUNNING ->
-                1 to "Sanctum Shizuku server not running — start it from the Sanctum Shizuku screen.\n"
-            HShizuku.ShizukuStatus.PERMISSION_DENIED ->
-                13 to "Sanctum Shizuku permission not granted.\n"
+            HDaemon.DaemonStatus.NOT_INSTALLED,
+            HDaemon.DaemonStatus.SERVER_NOT_RUNNING ->
+                1 to "Sanctum Tower daemon not running — start it from the Sanctum Tower screen.\n"
+            HDaemon.DaemonStatus.PERMISSION_DENIED ->
+                13 to "Sanctum Tower permission not granted.\n"
         }
     }
 
@@ -301,14 +300,14 @@ object ShizukuRishBridge {
         stdinBytes: ByteArray,
         output: OutputStream
     ) {
-        HShizuku.refreshReadiness()
-        val status = HShizuku.getStatus(appContext)
-        if (status != HShizuku.ShizukuStatus.READY) {
+        HDaemon.refreshReadiness()
+        val status = HDaemon.getStatus(appContext)
+        if (status != HDaemon.DaemonStatus.READY) {
             val (exitCode, msg) = when (status) {
-                HShizuku.ShizukuStatus.NOT_INSTALLED,
-                HShizuku.ShizukuStatus.SERVER_NOT_RUNNING -> 1 to "Sanctum Shizuku server not running.\n"
-                HShizuku.ShizukuStatus.PERMISSION_DENIED -> 13 to "Sanctum Shizuku permission denied.\n"
-                HShizuku.ShizukuStatus.READY -> 1 to "Sanctum Shizuku unavailable.\n"
+                HDaemon.DaemonStatus.NOT_INSTALLED,
+                HDaemon.DaemonStatus.SERVER_NOT_RUNNING -> 1 to "Sanctum Tower daemon not running.\n"
+                HDaemon.DaemonStatus.PERMISSION_DENIED -> 13 to "Sanctum Tower permission denied.\n"
+                HDaemon.DaemonStatus.READY -> 1 to "Sanctum Tower daemon unavailable.\n"
             }
             writeResponse(
                 output,
@@ -357,7 +356,7 @@ object ShizukuRishBridge {
             }.getOrNull()
         } else null
 
-        val shellBin = if (HShizuku.isRoot) "su" else "sh"
+        val shellBin = if (HDaemon.isRoot) "su" else "sh"
         val cmdArray = when {
             argv.isEmpty() -> arrayOf(shellBin)
             argv[0] == "-c" || argv[0] == "-s" || argv[0] == "-l" ->
@@ -367,7 +366,7 @@ object ShizukuRishBridge {
 
         val binder = Shizuku.getBinder()
         if (binder == null || !Shizuku.pingBinder()) {
-            val err = "Sanctum Shizuku server not running.\n".toByteArray(Charsets.UTF_8)
+            val err = "Sanctum Tower daemon not running.\n".toByteArray(Charsets.UTF_8)
             writeResponse(
                 output,
                 200,
@@ -433,8 +432,8 @@ object ShizukuRishBridge {
                 combined
             )
         }.onFailure { t ->
-            HShizuku.refreshReadiness()
-            val reason = HShizuku.getUnavailableReason(appContext)
+            HDaemon.refreshReadiness()
+            val reason = HDaemon.getUnavailableReason(appContext)
                 ?: t.message
                 ?: t.javaClass.simpleName
             val err = "$reason\n".toByteArray(Charsets.UTF_8)
@@ -487,7 +486,6 @@ object ShizukuRishBridge {
                 val hexLen = sizeLine.substringBefore(';').trim()
                 val chunkSize = hexLen.toIntOrNull(16) ?: return null
                 if (chunkSize == 0) {
-                    // consume trailing CRLF after last chunk
                     readCrLfLine(input)
                     break
                 }
@@ -574,7 +572,7 @@ object ShizukuRishBridge {
         SELF_PATH="${SanctumTermuxConstants.GUEST_RISH_PATH}"
 
         if [ ! -r "${'$'}BRIDGE_FILE" ]; then
-            echo "Error: Veritas Sanctum Shizuku bridge is not active. Reopen Veritas terminal and try again." >&2
+            echo "Error: Veritas daemon bridge is not active. Reopen Veritas terminal and try again." >&2
             exit 1
         fi
 
@@ -583,7 +581,7 @@ object ShizukuRishBridge {
         . "${'$'}BRIDGE_FILE"
 
         if [ -z "${'$'}BRIDGE_PORT" ] || [ -z "${'$'}BRIDGE_TOKEN" ]; then
-            echo "Error: Veritas Sanctum Shizuku bridge configuration is incomplete." >&2
+            echo "Error: Veritas daemon bridge configuration is incomplete." >&2
             exit 1
         fi
 
@@ -607,7 +605,7 @@ object ShizukuRishBridge {
                 -D "${'$'}HDR_FILE" -o "${'$'}BODY_FILE" \
                 -H "Authorization: Bearer ${'$'}BRIDGE_TOKEN" \
                 "http://127.0.0.1:${'$'}BRIDGE_PORT/status"; then
-                echo "Error: failed to reach Veritas Sanctum Shizuku bridge." >&2
+                echo "Error: failed to reach Veritas daemon bridge." >&2
                 exit 1
             fi
             cat "${'$'}BODY_FILE"
@@ -667,7 +665,7 @@ object ShizukuRishBridge {
         fi
         CURL_RC=${'$'}?
         if [ "${'$'}CURL_RC" -ne 0 ]; then
-            echo "Error: failed to communicate with Veritas Shizuku bridge (exit ${'$'}CURL_RC)." >&2
+            echo "Error: failed to communicate with Veritas daemon bridge (exit ${'$'}CURL_RC)." >&2
             exit 1
         fi
 

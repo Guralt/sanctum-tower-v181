@@ -4,7 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import com.sanctum.tower.HailApp.Companion.app
-import com.sanctum.tower.utils.HShizuku.setAppRestricted
+import com.sanctum.tower.utils.HDaemon.setAppRestricted
 import com.sanctum.tower.utils.HTarget
 
 class UnsuspendedReceiver : BroadcastReceiver() {

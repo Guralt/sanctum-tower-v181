@@ -1,14 +1,13 @@
-package com.sanctum.tower.terminal.shizuku
+package com.sanctum.tower.terminal.daemon
 
 import android.content.ComponentName
 import android.content.Context
 import android.content.ServiceConnection
-import android.content.pm.PackageManager
 import android.os.IBinder
 import android.os.ParcelFileDescriptor
 import com.sanctum.tower.BuildConfig
 import com.sanctum.tower.R
-import com.sanctum.tower.utils.HShizuku
+import com.sanctum.tower.utils.HDaemon
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -18,13 +17,13 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-sealed interface ShizukuLaunchResult {
+sealed interface DaemonLaunchResult {
     data class Success(
-        val transport: ShizukuTerminalTransport,
+        val transport: DaemonTerminalTransport,
         val pid: Int
-    ) : ShizukuLaunchResult
+    ) : DaemonLaunchResult
 
-    sealed interface Error : ShizukuLaunchResult {
+    sealed interface Error : DaemonLaunchResult {
         val message: String
 
         data class NotInstalled(override val message: String) : Error
@@ -35,14 +34,14 @@ sealed interface ShizukuLaunchResult {
     }
 }
 
-object ShizukuSessionManager {
+object DaemonSessionManager {
 
     private const val BIND_TIMEOUT_MS = 15_000L
 
-    fun isServerRunning(): Boolean =
+    fun isDaemonRunning(): Boolean =
         runCatching { Shizuku.pingBinder() }.getOrDefault(false)
 
-    fun hasPermission(): Boolean = HShizuku.isReady
+    fun hasPermission(): Boolean = HDaemon.isReady
 
     suspend fun launchElevatedShell(
         context: Context,
@@ -51,32 +50,32 @@ object ShizukuSessionManager {
         cellWidthPixels: Int = 0,
         cellHeightPixels: Int = 0,
         onServerDied: (reason: String) -> Unit
-    ): ShizukuLaunchResult = withContext(Dispatchers.IO) {
+    ): DaemonLaunchResult = withContext(Dispatchers.IO) {
         val appContext = context.applicationContext
 
-        when (HShizuku.getStatus(appContext)) {
-            HShizuku.ShizukuStatus.NOT_INSTALLED -> {
-                return@withContext ShizukuLaunchResult.Error.NotInstalled(
+        when (HDaemon.getStatus(appContext)) {
+            HDaemon.DaemonStatus.NOT_INSTALLED -> {
+                return@withContext DaemonLaunchResult.Error.NotInstalled(
                     appContext.getString(R.string.shizuku_not_installed)
                 )
             }
-            HShizuku.ShizukuStatus.SERVER_NOT_RUNNING -> {
-                return@withContext ShizukuLaunchResult.Error.ServerNotRunning(
+            HDaemon.DaemonStatus.SERVER_NOT_RUNNING -> {
+                return@withContext DaemonLaunchResult.Error.ServerNotRunning(
                     appContext.getString(R.string.shizuku_error_server_not_running)
                 )
             }
-            HShizuku.ShizukuStatus.PERMISSION_DENIED -> {
-                return@withContext ShizukuLaunchResult.Error.PermissionDenied(
+            HDaemon.DaemonStatus.PERMISSION_DENIED -> {
+                return@withContext DaemonLaunchResult.Error.PermissionDenied(
                     appContext.getString(R.string.uninstall_reason_shizuku_permission_denied)
                 )
             }
-            HShizuku.ShizukuStatus.READY -> Unit
+            HDaemon.DaemonStatus.READY -> Unit
         }
 
-        val componentName = ComponentName(appContext.packageName, ShizukuPtyService::class.java.name)
+        val componentName = ComponentName(appContext.packageName, DaemonPtyService::class.java.name)
         val args = Shizuku.UserServiceArgs(componentName)
             .daemon(false)
-            .processNameSuffix("shizuku_pty")
+            .processNameSuffix("daemon_pty")
             .debuggable(BuildConfig.DEBUG)
             .version(BuildConfig.VERSION_CODE)
 
@@ -85,8 +84,8 @@ object ShizukuSessionManager {
         val intentionallyClosed = AtomicBoolean(false)
         val notifyDeath = {
             if (!intentionallyClosed.get() && deathNotified.compareAndSet(false, true)) {
-                HShizuku.refreshReadiness()
-                onServerDied(HShizuku.getEndReasonMessage(appContext))
+                HDaemon.refreshReadiness()
+                onServerDied(HDaemon.getEndReasonMessage(appContext))
             }
         }
         try {
@@ -129,9 +128,8 @@ object ShizukuSessionManager {
             }
             binder.linkToDeath(deathRecipient, 0)
 
-            val client = ShizukuPtyClient(binder)
+            val client = DaemonPtyClient(binder)
 
-            // Create anonymous pipes (pipe[0] = read, pipe[1] = write)
             val inPipe = ParcelFileDescriptor.createPipe()
             val outPipe = ParcelFileDescriptor.createPipe()
 
@@ -154,11 +152,10 @@ object ShizukuSessionManager {
                 throw t
             }
 
-            // Close the ends handed over to the service process
             inPipe[0].close()
             outPipe[1].close()
 
-            val transport = ShizukuTerminalTransport(
+            val transport = DaemonTerminalTransport(
                 client = client,
                 stdinPipe = inPipe[1],
                 stdoutPipe = outPipe[0],
@@ -171,13 +168,13 @@ object ShizukuSessionManager {
                 }
             )
 
-            ShizukuLaunchResult.Success(transport, pid)
+            DaemonLaunchResult.Success(transport, pid)
         } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
             intentionallyClosed.set(true)
             connection?.let { conn ->
                 runCatching { Shizuku.unbindUserService(args, conn, true) }
             }
-            ShizukuLaunchResult.Error.BindTimeout(
+            DaemonLaunchResult.Error.BindTimeout(
                 appContext.getString(R.string.shizuku_error_bind_timeout)
             )
         } catch (t: Throwable) {
@@ -185,24 +182,24 @@ object ShizukuSessionManager {
             connection?.let { conn ->
                 runCatching { Shizuku.unbindUserService(args, conn, true) }
             }
-            val unavailable = HShizuku.getUnavailableReason(appContext)
+            val unavailable = HDaemon.getUnavailableReason(appContext)
             if (unavailable != null) {
-                when (HShizuku.getStatus(appContext)) {
-                    HShizuku.ShizukuStatus.NOT_INSTALLED ->
-                        ShizukuLaunchResult.Error.NotInstalled(unavailable)
-                    HShizuku.ShizukuStatus.SERVER_NOT_RUNNING ->
-                        ShizukuLaunchResult.Error.ServerNotRunning(
+                when (HDaemon.getStatus(appContext)) {
+                    HDaemon.DaemonStatus.NOT_INSTALLED ->
+                        DaemonLaunchResult.Error.NotInstalled(unavailable)
+                    HDaemon.DaemonStatus.SERVER_NOT_RUNNING ->
+                        DaemonLaunchResult.Error.ServerNotRunning(
                             appContext.getString(R.string.shizuku_error_server_not_running)
                         )
-                    HShizuku.ShizukuStatus.PERMISSION_DENIED ->
-                        ShizukuLaunchResult.Error.PermissionDenied(unavailable)
-                    HShizuku.ShizukuStatus.READY ->
-                        ShizukuLaunchResult.Error.Generic(
+                    HDaemon.DaemonStatus.PERMISSION_DENIED ->
+                        DaemonLaunchResult.Error.PermissionDenied(unavailable)
+                    HDaemon.DaemonStatus.READY ->
+                        DaemonLaunchResult.Error.Generic(
                             appContext.getString(R.string.shizuku_error_generic, t.message ?: t.javaClass.simpleName)
                         )
                 }
             } else {
-                ShizukuLaunchResult.Error.Generic(
+                DaemonLaunchResult.Error.Generic(
                     appContext.getString(R.string.shizuku_error_generic, t.message ?: t.javaClass.simpleName)
                 )
             }

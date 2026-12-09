@@ -551,14 +551,14 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             MaterialAlertDialogBuilder(activity).setMessage(R.string.msg_guide)
                 .setPositiveButton(android.R.string.ok, null).show()
             return
-        } else if (HailData.workingMode.startsWith(HailData.SHIZUKU) && !HShizuku.isReady) {
+        } else if (HailData.workingMode.startsWith(HailData.SHIZUKU) && !HDaemon.isReady) {
             HUI.showToast(
-                HShizuku.getUnavailableReason(activity) ?: getString(R.string.permission_denied),
+                HDaemon.getUnavailableReason(activity) ?: getString(R.string.permission_denied),
                 isLengthLong = true
             )
             return
         } else if (HailData.workingMode == HailData.MODE_SHIZUKU_HIDE) {
-            runCatching { HShizuku.isRoot }.onSuccess {
+            runCatching { HDaemon.isRoot }.onSuccess {
                 if (!it) {
                     MaterialAlertDialogBuilder(activity).setMessage(R.string.shizuku_hide_adb)
                         .setPositiveButton(android.R.string.ok, null).show()
