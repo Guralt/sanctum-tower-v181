@@ -60,6 +60,11 @@
         android:label="@string/title_one_click" />
 
     <fragment
+        android:id="@+id/nav_dimmer_settings"
+        android:name="com.sanctum.tower.dimmer.DimmerSettingsFragment"
+        android:label="@string/dimmer_title" />
+
+    <fragment
         android:id="@+id/nav_auto_click"
         android:name="com.sanctum.tower.autoclick.ui.AutoClickListFragment"
         android:label="@string/title_auto_click" />

@@ -45,7 +45,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.PowerSettingsNew
 import androidx.compose.material.icons.outlined.QrCode2
@@ -170,20 +169,33 @@ private fun SanctumTowerScreen(
     }
 
     val uiState by SanctumTowerManager.uiState.collectAsState()
-    val pairingEndpoints by mdns.pairingEndpoints.collectAsState()
     val connectEndpoints by mdns.connectEndpoints.collectAsState()
 
-    var showPairingDialog by remember { mutableStateOf(false) }
     var showConnectDialog by remember { mutableStateOf(false) }
-    var showStopConfirm by remember { mutableStateOf(false) }
     var operationBusy by remember { mutableStateOf(false) }
     var clientCounts by remember { mutableStateOf(0 to 0) }
+
+    fun openDeveloperOptions() {
+        runCatching {
+            context.startActivity(
+                Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+            )
+        }
+    }
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) {
             AdbPairingService.start(context)
+            openDeveloperOptions()
+        } else {
+            SanctumTowerManager.setActionMessage(
+                context,
+                context.getString(R.string.adb_pairing_notif_permission_required)
+            )
         }
     }
 
@@ -195,10 +207,10 @@ private fun SanctumTowerScreen(
             ) == PackageManager.PERMISSION_GRANTED
         if (canNotify) {
             AdbPairingService.start(context)
+            openDeveloperOptions()
         } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
-        showPairingDialog = true
     }
 
     LaunchedEffect(uiState?.authorizedClients) {
@@ -234,13 +246,13 @@ private fun SanctumTowerScreen(
 
     val listState = rememberLazyListState()
     val thresholdPx = with(density) { 52.dp.toPx() }
-    val pullUpOffset = remember { Animatable(0f) }
+    val pullDownOffset = remember { Animatable(0f) }
     var hasNavigatedHome by remember { mutableStateOf(false) }
 
     fun finishOrResetPull() {
-        val triggered = pullUpOffset.value >= thresholdPx
+        val triggered = pullDownOffset.value >= thresholdPx
         scope.launch {
-            pullUpOffset.animateTo(0f, animationSpec = tween(durationMillis = 180))
+            pullDownOffset.animateTo(0f, animationSpec = tween(durationMillis = 180))
         }
         if (triggered && !hasNavigatedHome) {
             hasNavigatedHome = true
@@ -251,10 +263,10 @@ private fun SanctumTowerScreen(
     val swipeHomeNestedConnection = remember(thresholdPx) {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                if (available.y > 0f && pullUpOffset.value > 0f) {
-                    val consumedY = minOf(available.y, pullUpOffset.value)
-                    val target = (pullUpOffset.value - consumedY).coerceAtLeast(0f)
-                    scope.launch { pullUpOffset.snapTo(target) }
+                if (available.y < 0f && pullDownOffset.value > 0f) {
+                    val consumedY = maxOf(available.y, -pullDownOffset.value)
+                    val target = (pullDownOffset.value + consumedY).coerceAtLeast(0f)
+                    scope.launch { pullDownOffset.snapTo(target) }
                     return Offset(0f, consumedY)
                 }
                 return Offset.Zero
@@ -266,21 +278,21 @@ private fun SanctumTowerScreen(
                 source: NestedScrollSource
             ): Offset {
                 if (source == NestedScrollSource.UserInput &&
-                    available.y < 0f &&
-                    !listState.canScrollForward
+                    available.y > 0f &&
+                    !listState.canScrollBackward
                 ) {
-                    val target = (pullUpOffset.value + (-available.y))
+                    val target = (pullDownOffset.value + available.y)
                         .coerceIn(0f, thresholdPx * 2.5f)
-                    scope.launch { pullUpOffset.snapTo(target) }
+                    scope.launch { pullDownOffset.snapTo(target) }
                     return Offset(0f, available.y)
                 }
                 return Offset.Zero
             }
 
             override suspend fun onPreFling(available: Velocity): Velocity {
-                if (pullUpOffset.value > 0f) {
-                    val triggered = pullUpOffset.value >= thresholdPx
-                    pullUpOffset.animateTo(0f, animationSpec = tween(durationMillis = 180))
+                if (pullDownOffset.value > 0f) {
+                    val triggered = pullDownOffset.value >= thresholdPx
+                    pullDownOffset.animateTo(0f, animationSpec = tween(durationMillis = 180))
                     if (triggered && !hasNavigatedHome) {
                         hasNavigatedHome = true
                         onNavigateHome()
@@ -291,9 +303,9 @@ private fun SanctumTowerScreen(
             }
 
             override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
-                if (pullUpOffset.value > 0f) {
-                    val triggered = pullUpOffset.value >= thresholdPx
-                    pullUpOffset.animateTo(0f, animationSpec = tween(durationMillis = 180))
+                if (pullDownOffset.value > 0f) {
+                    val triggered = pullDownOffset.value >= thresholdPx
+                    pullDownOffset.animateTo(0f, animationSpec = tween(durationMillis = 180))
                     if (triggered && !hasNavigatedHome) {
                         hasNavigatedHome = true
                         onNavigateHome()
@@ -314,13 +326,35 @@ private fun SanctumTowerScreen(
             .statusBarsPadding()
             .navigationBarsPadding()
             .graphicsLayer {
-                val damped = (pullUpOffset.value * 0.42f).coerceAtMost(thresholdPx)
-                translationY = -damped
+                val damped = (pullDownOffset.value * 0.42f).coerceAtMost(thresholdPx)
+                translationY = damped
             }
     ) {
-        TechCircuitHeader(
-            onRefresh = { SanctumTowerManager.refreshNow(context) }
-        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .pointerInput(thresholdPx) {
+                    detectVerticalDragGestures(
+                        onDragEnd = { finishOrResetPull() },
+                        onDragCancel = {
+                            scope.launch {
+                                pullDownOffset.animateTo(0f, animationSpec = tween(180))
+                            }
+                        },
+                        onVerticalDrag = { _, dragAmount ->
+                            if (dragAmount > 0f || pullDownOffset.value > 0f) {
+                                val next = (pullDownOffset.value + dragAmount)
+                                    .coerceIn(0f, thresholdPx * 2.5f)
+                                scope.launch { pullDownOffset.snapTo(next) }
+                            }
+                        }
+                    )
+                }
+        ) {
+            TechCircuitHeader(
+                onRefresh = { SanctumTowerManager.refreshNow(context) }
+            )
+        }
 
         LazyColumn(
             state = listState,
@@ -331,10 +365,10 @@ private fun SanctumTowerScreen(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            if (diag != null && (diag.externalDaemonInstalled || diag.externalDaemonRunning)) {
+            if (diag != null && diag.externalDaemonRunning) {
                 item {
                     ExternalConflictBanner(
-                        running = diag.externalDaemonRunning,
+                        running = true,
                         onOpenSettings = {
                             runCatching {
                                 context.startActivity(
@@ -360,16 +394,19 @@ private fun SanctumTowerScreen(
                     onClick = {
                         if (operationBusy || diag == null) return@MechanicalPowerModule
                         if (diag.daemonRunning) {
-                            showStopConfirm = true
+                            SanctumTowerManager.stopEmbeddedDaemon(context)
                         } else {
                             val liveEndpoint = connectEndpoints.firstOrNull()
-                            if (liveEndpoint != null) {
+                            val savedEndpoint = SanctumTowerManager.getSavedConnectEndpoint(context)
+                            val targetHost = liveEndpoint?.host ?: savedEndpoint?.first
+                            val targetPort = liveEndpoint?.port ?: savedEndpoint?.second ?: -1
+                            if (!targetHost.isNullOrBlank() && targetPort in 1..65535) {
                                 operationBusy = true
                                 scope.launch {
                                     val result = AdbPairingManager.connectAndStartDaemon(
                                         context = context,
-                                        host = liveEndpoint.host,
-                                        port = liveEndpoint.port
+                                        host = targetHost,
+                                        port = targetPort
                                     )
                                     operationBusy = false
                                     SanctumTowerManager.setActionMessage(
@@ -482,125 +519,9 @@ private fun SanctumTowerScreen(
             }
 
             item {
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(8.dp))
             }
         }
-
-        val pastThreshold = pullUpOffset.value >= thresholdPx
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .pointerInput(thresholdPx) {
-                    detectVerticalDragGestures(
-                        onDragEnd = { finishOrResetPull() },
-                        onDragCancel = {
-                            scope.launch {
-                                pullUpOffset.animateTo(0f, animationSpec = tween(180))
-                            }
-                        },
-                        onVerticalDrag = { _, dragAmount ->
-                            if (dragAmount < 0f || pullUpOffset.value > 0f) {
-                                val next = (pullUpOffset.value - dragAmount)
-                                    .coerceIn(0f, thresholdPx * 2.5f)
-                                scope.launch { pullUpOffset.snapTo(next) }
-                            }
-                        }
-                    )
-                },
-            color = Color.Transparent
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.KeyboardArrowUp,
-                    contentDescription = null,
-                    tint = if (pastThreshold) colors.accent else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = stringResource(R.string.daemon_swipe_up_home_hint),
-                    fontFamily = PixelifySansFontFamily,
-                    fontSize = 11.sp,
-                    color = if (pastThreshold) colors.accent else MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-    }
-
-    if (showStopConfirm) {
-        AlertDialog(
-            onDismissRequest = { showStopConfirm = false },
-            containerColor = colors.glassDialog,
-            title = {
-                Text(
-                    text = stringResource(R.string.sanctum_shizuku_stop_title),
-                    fontFamily = PixelifySansFontFamily
-                )
-            },
-            text = {
-                Text(
-                    text = stringResource(R.string.sanctum_shizuku_stop_message),
-                    fontFamily = DotGothic16FontFamily,
-                    fontSize = 13.sp
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        showStopConfirm = false
-                        SanctumTowerManager.stopEmbeddedDaemon(context)
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = colors.danger)
-                ) {
-                    Text(stringResource(android.R.string.ok))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showStopConfirm = false }) {
-                    Text(stringResource(android.R.string.cancel))
-                }
-            }
-        )
-    }
-
-    if (showPairingDialog) {
-        WirelessPairingDialog(
-            endpoints = pairingEndpoints,
-            onDismiss = { showPairingDialog = false },
-            onPair = { host, port, code ->
-                operationBusy = true
-                scope.launch {
-                    val result = AdbPairingManager.pairWithCode(context, host, port, code)
-                    operationBusy = false
-                    SanctumTowerManager.setActionMessage(
-                        context,
-                        when (result) {
-                            is AdbOperationResult.Success -> result.message
-                            is AdbOperationResult.Error -> result.reason
-                        }
-                    )
-                    if (result is AdbOperationResult.Success) {
-                        AdbPairingService.stop(context)
-                        showPairingDialog = false
-                    }
-                }
-            },
-            onOpenDevOptions = {
-                runCatching {
-                    context.startActivity(
-                        Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS).apply {
-                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        }
-                    )
-                }
-            }
-        )
     }
 
     if (showConnectDialog) {
@@ -1057,133 +978,7 @@ private fun AppsSummaryCard(
     }
 }
 
-@Composable
-private fun WirelessPairingDialog(
-    endpoints: List<DiscoveredAdbEndpoint>,
-    onDismiss: () -> Unit,
-    onPair: (host: String, port: Int, code: String) -> Unit,
-    onOpenDevOptions: () -> Unit
-) {
-    val colors = SanctumTheme.colors
-    var host by remember { mutableStateOf(endpoints.firstOrNull()?.host ?: "127.0.0.1") }
-    var portText by remember { mutableStateOf(endpoints.firstOrNull()?.port?.toString() ?: "") }
-    var codeText by remember { mutableStateOf("") }
 
-    LaunchedEffect(endpoints) {
-        endpoints.firstOrNull()?.let { first ->
-            host = first.host
-            if (portText.isBlank()) {
-                portText = first.port.toString()
-            }
-        }
-    }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = colors.glassDialog,
-        title = {
-            Text(
-                text = stringResource(R.string.sanctum_shizuku_pair_dialog_title),
-                fontFamily = PixelifySansFontFamily
-            )
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    text = stringResource(R.string.sanctum_shizuku_pair_dialog_help),
-                    fontFamily = DotGothic16FontFamily,
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                if (endpoints.isNotEmpty()) {
-                    Text(
-                        text = stringResource(R.string.sanctum_shizuku_discovered_ports),
-                        fontFamily = PixelifySansFontFamily,
-                        fontSize = 11.sp,
-                        color = colors.accent
-                    )
-                    endpoints.forEach { endpoint ->
-                        Surface(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(8.dp))
-                                .clickable {
-                                    host = endpoint.host
-                                    portText = endpoint.port.toString()
-                                },
-                            color = colors.chipBg,
-                            border = BorderStroke(1.dp, colors.glassBorder)
-                        ) {
-                            Text(
-                                text = "${endpoint.serviceName} -> ${endpoint.host}:${endpoint.port}",
-                                fontFamily = DaemonVt323FontFamily,
-                                fontSize = 15.sp,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                            )
-                        }
-                    }
-                }
-                OutlinedTextField(
-                    value = host,
-                    onValueChange = { host = it },
-                    label = { Text(stringResource(R.string.sanctum_shizuku_host_label)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = portText,
-                    onValueChange = { portText = it.filter(Char::isDigit) },
-                    label = { Text(stringResource(R.string.sanctum_shizuku_port_label)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = codeText,
-                    onValueChange = { codeText = it.filter(Char::isDigit).take(6) },
-                    label = { Text(stringResource(R.string.sanctum_shizuku_code_label)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                TextButton(
-                    onClick = onOpenDevOptions,
-                    contentPadding = PaddingValues(0.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Settings,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = stringResource(R.string.sanctum_shizuku_open_dev_options),
-                        fontFamily = PixelifySansFontFamily,
-                        fontSize = 12.sp
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            val port = portText.toIntOrNull() ?: -1
-            Button(
-                enabled = port in 1..65535 && codeText.length == 6,
-                onClick = { onPair(host.trim(), port, codeText) },
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = colors.accent,
-                    contentColor = colors.onAccent
-                )
-            ) {
-                Text(stringResource(R.string.sanctum_shizuku_pair_btn))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(android.R.string.cancel))
-            }
-        }
-    )
-}
 
 @Composable
 private fun WirelessConnectDialog(

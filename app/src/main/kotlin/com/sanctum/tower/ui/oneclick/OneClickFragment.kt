@@ -1,5 +1,6 @@
 package com.sanctum.tower.ui.oneclick
 
+import android.Manifest
 import android.graphics.Color
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -10,6 +11,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.MenuHost
 import androidx.core.view.MenuProvider
 import androidx.core.view.isVisible
@@ -23,9 +25,13 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sanctum.tower.R
 import com.sanctum.tower.autoclick.model.EngineRunState
 import com.sanctum.tower.autoclick.model.ScenarioMode
+import com.sanctum.tower.autoclick.permissions.AutoClickPermissions
 import com.sanctum.tower.autoclick.service.AutoClickForegroundService
 import com.sanctum.tower.autoclick.storage.AutoClickRepository
+import com.sanctum.tower.autoclick.ui.AutoClickPermissionDialog
 import com.sanctum.tower.databinding.FragmentOneClickBinding
+import com.sanctum.tower.dimmer.DimmerPreferences
+import com.sanctum.tower.dimmer.DimmerService
 import com.sanctum.tower.extensions.applyDefaultInsetter
 import com.sanctum.tower.extensions.isLandscape
 import com.sanctum.tower.extensions.isRtl
@@ -55,6 +61,16 @@ class OneClickFragment : MainFragment(), MenuProvider {
     private var refreshPreDrawListener: ViewTreeObserver.OnPreDrawListener? = null
     private var lastSubmittedRows: List<OneClickRow>? = null
     private var skipNextResumeRefresh = false
+    private var permissionDialog: AutoClickPermissionDialog? = null
+
+    private val notifPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (!granted && isAdded) {
+            AutoClickPermissions.openNotificationSettings(requireContext())
+        }
+        permissionDialog?.refresh()
+    }
 
     private val backPressedCallback = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() {
@@ -104,8 +120,17 @@ class OneClickFragment : MainFragment(), MenuProvider {
             onMacroRunClick = { macroType ->
                 handleMacroRunClick(macroType)
             },
+            onAutoClickRunClick = {
+                handleAutoClickRunClick()
+            },
             onAutoClickOpen = {
                 if (isAdded) findNavController().navigate(R.id.nav_auto_click)
+            },
+            onDimmerRunClick = {
+                handleDimmerRunClick()
+            },
+            onDimmerOpen = {
+                if (isAdded) findNavController().navigate(R.id.nav_dimmer_settings)
             },
             onQueryChanged = { query ->
                 viewModel.setQuery(query)
@@ -190,6 +215,16 @@ class OneClickFragment : MainFragment(), MenuProvider {
                             viewModel.onAutoClickRunningChanged(runningName)
                         }
                 }
+                launch {
+                    DimmerPreferences.configFlow.collectLatest {
+                        if (isAdded) viewModel.onDimmerChanged(requireContext())
+                    }
+                }
+                launch {
+                    DimmerPreferences.runtimeFlow.collectLatest {
+                        if (isAdded) viewModel.onDimmerChanged(requireContext())
+                    }
+                }
             }
         }
         skipNextResumeRefresh = true
@@ -198,6 +233,7 @@ class OneClickFragment : MainFragment(), MenuProvider {
 
     override fun onResume() {
         super.onResume()
+        permissionDialog?.refresh()
         if (skipNextResumeRefresh) {
             skipNextResumeRefresh = false
             return
@@ -310,6 +346,16 @@ class OneClickFragment : MainFragment(), MenuProvider {
                     isBusy = isBusy
                 )
             )
+            val dimmer = state.dimmerSummary
+            add(
+                OneClickRow.DimmerControlCard(
+                    isActive = dimmer.isActive,
+                    intensityPercent = dimmer.intensityPercent,
+                    style = dimmer.style,
+                    activeMode = dimmer.activeMode,
+                    isBusy = isBusy
+                )
+            )
             add(
                 OneClickRow.WhitelistHeader(
                     whitelistCount = state.whitelistCount,
@@ -345,6 +391,63 @@ class OneClickFragment : MainFragment(), MenuProvider {
                 return@prepareFreshPlan
             }
             showConfirmMacroDialog(plan)
+        }
+    }
+
+    private fun handleAutoClickRunClick() {
+        if (!isAdded) return
+        val ctx = requireContext()
+        val runningState = AutoClickForegroundService.sharedStatusFlow.value.state
+        val isRunning = AutoClickForegroundService.isServiceActive &&
+            (runningState == EngineRunState.RUNNING || runningState == EngineRunState.PAUSED)
+        if (isRunning) {
+            AutoClickForegroundService.stopOverlay(ctx)
+            return
+        }
+        val scenario = viewModel.resolveQuickLaunchScenario(ctx)
+        if (scenario == null) {
+            HUI.showToast(R.string.oneclick_autoclick_none_saved)
+            findNavController().navigate(R.id.nav_auto_click)
+            return
+        }
+        val perms = AutoClickPermissions.check(ctx)
+        if (!perms.gestureApiSupported) {
+            HUI.showToast(R.string.autoclick_unsupported_android_version)
+            return
+        }
+        if (!perms.allRequiredGranted) {
+            HUI.showToast(R.string.autoclick_perm_must_grant_first)
+            showAutoClickPermissionsDialog()
+            return
+        }
+        AutoClickForegroundService.startOverlay(ctx, scenario.id, autoStart = true)
+    }
+
+    private fun showAutoClickPermissionsDialog() {
+        if (!isAdded) return
+        permissionDialog?.dismiss()
+        permissionDialog = AutoClickPermissionDialog(
+            context = requireActivity(),
+            onRequestPostNotifications = {
+                if (HTarget.T) {
+                    notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
+            }
+        ).apply { show() }
+    }
+
+    private fun handleDimmerRunClick() {
+        if (!isAdded) return
+        val ctx = requireContext()
+        if (DimmerPreferences.runtimeFlow.value.isActive) {
+            DimmerService.stop(ctx)
+            return
+        }
+        if (DimmerService.canStartInCurrentMode(ctx)) {
+            DimmerService.start(ctx)
+        } else {
+            HUI.showToast(R.string.dimmer_configure_permissions_first, isLengthLong = true)
+            findNavController().navigate(R.id.nav_dimmer_settings)
         }
     }
 
@@ -465,6 +568,8 @@ class OneClickFragment : MainFragment(), MenuProvider {
     }
 
     override fun onDestroyView() {
+        permissionDialog?.dismiss()
+        permissionDialog = null
         refreshPreDrawListener?.let { listener ->
             _binding?.oneclickRefresh?.viewTreeObserver?.let { observer ->
                 if (observer.isAlive) observer.removeOnPreDrawListener(listener)

@@ -282,6 +282,15 @@
         </service>
 
         <service
+                android:name=".dimmer.DimmerService"
+                android:exported="false"
+                android:foregroundServiceType="specialUse">
+            <property
+                    android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                    android:value="dimmer"/>
+        </service>
+
+        <service
                 android:name=".services.VeritasQSTileService"
                 android:exported="true"
                 android:icon="@drawable/ic_baseline_terminal"

@@ -13,6 +13,8 @@ import com.sanctum.tower.databinding.ItemOneClickMacroBinding
 import com.sanctum.tower.databinding.ItemOneClickWhitelistBinding
 import com.sanctum.tower.databinding.ItemOneClickWhitelistHeaderBinding
 import com.sanctum.tower.databinding.ItemOneClickWhitelistShowAllBinding
+import com.sanctum.tower.dimmer.DimmerOverlayMode
+import com.sanctum.tower.dimmer.DimmerStyle
 import com.sanctum.tower.oneclick.OneClickMacroType
 import com.sanctum.tower.utils.AppIconCache
 import com.sanctum.tower.utils.HPackages
@@ -42,6 +44,16 @@ sealed class OneClickRow {
         val smartCount: Int,
         val runningScenarioName: String?,
         val isBusy: Boolean
+    ) : OneClickRow() {
+        val isRunning: Boolean get() = !runningScenarioName.isNullOrBlank()
+    }
+
+    data class DimmerControlCard(
+        val isActive: Boolean,
+        val intensityPercent: Int,
+        val style: DimmerStyle,
+        val activeMode: DimmerOverlayMode,
+        val isBusy: Boolean
     ) : OneClickRow()
 
     data class WhitelistHeader(
@@ -65,7 +77,10 @@ sealed class OneClickRow {
 class OneClickAdapter(
     private val onIncludeSystemToggle: (Boolean) -> Unit,
     private val onMacroRunClick: (OneClickMacroType) -> Unit,
+    private val onAutoClickRunClick: () -> Unit,
     private val onAutoClickOpen: () -> Unit,
+    private val onDimmerRunClick: () -> Unit,
+    private val onDimmerOpen: () -> Unit,
     private val onQueryChanged: (String) -> Unit,
     private val onWhitelistToggle: (OneClickAppEntry) -> Unit,
     private val onShowAllWhitelistToggle: () -> Unit
@@ -77,6 +92,7 @@ class OneClickAdapter(
         private const val TYPE_WHITELIST_HEADER = 2
         private const val TYPE_WHITELIST_APP = 3
         private const val TYPE_AUTOCLICK = 4
+        private const val TYPE_DIMMER = 5
         private const val TYPE_WHITELIST_SHOW_ALL = 6
         private const val PAYLOAD_WHITELIST_HEADER = "PAYLOAD_WHITELIST_HEADER"
 
@@ -86,6 +102,7 @@ class OneClickAdapter(
                 oldItem is OneClickRow.MacroCard && newItem is OneClickRow.MacroCard ->
                     oldItem.type == newItem.type
                 oldItem is OneClickRow.AutoClickCard && newItem is OneClickRow.AutoClickCard -> true
+                oldItem is OneClickRow.DimmerControlCard && newItem is OneClickRow.DimmerControlCard -> true
                 oldItem is OneClickRow.WhitelistHeader && newItem is OneClickRow.WhitelistHeader -> true
                 oldItem is OneClickRow.WhitelistApp && newItem is OneClickRow.WhitelistApp ->
                     oldItem.entry.packageName == newItem.entry.packageName
@@ -112,6 +129,7 @@ class OneClickAdapter(
         is OneClickRow.Header -> TYPE_HEADER
         is OneClickRow.MacroCard -> TYPE_MACRO
         is OneClickRow.AutoClickCard -> TYPE_AUTOCLICK
+        is OneClickRow.DimmerControlCard -> TYPE_DIMMER
         is OneClickRow.WhitelistHeader -> TYPE_WHITELIST_HEADER
         is OneClickRow.WhitelistApp -> TYPE_WHITELIST_APP
         is OneClickRow.WhitelistShowAll -> TYPE_WHITELIST_SHOW_ALL
@@ -123,6 +141,7 @@ class OneClickAdapter(
             TYPE_HEADER -> HeaderHolder(ItemOneClickHeaderBinding.inflate(inflater, parent, false))
             TYPE_MACRO -> MacroHolder(ItemOneClickMacroBinding.inflate(inflater, parent, false))
             TYPE_AUTOCLICK -> AutoClickHolder(ItemOneClickMacroBinding.inflate(inflater, parent, false))
+            TYPE_DIMMER -> DimmerHolder(ItemOneClickMacroBinding.inflate(inflater, parent, false))
             TYPE_WHITELIST_HEADER ->
                 WhitelistHeaderHolder(ItemOneClickWhitelistHeaderBinding.inflate(inflater, parent, false))
             TYPE_WHITELIST_SHOW_ALL ->
@@ -136,6 +155,7 @@ class OneClickAdapter(
             is OneClickRow.Header -> (holder as HeaderHolder).bind(row)
             is OneClickRow.MacroCard -> (holder as MacroHolder).bind(row)
             is OneClickRow.AutoClickCard -> (holder as AutoClickHolder).bind(row)
+            is OneClickRow.DimmerControlCard -> (holder as DimmerHolder).bind(row)
             is OneClickRow.WhitelistHeader -> (holder as WhitelistHeaderHolder).bind(row)
             is OneClickRow.WhitelistApp -> (holder as WhitelistAppHolder).bind(row)
             is OneClickRow.WhitelistShowAll -> (holder as WhitelistShowAllHolder).bind(row)
@@ -228,17 +248,61 @@ class OneClickAdapter(
             }
             binding.macroDisabledReason.isVisible = false
 
-            val canOpen = !row.isBusy
+            val canInteract = !row.isBusy
             binding.btnMacroRun.apply {
-                setText(R.string.oneclick_open)
-                isEnabled = canOpen
-                alpha = if (canOpen) 1f else 0.45f
+                setText(if (row.isRunning) R.string.oneclick_stop else R.string.oneclick_run)
+                isEnabled = canInteract
+                alpha = if (canInteract) 1f else 0.45f
                 setOnClickListener {
-                    if (canOpen) onAutoClickOpen()
+                    if (canInteract) onAutoClickRunClick()
                 }
             }
             binding.root.setOnClickListener {
-                if (canOpen) onAutoClickOpen()
+                if (canInteract) onAutoClickOpen()
+            }
+        }
+    }
+
+    inner class DimmerHolder(private val binding: ItemOneClickMacroBinding) :
+        RecyclerView.ViewHolder(binding.root) {
+
+        fun bind(row: OneClickRow.DimmerControlCard) {
+            val ctx = binding.root.context
+            binding.macroIcon.setImageResource(R.drawable.ic_outline_visibility)
+            binding.macroTitle.setText(R.string.dimmer_title)
+            binding.macroDescription.setText(R.string.oneclick_dimmer_desc)
+            binding.macroCountBadge.text = if (row.isActive) {
+                val modeLabel = ctx.getString(
+                    if (row.activeMode == DimmerOverlayMode.ACCESSIBILITY_SYSTEM) {
+                        R.string.dimmer_mode_system_short
+                    } else {
+                        R.string.dimmer_mode_standard_short
+                    }
+                )
+                ctx.getString(R.string.oneclick_dimmer_badge_active, row.intensityPercent, modeLabel)
+            } else {
+                val styleLabel = ctx.getString(
+                    if (row.style == DimmerStyle.EDGE_VIGNETTE) {
+                        R.string.dimmer_style_vignette
+                    } else {
+                        R.string.dimmer_style_full
+                    }
+                )
+                ctx.getString(R.string.oneclick_dimmer_badge_idle, styleLabel, row.intensityPercent)
+            }
+            binding.macroDisabledReason.isVisible = false
+
+            val canInteract = !row.isBusy
+            binding.btnMacroRun.apply {
+                setText(if (row.isActive) R.string.oneclick_stop else R.string.oneclick_run)
+                isEnabled = canInteract
+                alpha = if (canInteract) 1f else 0.45f
+                setOnClickListener {
+                    if (canInteract) onDimmerRunClick()
+                }
+            }
+            binding.root.setOnClickListener {
+                if (canInteract) onDimmerOpen()
             }
         }
     }

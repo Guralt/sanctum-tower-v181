@@ -22,8 +22,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Foreground service that watches Wireless Debugging mDNS pairing endpoints (`_adb-tls-pairing._tcp`)
@@ -178,24 +180,98 @@ class AdbPairingService : Service() {
                 port = endpoint.port,
                 pairingCode = digits
             )
-            isPairingInProgress = false
             when (result) {
                 is AdbOperationResult.Success -> {
-                    SanctumTowerManager.setActionMessage(applicationContext, result.message)
+                    statusOverride = getString(R.string.adb_pairing_notif_connecting)
+                    updateOngoingNotification(endpoint, statusOverride, true)
+
+                    val connectEndpoint = awaitReachableConnectEndpoint(discovery)
+                    val finalResult = if (connectEndpoint != null) {
+                        AdbPairingManager.connectAndStartDaemon(
+                            context = applicationContext,
+                            host = connectEndpoint.host,
+                            port = connectEndpoint.port
+                        )
+                    } else {
+                        AdbOperationResult.Error(
+                            getString(R.string.adb_pairing_notif_paired_connect_timeout)
+                        )
+                    }
+
+                    isPairingInProgress = false
+                    val finalMessage = when (finalResult) {
+                        is AdbOperationResult.Success -> finalResult.message
+                        is AdbOperationResult.Error -> finalResult.reason
+                    }
+                    SanctumTowerManager.setActionMessage(applicationContext, finalMessage)
                     SanctumTowerManager.refreshNow(applicationContext)
+
                     postCompletionNotification(
-                        title = getString(R.string.adb_pairing_notif_success_title),
-                        body = result.message
+                        title = getString(
+                            if (finalResult is AdbOperationResult.Success) {
+                                R.string.adb_pairing_notif_daemon_started_title
+                            } else {
+                                R.string.adb_pairing_notif_success_title
+                            }
+                        ),
+                        body = finalMessage
                     )
+                    launchDaemonPanelToForeground()
                     stopWatchingAndExit()
                 }
 
                 is AdbOperationResult.Error -> {
+                    isPairingInProgress = false
                     statusOverride = result.reason
                     SanctumTowerManager.setActionMessage(applicationContext, result.reason)
                     updateOngoingNotification(latestEndpoint ?: endpoint, result.reason, false)
                 }
             }
+        }
+    }
+
+    private suspend fun awaitReachableConnectEndpoint(
+        discovery: AdbMdnsDiscovery
+    ): DiscoveredAdbEndpoint? = withTimeoutOrNull(12_000L) {
+        val findReachable: suspend (List<DiscoveredAdbEndpoint>) -> DiscoveredAdbEndpoint? = { list ->
+            var match: DiscoveredAdbEndpoint? = null
+            for (candidate in list.asReversed()) {
+                if (AdbPairingManager.verifyPortReachable(candidate.host, candidate.port)) {
+                    match = candidate
+                    break
+                }
+            }
+            match
+        }
+
+        // Fast path: check any already-discovered connect endpoints first
+        findReachable(discovery.connectEndpoints.value)?.let { return@withTimeoutOrNull it }
+
+        // Otherwise wait for _adb-tls-connect._tcp resolution & port readiness
+        var resolved: DiscoveredAdbEndpoint? = null
+        while (resolved == null) {
+            val currentList = discovery.connectEndpoints.value
+            if (currentList.isNotEmpty()) {
+                resolved = findReachable(currentList)
+            }
+            if (resolved != null) break
+            delay(300L)
+        }
+        resolved
+    }
+
+    private fun launchDaemonPanelToForeground() {
+        runCatching {
+            val intent = Intent(this, MainActivity::class.java).apply {
+                addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or
+                        Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                        Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                        Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
+                )
+                putExtra(MainActivity.EXTRA_OPEN_DAEMON, true)
+            }
+            startActivity(intent)
         }
     }
 

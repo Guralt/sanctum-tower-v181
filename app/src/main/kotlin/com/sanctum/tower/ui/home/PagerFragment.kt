@@ -81,7 +81,10 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
     private fun mainActivityOrNull(): MainActivity? = super.getActivity() as? MainActivity
     private val showFabRunnable = Runnable {
         val act = mainActivityOrNull() ?: return@Runnable
-        if (isAdded && _binding != null && act.fab.tag != null) {
+        if (isAdded && isResumed && _binding != null &&
+            (act.fab.tag as? Boolean) == true &&
+            act.isCurrentDestination(R.id.nav_home)
+        ) {
             act.fab.show()
         }
     }
@@ -113,10 +116,17 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                     when (newState) {
                         RecyclerView.SCROLL_STATE_IDLE -> act.fab.run {
                             removeCallbacks(showFabRunnable)
-                            postDelayed(showFabRunnable, 1000)
+                            if ((tag as? Boolean) == true && act.isCurrentDestination(R.id.nav_home)) {
+                                postDelayed(showFabRunnable, 1000)
+                            }
                         }
 
-                        RecyclerView.SCROLL_STATE_DRAGGING -> act.fab.hide()
+                        RecyclerView.SCROLL_STATE_DRAGGING -> {
+                            act.fab.removeCallbacks(showFabRunnable)
+                            if ((act.fab.tag as? Boolean) == true) {
+                                act.fab.hide()
+                            }
+                        }
                     }
                 }
             })
@@ -219,6 +229,11 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             setListFrozen(true)
             true
         }
+    }
+
+    override fun onPause() {
+        mainActivityOrNull()?.fab?.removeCallbacks(showFabRunnable)
+        super.onPause()
     }
 
     private fun updateCurrentList(rebindAll: Boolean = false) {

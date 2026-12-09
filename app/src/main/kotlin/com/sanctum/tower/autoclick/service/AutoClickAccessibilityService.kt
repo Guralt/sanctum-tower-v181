@@ -12,6 +12,7 @@ import com.sanctum.tower.autoclick.engine.AndroidGestureBuilder
 import com.sanctum.tower.autoclick.engine.GestureExecutor
 import com.sanctum.tower.autoclick.model.EngineRunState
 import com.sanctum.tower.autoclick.model.GestureMotionPoint
+import com.sanctum.tower.dimmer.DimmerService
 import java.util.concurrent.atomic.AtomicReference
 
 enum class WriteTextOutcome {
@@ -32,6 +33,7 @@ class AutoClickAccessibilityService : AccessibilityService() {
         super.onServiceConnected()
         consumedVolumeDownPress = false
         instanceRef.set(this)
+        DimmerService.onAccessibilityStateChanged(this)
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -77,6 +79,7 @@ class AutoClickAccessibilityService : AccessibilityService() {
     override fun onDestroy() {
         consumedVolumeDownPress = false
         instanceRef.compareAndSet(this, null)
+        DimmerService.onAccessibilityStateChanged(this)
         super.onDestroy()
     }
 

@@ -34,6 +34,9 @@ import com.sanctum.tower.autoclick.model.EngineRunState
 import com.sanctum.tower.autoclick.model.ScenarioMode
 import com.sanctum.tower.autoclick.service.AutoClickForegroundService
 import com.sanctum.tower.autoclick.storage.AutoClickRepository
+import com.sanctum.tower.dimmer.DimmerOverlayMode
+import com.sanctum.tower.dimmer.DimmerPreferences
+import com.sanctum.tower.dimmer.DimmerStyle
 import com.sanctum.tower.oneclick.OneClickCandidate
 import com.sanctum.tower.oneclick.OneClickExclusionPolicy
 import com.sanctum.tower.oneclick.OneClickMacroType
@@ -98,6 +101,14 @@ data class OneClickAutoClickSummary(
     val runningScenarioName: String? = null
 )
 
+data class OneClickDimmerSummary(
+    val isActive: Boolean = false,
+    val intensityPercent: Int = DimmerPreferences.DEFAULT_INTENSITY,
+    val style: DimmerStyle = DimmerStyle.EDGE_VIGNETTE,
+    val activeMode: DimmerOverlayMode = DimmerOverlayMode.OFF,
+    val useAccessibilityOverlay: Boolean = false
+)
+
 data class OneClickUiState(
     val isLoading: Boolean = false,
     val hasLoadedOnce: Boolean = false,
@@ -118,6 +129,7 @@ data class OneClickUiState(
     val whitelistEmpty: Boolean = false,
     val whitelistCount: Int = 0,
     val autoClickSummary: OneClickAutoClickSummary = OneClickAutoClickSummary(),
+    val dimmerSummary: OneClickDimmerSummary = OneClickDimmerSummary(),
     val executionProgress: OneClickExecutionProgress? = null,
     val pendingResult: OneClickResult? = null
 ) {
@@ -175,7 +187,8 @@ class OneClickViewModel : ViewModel() {
                 whitelistHiddenCount = whitelistSlice.hiddenCount,
                 whitelistEmpty = whitelistSlice.isEmpty,
                 whitelistCount = snapshot.entries.count { it.isWhitelisted },
-                autoClickSummary = snapshot.autoClickSummary
+                autoClickSummary = snapshot.autoClickSummary,
+                dimmerSummary = buildDimmerSummary(context)
             )
             refreshVolatileState(context)
             return
@@ -252,6 +265,7 @@ class OneClickViewModel : ViewModel() {
                     scenarios,
                     AutoClickForegroundService.sharedStatusFlow.value
                 )
+                val dimmerSummary = buildDimmerSummary(appContext)
 
                 LoadedSnapshot(
                     workingMode = mode,
@@ -267,6 +281,7 @@ class OneClickViewModel : ViewModel() {
                     freezePlan = plans.second,
                     forceStopPlan = plans.third,
                     autoClickSummary = autoClickSummary,
+                    dimmerSummary = dimmerSummary,
                     cacheVersion = cacheVer
                 )
             }
@@ -312,7 +327,8 @@ class OneClickViewModel : ViewModel() {
                 whitelistHiddenCount = whitelistSlice.hiddenCount,
                 whitelistEmpty = whitelistSlice.isEmpty,
                 whitelistCount = loaded.entries.count { it.isWhitelisted },
-                autoClickSummary = loaded.autoClickSummary
+                autoClickSummary = loaded.autoClickSummary,
+                dimmerSummary = loaded.dimmerSummary
             )
         }
     }
@@ -369,6 +385,7 @@ class OneClickViewModel : ViewModel() {
                     AutoClickRepository.getAll(appContext),
                     AutoClickForegroundService.sharedStatusFlow.value
                 )
+                val dimmerSummary = buildDimmerSummary(appContext)
 
                 VolatileSnapshot(
                     workingMode = mode,
@@ -384,7 +401,8 @@ class OneClickViewModel : ViewModel() {
                     trimPlan = plans.first,
                     freezePlan = plans.second,
                     forceStopPlan = plans.third,
-                    autoClickSummary = autoClickSummary
+                    autoClickSummary = autoClickSummary,
+                    dimmerSummary = dimmerSummary
                 )
             }
 
@@ -431,7 +449,8 @@ class OneClickViewModel : ViewModel() {
                 whitelistHiddenCount = whitelistSlice?.hiddenCount ?: latest.whitelistHiddenCount,
                 whitelistEmpty = whitelistSlice?.isEmpty ?: latest.whitelistEmpty,
                 whitelistCount = if (volatile.entriesChanged) effectiveEntries.count { it.isWhitelisted } else latest.whitelistCount,
-                autoClickSummary = volatile.autoClickSummary
+                autoClickSummary = volatile.autoClickSummary,
+                dimmerSummary = volatile.dimmerSummary
             )
 
             cachedSnapshot?.let { existing ->
@@ -449,7 +468,8 @@ class OneClickViewModel : ViewModel() {
                         trimPlan = effectivePlans.first,
                         freezePlan = effectivePlans.second,
                         forceStopPlan = effectivePlans.third,
-                        autoClickSummary = volatile.autoClickSummary
+                        autoClickSummary = volatile.autoClickSummary,
+                        dimmerSummary = volatile.dimmerSummary
                     )
                 }
             }
@@ -482,6 +502,22 @@ class OneClickViewModel : ViewModel() {
         val nextSummary = prev.copy(runningScenarioName = runningName)
         cachedSnapshot = cachedSnapshot?.copy(autoClickSummary = nextSummary)
         _uiState.value = current.copy(autoClickSummary = nextSummary)
+    }
+
+    fun onDimmerChanged(context: Context) {
+        val current = _uiState.value ?: return
+        val nextSummary = buildDimmerSummary(context.applicationContext)
+        if (current.dimmerSummary == nextSummary) return
+        cachedSnapshot = cachedSnapshot?.copy(dimmerSummary = nextSummary)
+        _uiState.value = current.copy(dimmerSummary = nextSummary)
+    }
+
+    fun resolveQuickLaunchScenario(context: Context): AutoClickScenario? {
+        val lastId = AutoClickRepository.getLastScenarioId(context)
+        if (!lastId.isNullOrBlank()) {
+            AutoClickRepository.getById(lastId, context)?.let { return it }
+        }
+        return AutoClickRepository.getAll(context).firstOrNull()
     }
 
     fun setIncludeSystemApps(includeSystem: Boolean) {
@@ -831,6 +867,18 @@ class OneClickViewModel : ViewModel() {
         )
     }
 
+    private fun buildDimmerSummary(context: Context): OneClickDimmerSummary {
+        val config = DimmerPreferences.getConfig(context)
+        val runtime = DimmerPreferences.runtimeFlow.value
+        return OneClickDimmerSummary(
+            isActive = runtime.isActive,
+            intensityPercent = config.intensityPercent,
+            style = config.style,
+            activeMode = runtime.activeMode,
+            useAccessibilityOverlay = config.useAccessibilityOverlay
+        )
+    }
+
     private fun recomputePlans(
         entries: List<OneClickAppEntry>,
         whitelist: Set<String>,
@@ -1134,6 +1182,7 @@ class OneClickViewModel : ViewModel() {
         val freezePlan: OneClickPlan,
         val forceStopPlan: OneClickPlan,
         val autoClickSummary: OneClickAutoClickSummary,
+        val dimmerSummary: OneClickDimmerSummary,
         val cacheVersion: Long
     )
 
@@ -1151,7 +1200,8 @@ class OneClickViewModel : ViewModel() {
         val trimPlan: OneClickPlan,
         val freezePlan: OneClickPlan,
         val forceStopPlan: OneClickPlan,
-        val autoClickSummary: OneClickAutoClickSummary
+        val autoClickSummary: OneClickAutoClickSummary,
+        val dimmerSummary: OneClickDimmerSummary
     )
 
     companion object {

@@ -120,6 +120,13 @@ object SanctumTowerManager {
         refreshNow(context)
     }
 
+    fun getSavedConnectEndpoint(context: Context): Pair<String, Int>? {
+        val prefs = context.applicationContext.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+        val host = prefs.getString(KEY_ADB_HOST, null)?.takeIf { it.isNotBlank() } ?: return null
+        val port = prefs.getInt(KEY_ADB_PORT, -1)
+        return if (port in 1..65535) host to port else null
+    }
+
     fun refreshNow(context: Context) {
         val appCtx = context.applicationContext
         scope.launch {
@@ -179,8 +186,34 @@ object SanctumTowerManager {
     @Suppress("DEPRECATION")
     fun isExternalDaemonRunning(context: Context): Boolean {
         if (!isExternalDaemonInstalled(context)) return false
-        val am = context.applicationContext.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
-            ?: return false
+        val appCtx = context.applicationContext
+        val pkgInfo = runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                appCtx.packageManager.getApplicationInfo(
+                    ShizukuApiConstants.LEGACY_SHIZUKU_PACKAGE,
+                    PackageManager.ApplicationInfoFlags.of(0L)
+                )
+            } else {
+                appCtx.packageManager.getApplicationInfo(ShizukuApiConstants.LEGACY_SHIZUKU_PACKAGE, 0)
+            }
+        }.getOrNull()
+        val isFlagStopped = pkgInfo != null &&
+            (pkgInfo.flags and android.content.pm.ApplicationInfo.FLAG_STOPPED) != 0
+
+        if (HDaemon.isReady) {
+            val elevatedRunning = runCatching {
+                HDaemon.getRunningAppProcesses().any {
+                    it.processName.startsWith(ShizukuApiConstants.LEGACY_SHIZUKU_PACKAGE)
+                }
+            }.getOrNull()
+            if (elevatedRunning != null) {
+                return elevatedRunning
+            }
+        }
+
+        if (isFlagStopped) return false
+
+        val am = appCtx.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager ?: return false
         return runCatching {
             am.runningAppProcesses?.any {
                 it.processName.startsWith(ShizukuApiConstants.LEGACY_SHIZUKU_PACKAGE)

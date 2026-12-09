@@ -33,15 +33,25 @@ object AdbPairingManager {
 
     private const val TAG = "AdbPairingManager"
     private const val KEY_PREF_NAME = "sanctum_adb_keystore"
-    private const val ADB_KEY_IDENTITY = "sanctum-tower"
+    private const val KEY_USE_HYPHEN_IDENTITY = "adb_identity_use_hyphen"
+    private const val ADB_KEY_IDENTITY_PREFERRED = "Sanctum Tower"
+    private const val ADB_KEY_IDENTITY_FALLBACK = "Sanctum-Tower"
     private const val PROBE_TIMEOUT_MS = 1200
     private const val BINDER_WAIT_STEPS = 20
     private const val BINDER_POLL_DELAY_MS = 200L
 
-    private fun getOrCreateAdbKey(context: Context): AdbKey {
+    private fun getOrCreateAdbKey(
+        context: Context,
+        identityName: String? = null
+    ): AdbKey {
         val appCtx = context.applicationContext
         val prefs = appCtx.getSharedPreferences(KEY_PREF_NAME, Context.MODE_PRIVATE)
-        return AdbKey(appCtx, PreferenceAdbKeyStore(prefs), ADB_KEY_IDENTITY)
+        val effectiveName = identityName ?: if (prefs.getBoolean(KEY_USE_HYPHEN_IDENTITY, false)) {
+            ADB_KEY_IDENTITY_FALLBACK
+        } else {
+            ADB_KEY_IDENTITY_PREFERRED
+        }
+        return AdbKey(appCtx, PreferenceAdbKeyStore(prefs), effectiveName)
     }
 
     fun ensureKeyPair(context: Context): Boolean = runCatching {
@@ -80,6 +90,7 @@ object AdbPairingManager {
                 "Wireless Debugging pairing requires Android 11 (API 30) or higher."
             )
         }
+        val appCtx = context.applicationContext
         val cleanHost = host.trim().ifEmpty { "127.0.0.1" }
         val trimmedCode = pairingCode.trim()
         if (port !in 1..65535) {
@@ -94,35 +105,57 @@ object AdbPairingManager {
             )
         }
 
-        val adbKey = try {
-            getOrCreateAdbKey(context)
-        } catch (e: AdbKeyException) {
-            return@withContext AdbOperationResult.Error("Unlock device credential storage before pairing: ${e.message}")
-        } catch (t: Throwable) {
-            Log.e(TAG, "Failed to load ADB key before pairing", t)
-            return@withContext AdbOperationResult.Error("Failed to prepare ADB RSA keypair: ${t.message}")
+        val prefs = appCtx.getSharedPreferences(KEY_PREF_NAME, Context.MODE_PRIVATE)
+        val identities = listOf(ADB_KEY_IDENTITY_PREFERRED, ADB_KEY_IDENTITY_FALLBACK)
+        var lastError: AdbOperationResult.Error? = null
+
+        for ((index, identity) in identities.withIndex()) {
+            val adbKey = try {
+                getOrCreateAdbKey(appCtx, identity)
+            } catch (e: AdbKeyException) {
+                return@withContext AdbOperationResult.Error(
+                    "Unlock device credential storage before pairing: ${e.message}"
+                )
+            } catch (t: Throwable) {
+                Log.e(TAG, "Failed to load ADB key before pairing", t)
+                return@withContext AdbOperationResult.Error("Failed to prepare ADB RSA keypair: ${t.message}")
+            }
+
+            try {
+                val paired = AdbPairingClient(cleanHost, port, trimmedCode, adbKey).use { client ->
+                    client.start()
+                }
+                if (paired) {
+                    prefs.edit()
+                        .putBoolean(KEY_USE_HYPHEN_IDENTITY, identity == ADB_KEY_IDENTITY_FALLBACK)
+                        .apply()
+                    return@withContext AdbOperationResult.Success(
+                        "Wireless Debugging pairing succeeded ($cleanHost:$port)."
+                    )
+                } else {
+                    lastError = AdbOperationResult.Error(
+                        "SPAKE2+ pairing handshake did not complete. Verify the pairing port and code."
+                    )
+                }
+            } catch (_: AdbInvalidPairingCodeException) {
+                return@withContext AdbOperationResult.Error(
+                    "Wrong 6-digit pairing code or expired pairing session."
+                )
+            } catch (e: AdbException) {
+                Log.w(TAG, "ADB pairing failed for identity '$identity'", e)
+                lastError = AdbOperationResult.Error(e.message ?: "Wireless Debugging pairing failed.")
+                if (index == 0 && verifyPortReachable(cleanHost, port)) {
+                    // Retry once with hyphenated fallback in case peer rejected space in device name
+                    continue
+                }
+            } catch (t: Throwable) {
+                Log.e(TAG, "Unexpected failure during Wireless Debugging pairing", t)
+                lastError = AdbOperationResult.Error(t.message ?: t.javaClass.simpleName)
+            }
+            break
         }
 
-        try {
-            val paired = AdbPairingClient(cleanHost, port, trimmedCode, adbKey).use { client ->
-                client.start()
-            }
-            if (paired) {
-                AdbOperationResult.Success(
-                    "Wireless Debugging pairing succeeded ($cleanHost:$port). Use Connect Wireless Debugging to launch the daemon."
-                )
-            } else {
-                AdbOperationResult.Error("SPAKE2+ pairing handshake did not complete. Verify the pairing port and code.")
-            }
-        } catch (_: AdbInvalidPairingCodeException) {
-            AdbOperationResult.Error("Wrong 6-digit pairing code or expired pairing session.")
-        } catch (e: AdbException) {
-            Log.w(TAG, "ADB pairing failed", e)
-            AdbOperationResult.Error(e.message ?: "Wireless Debugging pairing failed.")
-        } catch (t: Throwable) {
-            Log.e(TAG, "Unexpected failure during Wireless Debugging pairing", t)
-            AdbOperationResult.Error(t.message ?: t.javaClass.simpleName)
-        }
+        lastError ?: AdbOperationResult.Error("Wireless Debugging pairing failed.")
     }
 
     suspend fun connectAndStartDaemon(

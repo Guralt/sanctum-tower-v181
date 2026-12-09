@@ -434,6 +434,7 @@
     <string name="oneclick_include_system_title">Include system apps</string>
     <string name="oneclick_include_system_subtitle">Applies to cache trimming (Force Stop always targets user apps only)</string>
     <string name="oneclick_run">Run</string>
+    <string name="oneclick_stop">Stop</string>
     <string name="oneclick_open">Open</string>
     <string name="oneclick_eligible_count">%1$d eligible</string>
     <string name="oneclick_nothing_to_run">Nothing to process (0 eligible apps)</string>
@@ -484,6 +485,7 @@
     <string name="oneclick_autoclick_desc">Automated Assist tap/swipe loops and Neural image-detection sequences with floating overlay controls and Quick Settings tile.</string>
     <string name="oneclick_autoclick_badge_idle">%1$d sequences (%2$d Assist • %3$d Neural)</string>
     <string name="oneclick_autoclick_badge_running">Running: %1$s</string>
+    <string name="oneclick_autoclick_none_saved">Create an Assist or Neural sequence first</string>
 
     <string name="title_auto_click">Auto Clicker</string>
     <string name="title_autoclick_regular">Assist Sequence</string>
@@ -1488,8 +1490,6 @@
     <string name="sanctum_shizuku_state_disconnected">DISCONNECTED</string>
     <string name="sanctum_shizuku_service_running">DAEMON RUNNING</string>
     <string name="sanctum_shizuku_service_off">DAEMON OFF</string>
-    <string name="sanctum_shizuku_stop_title">Stop Sanctum Tower daemon?</string>
-    <string name="sanctum_shizuku_stop_message">This will shut down the embedded daemon until started again via Wireless Debugging or ADB.</string>
     <string name="sanctum_shizuku_pair_btn">Pair Wireless Debugging</string>
     <string name="sanctum_shizuku_connect_btn">Connect Wireless Debugging</string>
     <string name="sanctum_shizuku_pair_dialog_title">Pair Wireless Debugging</string>
@@ -1540,7 +1540,6 @@
     <string name="daemon_clients_filter_granted">Granted</string>
     <string name="daemon_clients_filter_revoked">Revoked</string>
     <string name="daemon_clients_empty_filtered">No apps match the current filters.</string>
-    <string name="daemon_swipe_up_home_hint">Swipe up to return Home</string>
     <string name="adb_pairing_notif_channel_name">Wireless Debugging Pairing</string>
     <string name="adb_pairing_notif_channel_desc">Detects Wireless Debugging pairing endpoints and accepts your 6-digit code via notification reply.</string>
     <string name="adb_pairing_notif_title_searching">Searching for Wireless Debugging…</string>
@@ -1554,6 +1553,49 @@
     <string name="adb_pairing_notif_no_endpoint">No Wireless Debugging pairing port detected yet. Keep Pair device with pairing code open and retry.</string>
     <string name="adb_pairing_notif_invalid_code">Enter the exact 6-digit pairing code shown on screen.</string>
     <string name="adb_pairing_notif_success_title">Wireless Debugging Paired</string>
+    <string name="adb_pairing_notif_connecting">Paired! Connecting Wireless Debugging (%1$s) and starting daemon…</string>
+    <string name="adb_pairing_notif_paired_connect_timeout">Wireless Debugging paired, but no active connect endpoint responded yet.</string>
+    <string name="adb_pairing_notif_daemon_started_title">Sanctum Tower Daemon Started</string>
+    <string name="adb_pairing_notif_permission_required">Allow notification permission so Wireless Debugging pairing can show its 6-digit code prompt.</string>
+
+    <!-- v1.91: Screen Dimmer Control -->
+    <string name="dimmer_title">Dimmer Control</string>
+    <string name="oneclick_dimmer_desc">Softens screen glare beyond minimum brightness using an Edge Vignette or Full Dim overlay.</string>
+    <string name="oneclick_dimmer_badge_idle">%1$s • %2$d%%</string>
+    <string name="oneclick_dimmer_badge_active">Active • %1$d%% (%2$s)</string>
+    <string name="dimmer_configure_permissions_first">Grant Display Over Other Apps or enable Accessibility first</string>
+    <string name="dimmer_style_vignette">Edge Vignette</string>
+    <string name="dimmer_style_vignette_desc">Darkens screen edges radially while keeping center content clear.</string>
+    <string name="dimmer_style_full">Full Dim</string>
+    <string name="dimmer_style_full_desc">Applies an even dark veil across the entire screen.</string>
+    <string name="dimmer_mode_system_short">System Overlay</string>
+    <string name="dimmer_mode_standard_short">App Overlay</string>
+    <string name="dimmer_mode_off">Off</string>
+    <string name="dimmer_notif_channel_name">Screen Dimmer</string>
+    <string name="dimmer_notif_channel_desc">Shows active status and a Turn Off action while Dimmer Control is running.</string>
+    <string name="dimmer_notif_title">Dimmer Control Active</string>
+    <string name="dimmer_notif_body">%1$s at %2$d%% (%3$s)</string>
+    <string name="dimmer_turn_off">Turn Off</string>
+    <string name="dimmer_turn_on">Turn On</string>
+    <string name="dimmer_status_off">Off</string>
+    <string name="dimmer_status_active_system">Active • %1$d%% via System Overlay</string>
+    <string name="dimmer_status_active_standard">Active • %1$d%% via App Overlay</string>
+    <string name="dimmer_intensity_label">Intensity</string>
+    <string name="dimmer_preview_sample">Sanctum Preview</string>
+    <string name="dimmer_style_section_title">Dimmer Style</string>
+    <string name="dimmer_mode_section_title">Overlay Mode &amp; Permissions</string>
+    <string name="dimmer_use_a11y_title">System Overlay (Accessibility)</string>
+    <string name="dimmer_use_a11y_desc">Draws over system UI, status bar, and system apps using Accessibility when enabled.</string>
+    <string name="dimmer_perm_a11y_ready">Accessibility Service: Enabled</string>
+    <string name="dimmer_perm_a11y_needed">Accessibility Service: Not Enabled</string>
+    <string name="dimmer_open_a11y_settings">Accessibility Settings</string>
+    <string name="dimmer_standard_overlay_title">Standard App Overlay</string>
+    <string name="dimmer_standard_overlay_desc">Works without Accessibility using Display Over Other Apps permission.</string>
+    <string name="dimmer_perm_overlay_granted">Display Over Other Apps: Granted</string>
+    <string name="dimmer_perm_overlay_needed">Display Over Other Apps: Permission Required</string>
+    <string name="dimmer_open_overlay_settings">Overlay Settings</string>
+    <string name="dimmer_overlay_permission_missing">Grant Display Over Other Apps permission to start Dimmer Control</string>
+    <string name="dimmer_accessibility_or_overlay_missing">Enable Accessibility or grant Display Over Other Apps permission to start Dimmer Control</string>
 
     <!-- v1.88/v1.89: Mirage Dual-Mode (ByeDPI, Tunnel Core, SlowDNS DNSTT, MapDNS, BadVPN UDPGW) -->
     <string name="mirage_access_protocol_title">Access Protocol</string>

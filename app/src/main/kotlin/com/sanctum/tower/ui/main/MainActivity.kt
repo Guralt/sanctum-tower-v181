@@ -67,9 +67,11 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
     private var lastSelectedTabId: Int = R.id.nav_home
     private var pendingOpenMirage: Boolean = false
     private var pendingOpenDaemon: Boolean = false
+    private var pendingOpenDimmer: Boolean = false
 
     companion object {
         const val EXTRA_OPEN_DAEMON = "com.sanctum.tower.EXTRA_OPEN_DAEMON"
+        const val EXTRA_OPEN_DIMMER = "com.sanctum.tower.EXTRA_OPEN_DIMMER"
     }
 
     var isImmersiveBrowserMode: Boolean = false
@@ -156,10 +158,15 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
             pendingOpenDaemon = true
             navigateToMirageIfPending()
         }
+        if (intent?.getBooleanExtra(EXTRA_OPEN_DIMMER, false) == true) {
+            intent.removeExtra(EXTRA_OPEN_DIMMER)
+            pendingOpenDimmer = true
+            navigateToMirageIfPending()
+        }
     }
 
     private fun navigateToMirageIfPending() {
-        if ((!pendingOpenMirage && !pendingOpenDaemon) || supportFragmentManager.isStateSaved) return
+        if ((!pendingOpenMirage && !pendingOpenDaemon && !pendingOpenDimmer) || supportFragmentManager.isStateSaved) return
         val navHostFragment = supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as? NavHostFragment
         val navController = navHostFragment?.navController ?: return
         if (pendingOpenMirage) {
@@ -179,6 +186,12 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
         if (pendingOpenDaemon) {
             pendingOpenDaemon = false
             openSanctumDaemonScreen()
+        }
+        if (pendingOpenDimmer) {
+            pendingOpenDimmer = false
+            if (navController.currentDestination?.id != R.id.nav_dimmer_settings) {
+                runCatching { navController.navigate(R.id.nav_dimmer_settings) }
+            }
         }
         syncTabSelection(navController.currentDestination?.id)
     }
@@ -347,6 +360,7 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
         R.id.nav_debloat,
         R.id.nav_usage,
         R.id.nav_one_click,
+        R.id.nav_dimmer_settings,
         R.id.nav_details,
         R.id.nav_running,
         R.id.nav_auto_click,
@@ -404,6 +418,11 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
         }
     }
 
+    fun isCurrentDestination(destinationId: Int): Boolean {
+        val navHostFragment = supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as? NavHostFragment
+        return navHostFragment?.navController?.currentDestination?.id == destinationId
+    }
+
     override fun onDestinationChanged(
         controller: NavController, destination: NavDestination, arguments: Bundle?
     ) {
@@ -435,8 +454,17 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
         }
         applyFullscreen()
         syncTabSelection(destination.id)
-        fab.tag = destination.id == R.id.nav_home
-        if (fab.tag == true) fab.show() else fab.hide()
+        val isHome = destination.id == R.id.nav_home
+        fab.tag = isHome
+        fab.animate().cancel()
+        if (isHome) {
+            fab.show()
+        } else {
+            fab.hide()
+            if (isDaemonFlow) {
+                fab.isVisible = false
+            }
+        }
         dockBackdropView?.invalidateFromSource()
     }
 }
