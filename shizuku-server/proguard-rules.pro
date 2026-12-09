@@ -1,1 +1,3 @@
 -keep class com.sanctum.tower.shizuku.server.** { *; }
+-dontwarn android.content.IContentProvider
+-dontwarn android.os.ServiceManager
