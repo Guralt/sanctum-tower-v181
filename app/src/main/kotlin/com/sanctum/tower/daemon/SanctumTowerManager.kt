@@ -1,10 +1,12 @@
 package com.sanctum.tower.daemon
 
+import android.Manifest
 import android.app.ActivityManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings
+import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import com.sanctum.tower.BuildConfig
 import com.sanctum.tower.shizuku.server.ClientPermissionStore
@@ -71,6 +73,26 @@ object SanctumTowerManager {
     private val _uiState = MutableStateFlow<SanctumTowerUiState?>(null)
     val uiState: StateFlow<SanctumTowerUiState?> = _uiState.asStateFlow()
 
+    @Volatile
+    private var pendingActionMessage: String? = null
+
+    fun hasWriteSecureSettingsPermission(context: Context): Boolean =
+        ContextCompat.checkSelfPermission(
+            context.applicationContext,
+            Manifest.permission.WRITE_SECURE_SETTINGS
+        ) == PackageManager.PERMISSION_GRANTED
+
+    fun tryAutoGrantWriteSecureSettings(context: Context): Boolean {
+        val appCtx = context.applicationContext
+        if (hasWriteSecureSettingsPermission(appCtx)) return true
+        if (!runCatching { Shizuku.pingBinder() }.getOrDefault(false)) return false
+        val result = HDaemon.execute(
+            "pm grant ${BuildConfig.APPLICATION_ID} ${Manifest.permission.WRITE_SECURE_SETTINGS}",
+            root = HDaemon.isRoot
+        )
+        return result.first == 0 || hasWriteSecureSettingsPermission(appCtx)
+    }
+
     fun getMdnsDiscovery(context: Context): AdbMdnsDiscovery {
         val current = mdnsDiscovery
         if (current != null) return current
@@ -86,13 +108,17 @@ object SanctumTowerManager {
         port: Int = -1,
         context: Context
     ) {
-        context.applicationContext.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE).edit {
+        val appCtx = context.applicationContext
+        appCtx.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE).edit {
             putString(KEY_STARTED_WITH, startedWith)
             putString(KEY_TRANSPORT, transport)
             if (!host.isNullOrBlank()) putString(KEY_ADB_HOST, host)
             if (port > 0) putInt(KEY_ADB_PORT, port)
         }
-        refreshNow(context)
+        scope.launch {
+            tryAutoGrantWriteSecureSettings(appCtx)
+        }
+        refreshNow(appCtx)
     }
 
     fun recordDaemonStopped(context: Context) {
@@ -133,10 +159,12 @@ object SanctumTowerManager {
             val diag = collectLiveDiagnostics(appCtx)
             val clients = ClientPermissionStore.getInstance(appCtx).listThirdPartyClients()
             val prev = _uiState.value
+            val actionMessage = pendingActionMessage ?: prev?.lastActionMessage
+            pendingActionMessage = null
             _uiState.value = SanctumTowerUiState(
                 diagnostics = diag,
                 authorizedClients = clients,
-                lastActionMessage = prev?.lastActionMessage,
+                lastActionMessage = actionMessage,
                 isBusy = prev?.isBusy ?: false
             )
         }
@@ -175,8 +203,10 @@ object SanctumTowerManager {
     fun setActionMessage(context: Context, message: String?) {
         val current = _uiState.value
         if (current != null) {
+            pendingActionMessage = null
             _uiState.value = current.copy(lastActionMessage = message)
         } else {
+            pendingActionMessage = message
             refreshNow(context)
         }
     }
@@ -236,6 +266,9 @@ object SanctumTowerManager {
             runCatching { Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED }
                 .getOrDefault(false)
         } else false
+        if (binderAlive && selfGranted && !hasWriteSecureSettingsPermission(appCtx)) {
+            tryAutoGrantWriteSecureSettings(appCtx)
+        }
 
         val savedHost = prefs.getString(KEY_ADB_HOST, null)?.takeIf { it.isNotBlank() }
         val savedPort = prefs.getInt(KEY_ADB_PORT, -1)

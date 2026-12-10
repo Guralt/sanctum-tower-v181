@@ -16,8 +16,8 @@ android {
         applicationId = "com.sanctum.tower"
         minSdk = 23
         targetSdk = 36
-        versionCode = 94
-        versionName = "1.92"
+        versionCode = 95
+        versionName = "1.93"
         externalNativeBuild {
             cmake {
                 arguments += "-DANDROID_STL=none"

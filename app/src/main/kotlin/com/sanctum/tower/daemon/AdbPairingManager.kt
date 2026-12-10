@@ -2,7 +2,9 @@ package com.sanctum.tower.daemon
 
 import android.content.Context
 import android.os.Build
+import android.provider.Settings
 import android.util.Log
+import com.sanctum.tower.R
 import com.sanctum.tower.daemon.adb.AdbClient
 import com.sanctum.tower.daemon.adb.AdbException
 import com.sanctum.tower.daemon.adb.AdbInvalidPairingCodeException
@@ -37,6 +39,8 @@ object AdbPairingManager {
     private const val PROBE_TIMEOUT_MS = 1200
     private const val BINDER_WAIT_STEPS = 20
     private const val BINDER_POLL_DELAY_MS = 200L
+    private const val AUTO_CONNECT_DISCOVERY_TIMEOUT_MS = 8000L
+    private const val AUTO_CONNECT_POLL_INTERVAL_MS = 250L
 
     private fun getOrCreateAdbKey(context: Context): AdbKey {
         val appCtx = context.applicationContext
@@ -204,5 +208,90 @@ object AdbPairingManager {
             "Starter ran on $cleanHost:$port, but Sanctum Tower daemon did not attach within timeout."
         }
         AdbOperationResult.Error(reason)
+    }
+
+    suspend fun autoEnableAndConnectDaemon(
+        context: Context,
+        discovery: AdbMdnsDiscovery
+    ): AdbOperationResult = withContext(Dispatchers.IO) {
+        val appCtx = context.applicationContext
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            return@withContext AdbOperationResult.Error(
+                "Wireless Debugging requires Android 11 (API 30) or higher."
+            )
+        }
+
+        val immediateCandidates = buildList {
+            discovery.connectEndpoints.value.forEach { add(it.host to it.port) }
+            SanctumTowerManager.getSavedConnectEndpoint(appCtx)?.let { add(it) }
+        }.distinct()
+
+        for ((host, port) in immediateCandidates) {
+            if (verifyPortReachable(host, port)) {
+                return@withContext connectAndStartDaemon(appCtx, host, port)
+            }
+        }
+
+        var adbWifiEnabled = runCatching {
+            Settings.Global.getInt(appCtx.contentResolver, "adb_wifi_enabled", 0) == 1
+        }.getOrDefault(false)
+
+        if (!adbWifiEnabled) {
+            if (SanctumTowerManager.hasWriteSecureSettingsPermission(appCtx)) {
+                runCatching {
+                    Settings.Global.putInt(appCtx.contentResolver, "adb_wifi_enabled", 1)
+                }
+                delay(180L)
+                adbWifiEnabled = runCatching {
+                    Settings.Global.getInt(appCtx.contentResolver, "adb_wifi_enabled", 0) == 1
+                }.getOrDefault(false)
+            }
+
+            if (!adbWifiEnabled) {
+                val rootToggled = runCatching {
+                    val proc = ProcessBuilder("su", "-c", "settings put global adb_wifi_enabled 1")
+                        .redirectErrorStream(true)
+                        .start()
+                    proc.waitFor() == 0
+                }.getOrDefault(false)
+                if (rootToggled) {
+                    delay(220L)
+                    adbWifiEnabled = runCatching {
+                        Settings.Global.getInt(appCtx.contentResolver, "adb_wifi_enabled", 0) == 1
+                    }.getOrDefault(false)
+                }
+            }
+
+            if (!adbWifiEnabled) {
+                return@withContext AdbOperationResult.Error(
+                    appCtx.getString(R.string.sanctum_tap_start_blocked_note)
+                )
+            }
+        }
+
+        discovery.acquire("tap_start_auto")
+        try {
+            discovery.restartDiscovery()
+            val maxSteps = (AUTO_CONNECT_DISCOVERY_TIMEOUT_MS / AUTO_CONNECT_POLL_INTERVAL_MS).toInt()
+            repeat(maxSteps) {
+                val endpoints = discovery.connectEndpoints.value
+                for (endpoint in endpoints) {
+                    if (verifyPortReachable(endpoint.host, endpoint.port)) {
+                        return@withContext connectAndStartDaemon(appCtx, endpoint.host, endpoint.port)
+                    }
+                }
+                delay(AUTO_CONNECT_POLL_INTERVAL_MS)
+            }
+        } finally {
+            discovery.release("tap_start_auto")
+        }
+
+        SanctumTowerManager.getSavedConnectEndpoint(appCtx)?.let { (savedHost, savedPort) ->
+            if (verifyPortReachable(savedHost, savedPort)) {
+                return@withContext connectAndStartDaemon(appCtx, savedHost, savedPort)
+            }
+        }
+
+        AdbOperationResult.Error(appCtx.getString(R.string.sanctum_tap_start_no_endpoint_note))
     }
 }

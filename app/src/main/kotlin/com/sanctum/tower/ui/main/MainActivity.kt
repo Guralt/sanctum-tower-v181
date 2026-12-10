@@ -1,5 +1,8 @@
 package com.sanctum.tower.ui.main
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
 import android.content.ComponentName
 import android.content.Intent
 import android.os.Bundle
@@ -9,6 +12,7 @@ import android.view.Menu
 import android.view.View
 import android.view.ViewGroup
 import android.view.animation.DecelerateInterpolator
+import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
@@ -50,11 +54,13 @@ import com.sanctum.tower.utils.HTarget
 import com.sanctum.tower.utils.HUI
 import com.sanctum.tower.views.BackdropCoordinatorLayout
 import com.sanctum.tower.views.BottomDockBackdropView
+import com.sanctum.tower.views.DaemonScrollStageLayout
 import com.sanctum.tower.views.FloatingGlassDockLayout
 import com.sanctum.tower.vpn.service.SanctumVpnService
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlin.math.abs
 
 class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedListener {
     lateinit var fab: ExtendedFloatingActionButton
@@ -64,10 +70,14 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
     private var bottomNavBar: NavigationBarView? = null
     private var navRailBar: NavigationBarView? = null
     private var bottomDockContainer: View? = null
-    private var daemonDragScrim: View? = null
-    private var daemonDragSheet: View? = null
-    private var daemonDragAnimating: Boolean = false
-    private var daemonPreviewPendingDismiss: Boolean = false
+    private var mainScrollPage: View? = null
+    private var daemonScrollPage: DaemonScrollStageLayout? = null
+    private var daemonScrollOffsetPx: Float = 0f
+    private var dragStartOffsetPx: Float = 0f
+    private var isDraggingDock: Boolean = false
+    private var isDraggingStageExit: Boolean = false
+    private var daemonScrollAnimator: ValueAnimator? = null
+    private var reopenDaemonAfterClients: Boolean = false
     private var contentMainContainer: View? = null
     private var savedScrollingBehavior: CoordinatorLayout.Behavior<*>? = null
     private var lastSelectedTabId: Int = R.id.nav_home
@@ -86,10 +96,20 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
     private val _bottomDockClearance = MutableStateFlow(0)
     val bottomDockClearance: StateFlow<Int> = _bottomDockClearance.asStateFlow()
 
+    private val _isDaemonStageOpen = MutableStateFlow(false)
+    val isDaemonStageOpen: StateFlow<Boolean> = _isDaemonStageOpen.asStateFlow()
+
+    private val daemonBackCallback = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() {
+            animateDaemonScrollTo(open = false)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (handleQsTilePreferencesIntent(intent, finishAfterRoute = true)) return
         WindowCompat.setDecorFitsSystemWindows(window, false)
+        onBackPressedDispatcher.addCallback(this, daemonBackCallback)
         val binding = initView()
         applyFullscreen()
         consumeMirageIntent(intent)
@@ -274,12 +294,13 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
         }
         val baseFabMargin = resources.getDimensionPixelSize(R.dimen.fab_margin)
         dockBackdropView = bottomDockBackdrop
-        this@MainActivity.daemonDragScrim = daemonDragScrim
-        this@MainActivity.daemonDragSheet = daemonDragSheet
-        daemonDragSheet?.applyDefaultInsetter {
-            paddingRelative(isRtl, top = true, bottom = true)
-        }
-        setupDaemonDragGesture(root as ViewGroup, bottomDockContainer as? FloatingGlassDockLayout)
+        this@MainActivity.mainScrollPage = mainScrollPage
+        this@MainActivity.daemonScrollPage = daemonScrollPage
+        setupDaemonScrollStage(
+            rootGroup = root as ViewGroup,
+            dockLayout = bottomDockContainer as? FloatingGlassDockLayout,
+            stageLayout = daemonScrollPage
+        )
         daemonPullHandle?.setOnClickListener {
             openSanctumDaemonScreen()
         }
@@ -289,9 +310,10 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
         bottomDockContainer?.let { dock ->
             dock.applyDefaultInsetter { marginRelative(isRtl, start = true, end = true, bottom = true) }
             val rootGroup = root as ViewGroup
+            val backdropHost = (mainScrollPage as? ViewGroup) ?: rootGroup
             val sourceLayout = appBarMain.root as? BackdropCoordinatorLayout
             if (sourceLayout != null) {
-                bottomDockBackdrop?.bindBackdropTarget(rootGroup, dock, sourceLayout)
+                bottomDockBackdrop?.bindBackdropTarget(backdropHost, dock, sourceLayout)
             }
             dock.addOnLayoutChangeListener { _, _, top, _, _, _, _, _, _ ->
                 val clearance = if (!isLandscape && rootGroup.height > 0 && dock.isVisible) {
@@ -417,186 +439,220 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
             }.setNegativeButton(android.R.string.cancel, null).show()
     }
 
-    private fun setupDaemonDragGesture(
-        rootGroup: ViewGroup,
-        dockLayout: FloatingGlassDockLayout?
-    ) {
-        if (dockLayout == null) return
-        val density = resources.displayMetrics.density
-        val settleInterpolator = DecelerateInterpolator()
+    fun hasDaemonScrollStage(): Boolean = daemonScrollPage != null
 
-        fun containerHeight(): Float =
-            (rootGroup.height.takeIf { it > 0 } ?: resources.displayMetrics.heightPixels).toFloat()
+    private fun portraitStageHeight(): Float {
+        val rootView = mainScrollPage?.parent as? View ?: window.decorView
+        val h = rootView.height
+        return (if (h > 0) h else resources.displayMetrics.heightPixels).toFloat().coerceAtLeast(1f)
+    }
 
-        fun canStartDrag(): Boolean =
-            !daemonDragAnimating &&
-                !supportFragmentManager.isStateSaved &&
-                !isImmersiveBrowserMode &&
-                daemonDragSheet != null &&
-                !isCurrentDestination(R.id.nav_daemon) &&
-                !isCurrentDestination(R.id.nav_daemon_clients)
-
-        fun resetDragOverlaysImmediate() {
-            daemonDragScrim?.animate()?.cancel()
-            daemonDragSheet?.animate()?.cancel()
-            dockLayout.animate().cancel()
-            daemonDragScrim?.apply {
-                alpha = 0f
-                isVisible = false
-            }
-            daemonDragSheet?.apply {
-                alpha = 1f
-                translationY = containerHeight()
-                isVisible = false
-            }
-            dockLayout.translationY = 0f
-            dockLayout.alpha = 1f
-            daemonDragAnimating = false
-            daemonPreviewPendingDismiss = false
+    private fun setDaemonScrollOffsetImmediate(offsetPx: Float) {
+        val stage = daemonScrollPage ?: return
+        val pageZero = mainScrollPage ?: return
+        val h = portraitStageHeight()
+        val clamped = offsetPx.coerceIn(0f, h)
+        daemonScrollOffsetPx = clamped
+        pageZero.translationY = -clamped
+        if (clamped > 0.5f) {
+            if (!stage.isVisible) stage.isVisible = true
+            stage.translationY = h - clamped
+        } else {
+            stage.translationY = h
+            if (stage.isVisible) stage.isVisible = false
         }
+        val active = clamped > 0.5f
+        if (_isDaemonStageOpen.value != active) {
+            _isDaemonStageOpen.value = active
+        }
+        daemonBackCallback.isEnabled = clamped >= h * 0.5f
+    }
 
-        dockLayout.onCenterPullListener = object : FloatingGlassDockLayout.OnCenterPullListener {
-            override fun onPullStart() {
-                if (!canStartDrag()) return
-                val h = containerHeight()
-                daemonDragScrim?.animate()?.cancel()
-                daemonDragSheet?.animate()?.cancel()
-                dockLayout.animate().cancel()
-                daemonDragScrim?.apply {
-                    alpha = 0f
-                    isVisible = true
-                }
-                daemonDragSheet?.apply {
-                    alpha = 1f
-                    translationY = h
-                    isVisible = true
-                }
+    fun isStagePartiallyDragged(): Boolean {
+        val h = portraitStageHeight()
+        return hasDaemonScrollStage() && daemonScrollOffsetPx > 0.5f && daemonScrollOffsetPx < h - 0.5f
+    }
+
+    fun nudgeDaemonScrollBy(deltaUpPx: Float): Float {
+        if (!hasDaemonScrollStage()) return 0f
+        daemonScrollAnimator?.cancel()
+        val h = portraitStageHeight()
+        val before = daemonScrollOffsetPx
+        val target = (before + deltaUpPx).coerceIn(0f, h)
+        setDaemonScrollOffsetImmediate(target)
+        return target - before
+    }
+
+    fun settleDaemonScrollFromFling(velocityY: Float) {
+        if (!hasDaemonScrollStage()) return
+        val h = portraitStageHeight()
+        val density = resources.displayMetrics.density
+        val shouldClose = when {
+            velocityY >= 850f * density -> true
+            velocityY <= -850f * density -> false
+            else -> daemonScrollOffsetPx <= h * 0.78f
+        }
+        animateDaemonScrollTo(open = !shouldClose, velocityY = velocityY)
+    }
+
+    fun animateDaemonScrollTo(open: Boolean, velocityY: Float = 0f) {
+        if (!hasDaemonScrollStage()) return
+        daemonScrollAnimator?.cancel()
+        val h = portraitStageHeight()
+        val target = if (open) h else 0f
+        val start = daemonScrollOffsetPx.coerceIn(0f, h)
+        if (abs(target - start) < 0.5f) {
+            setDaemonScrollOffsetImmediate(target)
+            _isDaemonStageOpen.value = open
+            daemonBackCallback.isEnabled = open
+            return
+        }
+        val density = resources.displayMetrics.density
+        val remainingFrac = (abs(target - start) / h).coerceIn(0f, 1f)
+        val velFactor = (abs(velocityY) / (3200f * density)).coerceIn(0f, 0.55f)
+        val durationMs = ((140f + 160f * remainingFrac) * (1f - velFactor))
+            .toLong()
+            .coerceIn(120L, 300L)
+
+        var cancelled = false
+        daemonScrollAnimator = ValueAnimator.ofFloat(start, target).apply {
+            duration = durationMs
+            interpolator = DecelerateInterpolator(1.35f)
+            addUpdateListener { anim ->
+                setDaemonScrollOffsetImmediate(anim.animatedValue as Float)
             }
-
-            override fun onPullProgress(dragUpPx: Float) {
-                val sheet = daemonDragSheet ?: return
-                if (!sheet.isVisible || daemonDragAnimating) return
-                val h = containerHeight().coerceAtLeast(1f)
-                val clamped = dragUpPx.coerceIn(0f, h)
-                val fraction = (clamped / h).coerceIn(0f, 1f)
-                sheet.translationY = h - clamped
-                daemonDragScrim?.alpha = 0.78f * fraction
-                dockLayout.translationY = -(clamped * 0.25f).coerceAtMost(28f * density)
-                dockLayout.alpha = (1f - fraction * 2.2f).coerceIn(0f, 1f)
-            }
-
-            override fun onPullRelease(dragUpPx: Float, velocityY: Float) {
-                val sheet = daemonDragSheet ?: return
-                if (!sheet.isVisible) {
-                    resetDragOverlaysImmediate()
-                    return
+            addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationCancel(animation: Animator) {
+                    cancelled = true
                 }
-                val h = containerHeight().coerceAtLeast(1f)
-                val shouldOpen = dragUpPx >= h * 0.24f || velocityY <= -850f * density
-                daemonDragAnimating = true
 
-                if (shouldOpen) {
-                    val remainingFrac = (sheet.translationY / h).coerceIn(0f, 1f)
-                    val durationMs = (120f + 120f * remainingFrac).toLong()
-                    daemonDragScrim?.animate()
-                        ?.alpha(0.86f)
-                        ?.setDuration(durationMs)
-                        ?.setInterpolator(settleInterpolator)
-                        ?.start()
-                    dockLayout.animate()
-                        .alpha(0f)
-                        .setDuration(durationMs)
-                        .setInterpolator(settleInterpolator)
-                        .start()
-                    sheet.animate()
-                        .translationY(0f)
-                        .setDuration(durationMs)
-                        .setInterpolator(settleInterpolator)
-                        .withEndAction {
-                            daemonDragAnimating = false
-                            dockLayout.translationY = 0f
-                            dockLayout.alpha = 1f
-                            if (!openSanctumDaemonScreenWithoutEnterAnim()) {
-                                resetDragOverlaysImmediate()
-                            }
-                        }
-                        .start()
-                } else {
-                    val elapsedFrac = (1f - (sheet.translationY / h)).coerceIn(0f, 1f)
-                    val durationMs = (110f + 90f * elapsedFrac).toLong()
-                    daemonDragScrim?.animate()
-                        ?.alpha(0f)
-                        ?.setDuration(durationMs)
-                        ?.setInterpolator(settleInterpolator)
-                        ?.start()
-                    dockLayout.animate()
-                        .translationY(0f)
-                        .alpha(1f)
-                        .setDuration(durationMs)
-                        .setInterpolator(settleInterpolator)
-                        .start()
-                    sheet.animate()
-                        .translationY(h)
-                        .setDuration(durationMs)
-                        .setInterpolator(settleInterpolator)
-                        .withEndAction {
-                            resetDragOverlaysImmediate()
-                        }
-                        .start()
+                override fun onAnimationEnd(animation: Animator) {
+                    if (!cancelled) {
+                        setDaemonScrollOffsetImmediate(target)
+                        _isDaemonStageOpen.value = open
+                        daemonBackCallback.isEnabled = open
+                    }
+                    if (daemonScrollAnimator === animation) {
+                        daemonScrollAnimator = null
+                    }
                 }
-            }
-
-            override fun onPullCancel() {
-                onPullRelease(dragUpPx = 0f, velocityY = 0f)
-            }
+            })
+            start()
         }
     }
 
-    private fun openSanctumDaemonScreenWithoutEnterAnim(): Boolean {
-        if (supportFragmentManager.isStateSaved) return false
+    fun openDaemonClientsFromStage() {
+        if (supportFragmentManager.isStateSaved) return
         val navHostFragment = supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as? NavHostFragment
-        val navController = navHostFragment?.navController ?: return false
-        if (navController.currentDestination?.id == R.id.nav_daemon) return false
-        daemonPreviewPendingDismiss = true
+        val navController = navHostFragment?.navController ?: return
+        if (navController.currentDestination?.id == R.id.nav_daemon_clients) return
+        if (hasDaemonScrollStage()) {
+            reopenDaemonAfterClients = true
+        }
         val options = NavOptions.Builder()
             .setLaunchSingleTop(true)
-            .setEnterAnim(0)
-            .setExitAnim(0)
+            .setEnterAnim(R.anim.slide_up_enter)
+            .setExitAnim(R.anim.fade_hold)
             .setPopEnterAnim(R.anim.fade_hold)
             .setPopExitAnim(R.anim.slide_down_exit)
             .build()
-        return runCatching {
-            navController.navigate(R.id.nav_daemon, null, options)
-            true
-        }.getOrElse {
-            daemonPreviewPendingDismiss = false
-            false
+        runCatching {
+            navController.navigate(R.id.nav_daemon_clients, null, options)
+        }.onFailure {
+            reopenDaemonAfterClients = false
         }
     }
 
-    private fun dismissDaemonDragPreviewSmoothly() {
-        val sheet = daemonDragSheet
-        val scrim = daemonDragScrim
-        if (sheet == null && scrim == null) return
-        daemonPreviewPendingDismiss = false
-        sheet?.post {
-            sheet.animate()
-                .alpha(0f)
-                .setDuration(95L)
-                .withEndAction {
-                    sheet.isVisible = false
-                    sheet.alpha = 1f
-                    sheet.translationY = 0f
+    private fun setupDaemonScrollStage(
+        rootGroup: ViewGroup,
+        dockLayout: FloatingGlassDockLayout?,
+        stageLayout: DaemonScrollStageLayout?
+    ) {
+        if (stageLayout == null) return
+        val density = resources.displayMetrics.density
+
+        fun canStartDockScroll(): Boolean =
+            !supportFragmentManager.isStateSaved &&
+                !isImmersiveBrowserMode &&
+                !isCurrentDestination(R.id.nav_daemon) &&
+                !isCurrentDestination(R.id.nav_daemon_clients)
+
+        rootGroup.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            if (daemonScrollAnimator?.isRunning == true || isDraggingDock || isDraggingStageExit) {
+                return@addOnLayoutChangeListener
+            }
+            val h = portraitStageHeight()
+            if (_isDaemonStageOpen.value) {
+                if (abs(daemonScrollOffsetPx - h) > 1f) {
+                    setDaemonScrollOffsetImmediate(h)
                 }
-                .start()
-            scrim?.animate()
-                ?.alpha(0f)
-                ?.setDuration(95L)
-                ?.withEndAction {
-                    scrim.isVisible = false
-                    scrim.alpha = 0f
+            } else {
+                stageLayout.translationY = h
+                if (stageLayout.isVisible) stageLayout.isVisible = false
+            }
+        }
+
+        dockLayout?.onCenterPullListener = object : FloatingGlassDockLayout.OnCenterPullListener {
+            override fun onPullStart() {
+                if (!canStartDockScroll()) return
+                daemonScrollAnimator?.cancel()
+                dragStartOffsetPx = daemonScrollOffsetPx
+                isDraggingDock = true
+            }
+
+            override fun onPullProgress(dragUpPx: Float) {
+                if (!isDraggingDock) return
+                setDaemonScrollOffsetImmediate(dragStartOffsetPx + dragUpPx)
+            }
+
+            override fun onPullRelease(dragUpPx: Float, velocityY: Float) {
+                if (!isDraggingDock) return
+                isDraggingDock = false
+                val h = portraitStageHeight()
+                val shouldOpen = when {
+                    velocityY <= -850f * density -> true
+                    velocityY >= 850f * density -> false
+                    else -> daemonScrollOffsetPx >= h * 0.22f
                 }
-                ?.start()
+                animateDaemonScrollTo(open = shouldOpen, velocityY = velocityY)
+            }
+
+            override fun onPullCancel() {
+                if (!isDraggingDock) return
+                isDraggingDock = false
+                animateDaemonScrollTo(open = false)
+            }
+        }
+
+        stageLayout.onStageExitPullListener = object : DaemonScrollStageLayout.OnStageExitPullListener {
+            override fun onPullStart() {
+                daemonScrollAnimator?.cancel()
+                dragStartOffsetPx = daemonScrollOffsetPx
+                isDraggingStageExit = true
+            }
+
+            override fun onPullProgress(dragDownPx: Float) {
+                if (!isDraggingStageExit) return
+                setDaemonScrollOffsetImmediate(dragStartOffsetPx - dragDownPx)
+            }
+
+            override fun onPullRelease(dragDownPx: Float, velocityY: Float) {
+                if (!isDraggingStageExit) return
+                isDraggingStageExit = false
+                val h = portraitStageHeight()
+                val shouldClose = when {
+                    velocityY >= 850f * density -> true
+                    velocityY <= -850f * density -> false
+                    else -> dragDownPx >= h * 0.22f || daemonScrollOffsetPx <= h * 0.78f
+                }
+                animateDaemonScrollTo(open = !shouldClose, velocityY = velocityY)
+            }
+
+            override fun onPullCancel() {
+                if (!isDraggingStageExit) return
+                isDraggingStageExit = false
+                animateDaemonScrollTo(open = true)
+            }
         }
     }
 
@@ -604,6 +660,20 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
         if (supportFragmentManager.isStateSaved) return
         val navHostFragment = supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as? NavHostFragment
         val navController = navHostFragment?.navController ?: return
+        val stage = daemonScrollPage
+        if (stage != null) {
+            if (navController.currentDestination?.id == R.id.nav_daemon_clients) {
+                reopenDaemonAfterClients = true
+                runCatching { navController.navigateUp() }
+                return
+            }
+            if ((stage.parent as? View)?.height == 0) {
+                stage.post { animateDaemonScrollTo(open = true) }
+            } else {
+                animateDaemonScrollTo(open = true)
+            }
+            return
+        }
         if (navController.currentDestination?.id == R.id.nav_daemon) return
         runCatching {
             navController.navigate(R.id.action_global_sanctum_daemon)
@@ -624,13 +694,14 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
         }
         val isDaemonHome = destination.id == R.id.nav_daemon
         val isDaemonFlow = isDaemonHome || destination.id == R.id.nav_daemon_clients
-        if (isDaemonHome && daemonPreviewPendingDismiss) {
-            dismissDaemonDragPreviewSmoothly()
-        } else if (!isDaemonHome && (daemonDragSheet?.isVisible == true || daemonDragScrim?.isVisible == true)) {
-            daemonPreviewPendingDismiss = false
-            daemonDragAnimating = false
-            daemonDragSheet?.isVisible = false
-            daemonDragScrim?.isVisible = false
+        if (daemonScrollPage != null) {
+            if (destination.id == R.id.nav_daemon_clients) {
+                daemonScrollAnimator?.cancel()
+                setDaemonScrollOffsetImmediate(0f)
+            } else if (reopenDaemonAfterClients) {
+                reopenDaemonAfterClients = false
+                setDaemonScrollOffsetImmediate(portraitStageHeight())
+            }
         }
         if (!isImmersiveBrowserMode) {
             appbar.isVisible = !isDaemonHome

@@ -180,6 +180,16 @@ class AdbMdnsDiscovery(context: Context) {
         }
     }
 
+    fun restartDiscovery() {
+        stop()
+        _pairingEndpoints.value = emptyList()
+        _connectEndpoints.value = emptyList()
+        val hasOwners = synchronized(activeOwners) { activeOwners.isNotEmpty() }
+        if (hasOwners) {
+            start()
+        }
+    }
+
     private fun createDiscoveryListener(
         expectedType: String,
         targetFlow: MutableStateFlow<List<DiscoveredAdbEndpoint>>

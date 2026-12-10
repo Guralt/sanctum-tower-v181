@@ -1557,6 +1557,8 @@
     <string name="adb_pairing_notif_paired_connect_timeout">Wireless Debugging paired, but no active connect endpoint responded yet.</string>
     <string name="adb_pairing_notif_daemon_started_title">Sanctum Tower Daemon Started</string>
     <string name="adb_pairing_notif_permission_required">Allow notification permission so Wireless Debugging pairing can show its 6-digit code prompt.</string>
+    <string name="sanctum_tap_start_blocked_note">Android blocks automatic Wireless Debugging toggle until Sanctum Tower connects once via Pair Wireless Debugging or USB ADB (auto-grants after first start).</string>
+    <string name="sanctum_tap_start_no_endpoint_note">Wireless Debugging is enabled, but Sanctum-Tower did not receive an active connect port yet. Check Wi-Fi connection and retry.</string>
 
     <!-- v1.91: Screen Dimmer Control -->
     <string name="dimmer_title">Dimmer Control</string>

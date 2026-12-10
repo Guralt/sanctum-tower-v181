@@ -19,6 +19,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -57,7 +58,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -77,15 +77,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.Font
@@ -111,12 +116,14 @@ import com.sanctum.tower.daemon.DiscoveredAdbEndpoint
 import com.sanctum.tower.daemon.SanctumTowerDiagnostics
 import com.sanctum.tower.daemon.SanctumTowerManager
 import com.sanctum.tower.shizuku.starter.ShizukuStarterSpec
+import com.sanctum.tower.ui.main.MainActivity
 import com.sanctum.tower.ui.main.MainFragment
 import com.sanctum.tower.ui.theme.AppTheme
 import com.sanctum.tower.ui.theme.DotGothic16FontFamily
 import com.sanctum.tower.ui.theme.PixelifySansFontFamily
 import com.sanctum.tower.ui.theme.SanctumTheme
 import com.sanctum.tower.utils.HDaemon
+import com.sanctum.tower.views.DaemonScrollStageLayout
 import kotlinx.coroutines.launch
 
 private val DaemonVt323FontFamily = FontFamily(Font(R.font.vt323_regular, FontWeight.Normal))
@@ -128,19 +135,27 @@ class SanctumTowerFragment : MainFragment() {
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
+        val hostActivity = activity as? MainActivity
+        val isEmbeddedStage = id == R.id.daemon_fragment_container && hostActivity != null
         return ComposeView(requireContext()).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
                 AppTheme {
                     SanctumTowerScreen(
                         lifecycleOwner = viewLifecycleOwner,
+                        hostActivity = hostActivity,
+                        isEmbeddedStage = isEmbeddedStage,
                         onNavigateHome = {
-                            if (isAdded && !parentFragmentManager.isStateSaved) {
+                            if (isEmbeddedStage) {
+                                hostActivity?.animateDaemonScrollTo(open = false)
+                            } else if (isAdded && !parentFragmentManager.isStateSaved) {
                                 runCatching { findNavController().navigateUp() }
                             }
                         },
                         onOpenClients = {
-                            if (isAdded && !parentFragmentManager.isStateSaved) {
+                            if (isEmbeddedStage) {
+                                hostActivity?.openDaemonClientsFromStage()
+                            } else if (isAdded && !parentFragmentManager.isStateSaved) {
                                 runCatching {
                                     findNavController().navigate(R.id.action_daemon_to_clients)
                                 }
@@ -156,13 +171,25 @@ class SanctumTowerFragment : MainFragment() {
 @Composable
 private fun SanctumTowerScreen(
     lifecycleOwner: LifecycleOwner,
+    hostActivity: MainActivity?,
+    isEmbeddedStage: Boolean,
     onNavigateHome: () -> Unit,
     onOpenClients: () -> Unit
 ) {
     val context = LocalContext.current
+    val composeRootView = LocalView.current
     val scope = rememberCoroutineScope()
     val colors = SanctumTheme.colors
     val density = LocalDensity.current
+    val stageLayout = remember(composeRootView, isEmbeddedStage) {
+        if (!isEmbeddedStage) {
+            null
+        } else {
+            generateSequence(composeRootView.parent) { it.parent }
+                .filterIsInstance<DaemonScrollStageLayout>()
+                .firstOrNull()
+        }
+    }
 
     val mdns: AdbMdnsDiscovery = remember(context) {
         SanctumTowerManager.getMdnsDiscovery(context)
@@ -218,33 +245,51 @@ private fun SanctumTowerScreen(
         clientCounts = list.count { it.isAllowed } to list.size
     }
 
-    DisposableEffect(lifecycleOwner, mdns) {
+    var isResumed by remember(lifecycleOwner) {
+        mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+    }
+    DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_RESUME -> {
-                    SanctumTowerManager.refreshNow(context)
-                    mdns.acquire("daemon_fragment")
-                    scope.launch {
-                        val list = loadDaemonClientRows(context)
-                        clientCounts = list.count { it.isAllowed } to list.size
-                    }
-                }
-
-                Lifecycle.Event.ON_PAUSE -> {
-                    mdns.release("daemon_fragment")
-                }
-
+                Lifecycle.Event.ON_RESUME -> isResumed = true
+                Lifecycle.Event.ON_PAUSE -> isResumed = false
                 else -> Unit
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
+
+    val stageOpen by (hostActivity?.isDaemonStageOpen?.collectAsState()
+        ?: remember { mutableStateOf(true) })
+    val isStageActive = isResumed && (!isEmbeddedStage || stageOpen)
+
+    DisposableEffect(isStageActive, mdns) {
+        if (isStageActive) {
+            SanctumTowerManager.refreshNow(context)
+            mdns.acquire("daemon_fragment")
+            scope.launch {
+                val list = loadDaemonClientRows(context)
+                clientCounts = list.count { it.isAllowed } to list.size
+            }
+        } else {
+            mdns.release("daemon_fragment")
+        }
+        onDispose {
             mdns.release("daemon_fragment")
         }
     }
 
     val listState = rememberLazyListState()
+    DisposableEffect(stageLayout, listState) {
+        stageLayout?.canScrollListUp = { listState.canScrollBackward }
+        onDispose {
+            stageLayout?.canScrollListUp = null
+        }
+    }
+
     val thresholdPx = with(density) { 52.dp.toPx() }
     val pullDownOffset = remember { Animatable(0f) }
     var hasNavigatedHome by remember { mutableStateOf(false) }
@@ -260,58 +305,104 @@ private fun SanctumTowerScreen(
         }
     }
 
-    val swipeHomeNestedConnection = remember(thresholdPx) {
-        object : NestedScrollConnection {
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                if (available.y < 0f && pullDownOffset.value > 0f) {
-                    val consumedY = maxOf(available.y, -pullDownOffset.value)
-                    val target = (pullDownOffset.value + consumedY).coerceAtLeast(0f)
-                    scope.launch { pullDownOffset.snapTo(target) }
-                    return Offset(0f, consumedY)
-                }
-                return Offset.Zero
-            }
-
-            override fun onPostScroll(
-                consumed: Offset,
-                available: Offset,
-                source: NestedScrollSource
-            ): Offset {
-                if (source == NestedScrollSource.UserInput &&
-                    available.y > 0f &&
-                    !listState.canScrollBackward
-                ) {
-                    val target = (pullDownOffset.value + available.y)
-                        .coerceIn(0f, thresholdPx * 2.5f)
-                    scope.launch { pullDownOffset.snapTo(target) }
-                    return Offset(0f, available.y)
-                }
-                return Offset.Zero
-            }
-
-            override suspend fun onPreFling(available: Velocity): Velocity {
-                if (pullDownOffset.value > 0f) {
-                    val triggered = pullDownOffset.value >= thresholdPx
-                    pullDownOffset.animateTo(0f, animationSpec = tween(durationMillis = 180))
-                    if (triggered && !hasNavigatedHome) {
-                        hasNavigatedHome = true
-                        onNavigateHome()
+    val swipeHomeNestedConnection = remember(thresholdPx, isEmbeddedStage, hostActivity) {
+        if (isEmbeddedStage && hostActivity != null) {
+            object : NestedScrollConnection {
+                override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                    if (available.y < 0f && hostActivity.isStagePartiallyDragged()) {
+                        val consumedUp = hostActivity.nudgeDaemonScrollBy(-available.y)
+                        if (consumedUp != 0f) {
+                            return Offset(0f, -consumedUp)
+                        }
                     }
-                    return available
+                    return Offset.Zero
                 }
-                return Velocity.Zero
-            }
 
-            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
-                if (pullDownOffset.value > 0f) {
-                    val triggered = pullDownOffset.value >= thresholdPx
-                    pullDownOffset.animateTo(0f, animationSpec = tween(durationMillis = 180))
-                    if (triggered && !hasNavigatedHome) {
-                        hasNavigatedHome = true
-                        onNavigateHome()
+                override fun onPostScroll(
+                    consumed: Offset,
+                    available: Offset,
+                    source: NestedScrollSource
+                ): Offset {
+                    if (source == NestedScrollSource.UserInput &&
+                        available.y > 0f &&
+                        !listState.canScrollBackward
+                    ) {
+                        val deltaUp = hostActivity.nudgeDaemonScrollBy(-available.y)
+                        if (deltaUp != 0f) {
+                            return Offset(0f, -deltaUp)
+                        }
                     }
+                    return Offset.Zero
                 }
-                return Velocity.Zero
+
+                override suspend fun onPreFling(available: Velocity): Velocity {
+                    if (hostActivity.isStagePartiallyDragged()) {
+                        hostActivity.settleDaemonScrollFromFling(available.y)
+                        return available
+                    }
+                    return Velocity.Zero
+                }
+
+                override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+                    if (hostActivity.isStagePartiallyDragged()) {
+                        hostActivity.settleDaemonScrollFromFling(available.y)
+                    }
+                    return Velocity.Zero
+                }
+            }
+        } else {
+            object : NestedScrollConnection {
+                override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                    if (available.y < 0f && pullDownOffset.value > 0f) {
+                        val consumedY = maxOf(available.y, -pullDownOffset.value)
+                        val target = (pullDownOffset.value + consumedY).coerceAtLeast(0f)
+                        scope.launch { pullDownOffset.snapTo(target) }
+                        return Offset(0f, consumedY)
+                    }
+                    return Offset.Zero
+                }
+
+                override fun onPostScroll(
+                    consumed: Offset,
+                    available: Offset,
+                    source: NestedScrollSource
+                ): Offset {
+                    if (source == NestedScrollSource.UserInput &&
+                        available.y > 0f &&
+                        !listState.canScrollBackward
+                    ) {
+                        val target = (pullDownOffset.value + available.y)
+                            .coerceIn(0f, thresholdPx * 2.5f)
+                        scope.launch { pullDownOffset.snapTo(target) }
+                        return Offset(0f, available.y)
+                    }
+                    return Offset.Zero
+                }
+
+                override suspend fun onPreFling(available: Velocity): Velocity {
+                    if (pullDownOffset.value > 0f) {
+                        val triggered = pullDownOffset.value >= thresholdPx
+                        pullDownOffset.animateTo(0f, animationSpec = tween(durationMillis = 180))
+                        if (triggered && !hasNavigatedHome) {
+                            hasNavigatedHome = true
+                            onNavigateHome()
+                        }
+                        return available
+                    }
+                    return Velocity.Zero
+                }
+
+                override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+                    if (pullDownOffset.value > 0f) {
+                        val triggered = pullDownOffset.value >= thresholdPx
+                        pullDownOffset.animateTo(0f, animationSpec = tween(durationMillis = 180))
+                        if (triggered && !hasNavigatedHome) {
+                            hasNavigatedHome = true
+                            onNavigateHome()
+                        }
+                    }
+                    return Velocity.Zero
+                }
             }
         }
     }
@@ -325,13 +416,26 @@ private fun SanctumTowerScreen(
             .background(colors.background)
             .statusBarsPadding()
             .navigationBarsPadding()
-            .graphicsLayer {
-                val damped = (pullDownOffset.value * 0.42f).coerceAtMost(thresholdPx)
-                translationY = damped
-            }
+            .then(
+                if (isEmbeddedStage) {
+                    Modifier
+                } else {
+                    Modifier.graphicsLayer {
+                        val damped = (pullDownOffset.value * 0.42f).coerceAtMost(thresholdPx)
+                        translationY = damped
+                    }
+                }
+            )
     ) {
-        Box(
-            modifier = Modifier
+        val headerContainerModifier = if (isEmbeddedStage) {
+            Modifier
+                .fillMaxWidth()
+                .onGloballyPositioned { coords ->
+                    stageLayout?.headerHitBottomPx =
+                        (coords.positionInRoot().y + coords.size.height).toInt()
+                }
+        } else {
+            Modifier
                 .fillMaxWidth()
                 .pointerInput(thresholdPx) {
                     detectVerticalDragGestures(
@@ -350,7 +454,8 @@ private fun SanctumTowerScreen(
                         }
                     )
                 }
-        ) {
+        }
+        Box(modifier = headerContainerModifier) {
             TechCircuitHeader(
                 onRefresh = { SanctumTowerManager.refreshNow(context) }
             )
@@ -396,32 +501,20 @@ private fun SanctumTowerScreen(
                         if (diag.daemonRunning) {
                             SanctumTowerManager.stopEmbeddedDaemon(context)
                         } else {
-                            val liveEndpoint = connectEndpoints.firstOrNull()
-                            val savedEndpoint = SanctumTowerManager.getSavedConnectEndpoint(context)
-                            val targetHost = liveEndpoint?.host ?: savedEndpoint?.first
-                            val targetPort = liveEndpoint?.port ?: savedEndpoint?.second ?: -1
-                            if (!targetHost.isNullOrBlank() && targetPort in 1..65535) {
-                                operationBusy = true
-                                scope.launch {
-                                    val result = AdbPairingManager.connectAndStartDaemon(
-                                        context = context,
-                                        host = targetHost,
-                                        port = targetPort
-                                    )
-                                    operationBusy = false
-                                    SanctumTowerManager.setActionMessage(
-                                        context,
-                                        when (result) {
-                                            is AdbOperationResult.Success -> result.message
-                                            is AdbOperationResult.Error -> result.reason
-                                        }
-                                    )
-                                    if (result is AdbOperationResult.Error) {
-                                        showConnectDialog = true
+                            operationBusy = true
+                            scope.launch {
+                                val result = AdbPairingManager.autoEnableAndConnectDaemon(
+                                    context = context,
+                                    discovery = mdns
+                                )
+                                operationBusy = false
+                                SanctumTowerManager.setActionMessage(
+                                    context,
+                                    when (result) {
+                                        is AdbOperationResult.Success -> result.message
+                                        is AdbOperationResult.Error -> result.reason
                                     }
-                                }
-                            } else {
-                                showConnectDialog = true
+                                )
                             }
                         }
                     }
@@ -569,48 +662,119 @@ private fun TechCircuitHeader(
     onRefresh: () -> Unit
 ) {
     val colors = SanctumTheme.colors
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = colors.glassPanelElevated,
-        border = BorderStroke(1.dp, colors.glassBorder)
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp)
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp)
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            color = colors.glassPanelElevated,
+            border = BorderStroke(1.dp, colors.glassBorderStrong)
         ) {
-            Column(
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .padding(horizontal = 48.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = stringResource(R.string.sanctum_shizuku_header_brand),
-                    fontFamily = PixelifySansFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp,
-                    color = colors.accent,
-                    textAlign = TextAlign.Center
-                )
-                Text(
-                    text = stringResource(R.string.sanctum_shizuku_header_sub),
-                    fontFamily = DaemonVt323FontFamily,
-                    fontSize = 15.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center
-                )
-            }
+            Box(modifier = Modifier.fillMaxWidth()) {
+                Canvas(modifier = Modifier.matchParentSize()) {
+                    val glowAlpha = if (colors.isDark) 0.13f else 0.08f
+                    drawRect(
+                        brush = Brush.verticalGradient(
+                            colors = listOf(
+                                colors.accent.copy(alpha = glowAlpha),
+                                Color.Transparent
+                            )
+                        )
+                    )
 
-            IconButton(
-                onClick = onRefresh,
-                modifier = Modifier.align(Alignment.CenterEnd)
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Refresh,
-                    contentDescription = stringResource(R.string.sanctum_shizuku_refresh),
-                    tint = colors.accent
-                )
+                    val topHighlight = colors.accent.copy(alpha = if (colors.isDark) 0.34f else 0.24f)
+                    val topInset = 24.dp.toPx()
+                    if (size.width > topInset * 2f) {
+                        drawLine(
+                            color = topHighlight,
+                            start = Offset(topInset, 1.dp.toPx()),
+                            end = Offset(size.width - topInset, 1.dp.toPx()),
+                            strokeWidth = 1.dp.toPx(),
+                            cap = StrokeCap.Round
+                        )
+                    }
+
+                    val bracketColor = colors.accent.copy(alpha = if (colors.isDark) 0.85f else 0.72f)
+                    val inset = 7.dp.toPx()
+                    val arm = 10.dp.toPx()
+                    val stroke = 1.5.dp.toPx()
+                    val r = size.width - inset
+                    val b = size.height - inset
+
+                    // Top-left HUD bracket
+                    drawLine(bracketColor, Offset(inset, inset + arm), Offset(inset, inset), stroke, StrokeCap.Round)
+                    drawLine(bracketColor, Offset(inset, inset), Offset(inset + arm, inset), stroke, StrokeCap.Round)
+                    // Top-right HUD bracket
+                    drawLine(bracketColor, Offset(r - arm, inset), Offset(r, inset), stroke, StrokeCap.Round)
+                    drawLine(bracketColor, Offset(r, inset), Offset(r, inset + arm), stroke, StrokeCap.Round)
+                    // Bottom-left HUD bracket
+                    drawLine(bracketColor, Offset(inset, b - arm), Offset(inset, b), stroke, StrokeCap.Round)
+                    drawLine(bracketColor, Offset(inset, b), Offset(inset + arm, b), stroke, StrokeCap.Round)
+                    // Bottom-right HUD bracket
+                    drawLine(bracketColor, Offset(r - arm, b), Offset(r, b), stroke, StrokeCap.Round)
+                    drawLine(bracketColor, Offset(r, b - arm), Offset(r, b), stroke, StrokeCap.Round)
+                }
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 14.dp)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .padding(horizontal = 46.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = stringResource(R.string.sanctum_shizuku_header_brand),
+                            fontFamily = PixelifySansFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 18.sp,
+                            letterSpacing = 0.8.sp,
+                            color = colors.accent,
+                            textAlign = TextAlign.Center
+                        )
+                        Text(
+                            text = stringResource(R.string.sanctum_shizuku_header_sub),
+                            fontFamily = DaemonVt323FontFamily,
+                            fontSize = 15.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(modifier = Modifier.height(5.dp))
+                        Box(
+                            modifier = Modifier
+                                .width(44.dp)
+                                .height(2.dp)
+                                .clip(RoundedCornerShape(1.dp))
+                                .background(colors.accent.copy(alpha = 0.55f))
+                        )
+                    }
+
+                    Surface(
+                        modifier = Modifier
+                            .align(Alignment.CenterEnd)
+                            .size(36.dp)
+                            .clip(RoundedCornerShape(11.dp))
+                            .clickable(onClick = onRefresh),
+                        shape = RoundedCornerShape(11.dp),
+                        color = colors.chipBg,
+                        border = BorderStroke(1.dp, colors.glassBorderStrong)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Outlined.Refresh,
+                                contentDescription = stringResource(R.string.sanctum_shizuku_refresh),
+                                tint = colors.accent,
+                                modifier = Modifier.size(19.dp)
+                            )
+                        }
+                    }
+                }
             }
         }
     }

@@ -154,15 +154,10 @@ class FloatingGlassDockLayout @JvmOverloads constructor(
                 downRawX = ev.rawX
                 downRawY = ev.rawY
                 interceptingPull = false
-                // Center horizontal band (22%..78% of dock width) or top grip zone
-                val inCenterBand = ev.x >= width * 0.22f && ev.x <= width * 0.78f
-                val inTopZone = ev.y <= 22f * density
-                trackingCenterPull = inCenterBand || inTopZone
-                if (trackingCenterPull) {
-                    recycleVelocityTracker()
-                    velocityTracker = android.view.VelocityTracker.obtain()
-                    trackRawMovement(ev)
-                }
+                trackingCenterPull = true
+                recycleVelocityTracker()
+                velocityTracker = android.view.VelocityTracker.obtain()
+                trackRawMovement(ev)
             }
 
             android.view.MotionEvent.ACTION_MOVE -> {
