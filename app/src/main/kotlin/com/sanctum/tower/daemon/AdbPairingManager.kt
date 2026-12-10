@@ -24,7 +24,10 @@ import java.net.Socket
 
 sealed interface AdbOperationResult {
     data class Success(val message: String) : AdbOperationResult
-    data class Error(val reason: String) : AdbOperationResult
+    data class Error(
+        val reason: String,
+        val needsDevOptionsLink: Boolean = false
+    ) : AdbOperationResult
 }
 
 /**
@@ -237,19 +240,49 @@ object AdbPairingManager {
         }.getOrDefault(false)
 
         if (!adbWifiEnabled) {
+            var appWriteAttempted = false
+            var oemSecurityBlocked = false
+
             if (SanctumTowerManager.hasWriteSecureSettingsPermission(appCtx)) {
-                runCatching {
+                appWriteAttempted = true
+                try {
                     Settings.Global.putInt(appCtx.contentResolver, "adb_wifi_enabled", 1)
+                    Settings.Global.putInt(appCtx.contentResolver, Settings.Global.ADB_ENABLED, 1)
+                    Settings.Global.putLong(appCtx.contentResolver, "adb_allowed_connection_time", 0L)
+                } catch (se: SecurityException) {
+                    Log.w(TAG, "App Settings.Global write blocked by OEM/system policy", se)
+                    oemSecurityBlocked = true
+                } catch (t: Throwable) {
+                    Log.w(TAG, "App Settings.Global write failed", t)
                 }
-                delay(180L)
-                adbWifiEnabled = runCatching {
-                    Settings.Global.getInt(appCtx.contentResolver, "adb_wifi_enabled", 0) == 1
-                }.getOrDefault(false)
+                if (!oemSecurityBlocked) {
+                    delay(220L)
+                    adbWifiEnabled = runCatching {
+                        Settings.Global.getInt(appCtx.contentResolver, "adb_wifi_enabled", 0) == 1
+                    }.getOrDefault(false)
+                }
+            }
+
+            if (!adbWifiEnabled && runCatching { Shizuku.pingBinder() }.getOrDefault(false)) {
+                val shellResult = HDaemon.execute(
+                    "settings put global adb_wifi_enabled 1; settings put global adb_enabled 1; settings put global adb_allowed_connection_time 0",
+                    root = HDaemon.isRoot
+                )
+                if (shellResult.first == 0) {
+                    delay(220L)
+                    adbWifiEnabled = runCatching {
+                        Settings.Global.getInt(appCtx.contentResolver, "adb_wifi_enabled", 0) == 1
+                    }.getOrDefault(false)
+                }
             }
 
             if (!adbWifiEnabled) {
                 val rootToggled = runCatching {
-                    val proc = ProcessBuilder("su", "-c", "settings put global adb_wifi_enabled 1")
+                    val proc = ProcessBuilder(
+                        "su",
+                        "-c",
+                        "settings put global adb_wifi_enabled 1 && settings put global adb_enabled 1 && settings put global adb_allowed_connection_time 0"
+                    )
                         .redirectErrorStream(true)
                         .start()
                     proc.waitFor() == 0
@@ -263,8 +296,14 @@ object AdbPairingManager {
             }
 
             if (!adbWifiEnabled) {
+                val reasonRes = if (oemSecurityBlocked || appWriteAttempted) {
+                    R.string.sanctum_tap_start_oem_restricted_note
+                } else {
+                    R.string.sanctum_tap_start_cold_start_note
+                }
                 return@withContext AdbOperationResult.Error(
-                    appCtx.getString(R.string.sanctum_tap_start_blocked_note)
+                    reason = appCtx.getString(reasonRes),
+                    needsDevOptionsLink = true
                 )
             }
         }

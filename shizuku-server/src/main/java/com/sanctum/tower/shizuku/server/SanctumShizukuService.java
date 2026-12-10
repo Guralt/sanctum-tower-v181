@@ -1,14 +1,17 @@
 package com.sanctum.tower.shizuku.server;
 
+import android.Manifest;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Binder;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.os.Parcel;
 import android.os.Process;
 import android.os.RemoteException;
+import android.os.ServiceManager;
 import android.text.TextUtils;
 import android.util.Log;
 
@@ -384,6 +387,9 @@ public class SanctumShizukuService extends IShizukuService.Stub {
         if (!TextUtils.isEmpty(packageName)) {
             permissionStore.registerUidPackage(uid, packageName);
         }
+        if (ShizukuApiConstants.MANAGER_APPLICATION_ID.equals(packageName)) {
+            grantManagerWriteSecureSettings(packageName, uid);
+        }
         attachedClients.put(uid, new AttachedClient(uid, pid, apiVersion, packageName, application));
 
         boolean granted = permissionStore.isAllowed(uid, packageName);
@@ -397,6 +403,78 @@ public class SanctumShizukuService extends IShizukuService.Stub {
         reply.putBoolean(ShizukuApiConstants.ATTACH_REPLY_PERMISSION_GRANTED, granted);
         reply.putBoolean(ShizukuApiConstants.ATTACH_REPLY_SHOULD_SHOW_REQUEST_PERMISSION_RATIONALE, rationale);
         application.bindApplication(reply);
+    }
+
+    private void grantManagerWriteSecureSettings(@NonNull String packageName, int uid) {
+        int myUid = Process.myUid();
+        if (myUid != 0 && myUid != 2000) {
+            return;
+        }
+        if (ShizukuServerMain.checkPermissionCompat(Manifest.permission.WRITE_SECURE_SETTINGS, uid)
+                == PackageManager.PERMISSION_GRANTED) {
+            return;
+        }
+        int userId = uid / 100000;
+        long identity = Binder.clearCallingIdentity();
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                IBinder permBinder = ServiceManager.getService("permissionmgr");
+                if (permBinder != null) {
+                    Class<?> stubClass = Class.forName("android.permission.IPermissionManager$Stub");
+                    Object permMgr = stubClass.getMethod("asInterface", IBinder.class).invoke(null, permBinder);
+                    if (permMgr != null && invokeGrantRuntimePermission(permMgr, packageName, userId)) {
+                        return;
+                    }
+                }
+            }
+            IBinder pkgBinder = ServiceManager.getService("package");
+            if (pkgBinder != null) {
+                Class<?> pmStub = Class.forName("android.content.pm.IPackageManager$Stub");
+                Object pm = pmStub.getMethod("asInterface", IBinder.class).invoke(null, pkgBinder);
+                if (pm != null) {
+                    invokeGrantRuntimePermission(pm, packageName, userId);
+                }
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "Silent WRITE_SECURE_SETTINGS attach grant skipped/denied for " + packageName, t);
+        } finally {
+            Binder.restoreCallingIdentity(identity);
+        }
+    }
+
+    private boolean invokeGrantRuntimePermission(
+            @NonNull Object manager,
+            @NonNull String packageName,
+            int userId
+    ) {
+        Class<?> cls = manager.getClass();
+        String perm = Manifest.permission.WRITE_SECURE_SETTINGS;
+        try {
+            Method m = cls.getMethod("grantRuntimePermission", String.class, String.class, int.class);
+            m.invoke(manager, packageName, perm, userId);
+            return true;
+        } catch (NoSuchMethodException ignored) {
+        } catch (Throwable t) {
+            Log.w(TAG, "grantRuntimePermission(3-arg) rejected: " + t.getMessage());
+            return false;
+        }
+        try {
+            Method m = cls.getMethod("grantRuntimePermission", String.class, String.class, String.class, int.class);
+            m.invoke(manager, packageName, perm, "default:0", userId);
+            return true;
+        } catch (NoSuchMethodException ignored) {
+        } catch (Throwable t) {
+            Log.w(TAG, "grantRuntimePermission(deviceId-string) rejected: " + t.getMessage());
+            return false;
+        }
+        try {
+            Method m = cls.getMethod("grantRuntimePermission", String.class, String.class, int.class, int.class);
+            m.invoke(manager, packageName, perm, 0, userId);
+            return true;
+        } catch (Throwable t) {
+            Log.w(TAG, "grantRuntimePermission(deviceId-int) failed: " + t.getMessage());
+            return false;
+        }
     }
 
     @Override

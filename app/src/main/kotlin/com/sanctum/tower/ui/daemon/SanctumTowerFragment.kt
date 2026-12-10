@@ -202,13 +202,25 @@ private fun SanctumTowerScreen(
     var operationBusy by remember { mutableStateOf(false) }
     var clientCounts by remember { mutableStateOf(0 to 0) }
 
-    fun openDeveloperOptions() {
+    fun openDeveloperOptions(focusWirelessDebugging: Boolean = false) {
+        val primary = Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS).apply {
+            if (focusWirelessDebugging) {
+                putExtra(":settings:fragment_args_key", "toggle_adb_wireless")
+            }
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
         runCatching {
-            context.startActivity(
-                Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(primary)
+        }.onFailure {
+            if (focusWirelessDebugging) {
+                runCatching {
+                    context.startActivity(
+                        Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS).apply {
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                    )
                 }
-            )
+            }
         }
     }
 
@@ -409,6 +421,7 @@ private fun SanctumTowerScreen(
 
     val diag = uiState?.diagnostics
     val actionMsg = uiState?.lastActionMessage
+    val showDevOptionsLink = uiState?.showDevOptionsLink == true
 
     Column(
         modifier = Modifier
@@ -508,13 +521,18 @@ private fun SanctumTowerScreen(
                                     discovery = mdns
                                 )
                                 operationBusy = false
-                                SanctumTowerManager.setActionMessage(
-                                    context,
-                                    when (result) {
-                                        is AdbOperationResult.Success -> result.message
-                                        is AdbOperationResult.Error -> result.reason
-                                    }
-                                )
+                                when (result) {
+                                    is AdbOperationResult.Success -> SanctumTowerManager.setActionMessage(
+                                        context = context,
+                                        message = result.message,
+                                        showDevOptionsLink = false
+                                    )
+                                    is AdbOperationResult.Error -> SanctumTowerManager.setActionMessage(
+                                        context = context,
+                                        message = result.reason,
+                                        showDevOptionsLink = result.needsDevOptionsLink
+                                    )
+                                }
                             }
                         }
                     }
@@ -529,13 +547,42 @@ private fun SanctumTowerScreen(
                         color = colors.glassPanelElevated,
                         border = BorderStroke(1.dp, colors.glassBorderStrong)
                     ) {
-                        Text(
-                            text = actionMsg,
-                            fontFamily = DotGothic16FontFamily,
-                            fontSize = 12.sp,
-                            color = colors.accent,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
-                        )
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = actionMsg,
+                                fontFamily = DotGothic16FontFamily,
+                                fontSize = 12.sp,
+                                color = colors.accent
+                            )
+                            if (showDevOptionsLink) {
+                                OutlinedButton(
+                                    onClick = { openDeveloperOptions(focusWirelessDebugging = true) },
+                                    shape = RoundedCornerShape(10.dp),
+                                    border = BorderStroke(1.dp, colors.glassBorderStrong),
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Settings,
+                                        contentDescription = null,
+                                        tint = colors.accent,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = stringResource(R.string.sanctum_tap_start_open_dev_options),
+                                        fontFamily = PixelifySansFontFamily,
+                                        fontWeight = FontWeight.Medium,
+                                        fontSize = 12.sp,
+                                        color = colors.accent
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -627,13 +674,18 @@ private fun SanctumTowerScreen(
                 scope.launch {
                     val result = AdbPairingManager.connectAndStartDaemon(context, host, port)
                     operationBusy = false
-                    SanctumTowerManager.setActionMessage(
-                        context,
-                        when (result) {
-                            is AdbOperationResult.Success -> result.message
-                            is AdbOperationResult.Error -> result.reason
-                        }
-                    )
+                    when (result) {
+                        is AdbOperationResult.Success -> SanctumTowerManager.setActionMessage(
+                            context = context,
+                            message = result.message,
+                            showDevOptionsLink = false
+                        )
+                        is AdbOperationResult.Error -> SanctumTowerManager.setActionMessage(
+                            context = context,
+                            message = result.reason,
+                            showDevOptionsLink = result.needsDevOptionsLink
+                        )
+                    }
                     if (result is AdbOperationResult.Success) {
                         showConnectDialog = false
                     }

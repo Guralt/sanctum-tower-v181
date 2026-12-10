@@ -162,7 +162,7 @@ class SettingsFragment : MainFragment(), MenuProvider {
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(bottom = bottomDockPadding)
         ) {
-            preferenceCategory(key = "working_mode", title = { Text(text = stringResource(R.string.working_mode)) })
+            preferenceCategory(key = "cat_working_mode", title = { Text(text = stringResource(R.string.working_mode)) })
             listPreference(
                 key = HailData.WORKING_MODE,
                 defaultValue = HailData.MODE_DEFAULT,

@@ -48,6 +48,7 @@ data class SanctumTowerUiState(
     val diagnostics: SanctumTowerDiagnostics,
     val authorizedClients: List<ClientPermissionStore.ClientRecord> = emptyList(),
     val lastActionMessage: String? = null,
+    val showDevOptionsLink: Boolean = false,
     val isBusy: Boolean = false
 )
 
@@ -63,6 +64,7 @@ object SanctumTowerManager {
     private const val KEY_TRANSPORT = "transport"
     private const val KEY_ADB_HOST = "verified_adb_host"
     private const val KEY_ADB_PORT = "verified_adb_port"
+    private const val KEY_ADB_BOOT_COUNT = "verified_adb_boot_count"
     private const val KEY_PAIRED_FLAG = "adb_paired_once"
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -76,22 +78,27 @@ object SanctumTowerManager {
     @Volatile
     private var pendingActionMessage: String? = null
 
+    @Volatile
+    private var pendingShowDevOptionsLink: Boolean = false
+
     fun hasWriteSecureSettingsPermission(context: Context): Boolean =
         ContextCompat.checkSelfPermission(
             context.applicationContext,
             Manifest.permission.WRITE_SECURE_SETTINGS
         ) == PackageManager.PERMISSION_GRANTED
 
-    fun tryAutoGrantWriteSecureSettings(context: Context): Boolean {
-        val appCtx = context.applicationContext
-        if (hasWriteSecureSettingsPermission(appCtx)) return true
-        if (!runCatching { Shizuku.pingBinder() }.getOrDefault(false)) return false
-        val result = HDaemon.execute(
-            "pm grant ${BuildConfig.APPLICATION_ID} ${Manifest.permission.WRITE_SECURE_SETTINGS}",
-            root = HDaemon.isRoot
-        )
-        return result.first == 0 || hasWriteSecureSettingsPermission(appCtx)
-    }
+    private fun readBootCount(context: Context): Int =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            runCatching {
+                Settings.Global.getInt(
+                    context.applicationContext.contentResolver,
+                    Settings.Global.BOOT_COUNT,
+                    -1
+                )
+            }.getOrDefault(-1)
+        } else {
+            -1
+        }
 
     fun getMdnsDiscovery(context: Context): AdbMdnsDiscovery {
         val current = mdnsDiscovery
@@ -109,14 +116,15 @@ object SanctumTowerManager {
         context: Context
     ) {
         val appCtx = context.applicationContext
+        val bootCount = readBootCount(appCtx)
         appCtx.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE).edit {
             putString(KEY_STARTED_WITH, startedWith)
             putString(KEY_TRANSPORT, transport)
             if (!host.isNullOrBlank()) putString(KEY_ADB_HOST, host)
-            if (port > 0) putInt(KEY_ADB_PORT, port)
-        }
-        scope.launch {
-            tryAutoGrantWriteSecureSettings(appCtx)
+            if (port > 0) {
+                putInt(KEY_ADB_PORT, port)
+                if (bootCount >= 0) putInt(KEY_ADB_BOOT_COUNT, bootCount)
+            }
         }
         refreshNow(appCtx)
     }
@@ -130,27 +138,42 @@ object SanctumTowerManager {
     }
 
     fun recordWirelessAdbConnected(context: Context, host: String, port: Int) {
-        context.applicationContext.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE).edit {
+        val appCtx = context.applicationContext
+        val bootCount = readBootCount(appCtx)
+        appCtx.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE).edit {
             putString(KEY_ADB_HOST, host)
             putInt(KEY_ADB_PORT, port)
+            if (bootCount >= 0) putInt(KEY_ADB_BOOT_COUNT, bootCount)
             putBoolean(KEY_PAIRED_FLAG, true)
         }
-        refreshNow(context)
+        refreshNow(appCtx)
     }
 
     fun clearWirelessAdbConnection(context: Context) {
         context.applicationContext.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE).edit {
             remove(KEY_ADB_HOST)
             remove(KEY_ADB_PORT)
+            remove(KEY_ADB_BOOT_COUNT)
         }
         refreshNow(context)
     }
 
     fun getSavedConnectEndpoint(context: Context): Pair<String, Int>? {
-        val prefs = context.applicationContext.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+        val appCtx = context.applicationContext
+        val prefs = appCtx.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
         val host = prefs.getString(KEY_ADB_HOST, null)?.takeIf { it.isNotBlank() } ?: return null
         val port = prefs.getInt(KEY_ADB_PORT, -1)
-        return if (port in 1..65535) host to port else null
+        if (port !in 1..65535) return null
+        val currentBoot = readBootCount(appCtx)
+        val savedBoot = prefs.getInt(KEY_ADB_BOOT_COUNT, -1)
+        if (currentBoot >= 0 && savedBoot != currentBoot) {
+            prefs.edit {
+                remove(KEY_ADB_PORT)
+                remove(KEY_ADB_BOOT_COUNT)
+            }
+            return null
+        }
+        return host to port
     }
 
     fun refreshNow(context: Context) {
@@ -159,12 +182,16 @@ object SanctumTowerManager {
             val diag = collectLiveDiagnostics(appCtx)
             val clients = ClientPermissionStore.getInstance(appCtx).listThirdPartyClients()
             val prev = _uiState.value
+            val hasPending = pendingActionMessage != null
             val actionMessage = pendingActionMessage ?: prev?.lastActionMessage
+            val rawShowDevLink = if (hasPending) pendingShowDevOptionsLink else (prev?.showDevOptionsLink ?: false)
             pendingActionMessage = null
+            pendingShowDevOptionsLink = false
             _uiState.value = SanctumTowerUiState(
                 diagnostics = diag,
                 authorizedClients = clients,
                 lastActionMessage = actionMessage,
+                showDevOptionsLink = !diag.daemonRunning && rawShowDevLink,
                 isBusy = prev?.isBusy ?: false
             )
         }
@@ -200,13 +227,18 @@ object SanctumTowerManager {
         refreshNow(appCtx)
     }
 
-    fun setActionMessage(context: Context, message: String?) {
+    fun setActionMessage(context: Context, message: String?, showDevOptionsLink: Boolean = false) {
         val current = _uiState.value
         if (current != null) {
             pendingActionMessage = null
-            _uiState.value = current.copy(lastActionMessage = message)
+            pendingShowDevOptionsLink = false
+            _uiState.value = current.copy(
+                lastActionMessage = message,
+                showDevOptionsLink = showDevOptionsLink && !current.diagnostics.daemonRunning
+            )
         } else {
             pendingActionMessage = message
+            pendingShowDevOptionsLink = showDevOptionsLink
             refreshNow(context)
         }
     }
@@ -266,12 +298,10 @@ object SanctumTowerManager {
             runCatching { Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED }
                 .getOrDefault(false)
         } else false
-        if (binderAlive && selfGranted && !hasWriteSecureSettingsPermission(appCtx)) {
-            tryAutoGrantWriteSecureSettings(appCtx)
-        }
 
-        val savedHost = prefs.getString(KEY_ADB_HOST, null)?.takeIf { it.isNotBlank() }
-        val savedPort = prefs.getInt(KEY_ADB_PORT, -1)
+        val savedEndpoint = getSavedConnectEndpoint(appCtx)
+        val savedHost = savedEndpoint?.first
+        val savedPort = savedEndpoint?.second ?: -1
         val mdnsEndpoint = mdnsDiscovery?.connectEndpoints?.value?.firstOrNull()
 
         val probeHost = savedHost ?: mdnsEndpoint?.host
@@ -281,7 +311,10 @@ object SanctumTowerManager {
         } else false
 
         if (savedPort > 0 && !wirelessAdbLive && !binderAlive) {
-            prefs.edit { remove(KEY_ADB_PORT) }
+            prefs.edit {
+                remove(KEY_ADB_PORT)
+                remove(KEY_ADB_BOOT_COUNT)
+            }
         }
 
         val daemonStatusText = if (binderAlive) "Running" else "Off"

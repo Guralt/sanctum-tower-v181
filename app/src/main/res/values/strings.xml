@@ -1557,7 +1557,9 @@
     <string name="adb_pairing_notif_paired_connect_timeout">Wireless Debugging paired, but no active connect endpoint responded yet.</string>
     <string name="adb_pairing_notif_daemon_started_title">Sanctum Tower Daemon Started</string>
     <string name="adb_pairing_notif_permission_required">Allow notification permission so Wireless Debugging pairing can show its 6-digit code prompt.</string>
-    <string name="sanctum_tap_start_blocked_note">Android blocks automatic Wireless Debugging toggle until Sanctum Tower connects once via Pair Wireless Debugging or USB ADB (auto-grants after first start).</string>
+    <string name="sanctum_tap_start_cold_start_note">First unrooted start needs Wireless Debugging turned on once (or Pair Wireless Debugging once) in Developer Options. Once started, Sanctum Tower auto-grants permission for 1-tap starts even after a reboot.</string>
+    <string name="sanctum_tap_start_oem_restricted_note">System or OEM policy blocked toggling Wireless Debugging automatically (check OEM security toggles such as USB debugging Security settings). Open Developer Options to enable it manually.</string>
+    <string name="sanctum_tap_start_open_dev_options">Open Developer Options</string>
     <string name="sanctum_tap_start_no_endpoint_note">Wireless Debugging is enabled, but Sanctum-Tower did not receive an active connect port yet. Check Wi-Fi connection and retry.</string>
 
     <!-- v1.91: Screen Dimmer Control -->
