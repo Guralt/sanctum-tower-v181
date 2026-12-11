@@ -406,7 +406,8 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
         R.id.nav_split_tunnel_apps,
         R.id.nav_split_tunnel_list,
         R.id.nav_browser,
-        R.id.nav_neural_transfer -> R.id.nav_settings
+        R.id.nav_neural_transfer,
+        R.id.nav_storage_browser -> R.id.nav_settings
         R.id.nav_about -> R.id.nav_about
         else -> lastSelectedTabId
     }

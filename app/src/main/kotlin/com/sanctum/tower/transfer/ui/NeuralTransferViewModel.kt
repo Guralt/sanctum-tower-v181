@@ -1,6 +1,11 @@
 package com.sanctum.tower.transfer.ui
 
 import android.app.Application
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.net.Uri
 import android.os.Build
 import androidx.lifecycle.AndroidViewModel
@@ -13,8 +18,8 @@ import com.sanctum.tower.transfer.model.ActiveTransferSummary
 import com.sanctum.tower.transfer.model.DiscoveredDevice
 import com.sanctum.tower.transfer.model.FileTransferProgress
 import com.sanctum.tower.transfer.model.FileTransferStatus
-import com.sanctum.tower.transfer.model.IncomingTransferPrompt
 import com.sanctum.tower.transfer.model.PickedFileItem
+import com.sanctum.tower.transfer.model.ReceivedTransferFile
 import com.sanctum.tower.transfer.model.RegisterDtoV2
 import com.sanctum.tower.transfer.model.TransferDirection
 import com.sanctum.tower.transfer.model.TransferProtocol
@@ -32,20 +37,20 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 data class NeuralTransferUiState(
     val alias: String = HailData.neuralTransferAlias,
     val shortFingerprint: String = "…",
     val fullFingerprint: String = "",
     val isVisible: Boolean = false,
+    val isVpnActive: Boolean = false,
     val listeningPort: Int = TransferProtocol.DEFAULT_PORT,
-    val isQuickSave: Boolean = HailData.neuralTransferQuickSave,
+    val receiveDirPath: String = "",
     val discoveredDevices: List<DiscoveredDevice> = emptyList(),
     val selectedDeviceFingerprint: String? = null,
     val pickedFiles: List<PickedFileItem> = emptyList(),
     val activeTransfer: ActiveTransferSummary? = null,
-    val pendingIncomingPrompt: IncomingTransferPrompt? = null,
+    val receivedFiles: List<ReceivedTransferFile> = emptyList(),
     val bannerError: String? = null
 )
 
@@ -55,8 +60,14 @@ class NeuralTransferViewModel(application: Application) : AndroidViewModel(appli
     private val identityManager = TransferIdentityManager(appContext)
     private val mediaStore = TransferMediaStore(appContext)
     private val transferClient = TransferClient(appContext, identityManager, mediaStore)
+    private val connectivityManager =
+        appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
 
-    private val _uiState = MutableStateFlow(NeuralTransferUiState())
+    private val _uiState = MutableStateFlow(
+        NeuralTransferUiState(
+            receiveDirPath = mediaStore.receiveDirectory(createIfMissing = false).absolutePath
+        )
+    )
     val uiState: StateFlow<NeuralTransferUiState> = _uiState.asStateFlow()
 
     private val progressLock = Any()
@@ -68,6 +79,7 @@ class NeuralTransferViewModel(application: Application) : AndroidViewModel(appli
     private var discoveryManager: MulticastDiscoveryManager? = null
     private var discoveryCollectJob: Job? = null
     private var outgoingJob: Job? = null
+    private var vpnCallback: ConnectivityManager.NetworkCallback? = null
 
     @Volatile
     private var activeOutgoingTarget: DiscoveredDevice? = null
@@ -76,6 +88,9 @@ class NeuralTransferViewModel(application: Application) : AndroidViewModel(appli
     private var activeOutgoingSessionId: String? = null
 
     init {
+        registerVpnObserver()
+        refreshVpnState()
+        refreshReceivedFiles()
         viewModelScope.launch(Dispatchers.IO) {
             val loaded = identityManager.getOrCreateIdentity()
             identity = loaded
@@ -88,9 +103,19 @@ class NeuralTransferViewModel(application: Application) : AndroidViewModel(appli
         }
     }
 
+    fun refreshReceivedFiles() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val list = mediaStore.listReceivedFiles()
+            val dirPath = mediaStore.receiveDirectory(createIfMissing = false).absolutePath
+            _uiState.update { it.copy(receivedFiles = list, receiveDirPath = dirPath) }
+        }
+    }
+
     fun setVisible(visible: Boolean) {
         if (visible == _uiState.value.isVisible) return
         if (visible) {
+            refreshVpnState()
+            refreshReceivedFiles()
             startServerAndDiscovery()
         } else {
             shutdownVisibility(
@@ -100,6 +125,7 @@ class NeuralTransferViewModel(application: Application) : AndroidViewModel(appli
     }
 
     fun refreshDiscovery() {
+        refreshVpnState()
         if (!_uiState.value.isVisible) return
         discoveryManager?.refreshNow()
     }
@@ -111,11 +137,6 @@ class NeuralTransferViewModel(application: Application) : AndroidViewModel(appli
         if (_uiState.value.isVisible) {
             discoveryManager?.refreshNow()
         }
-    }
-
-    fun setQuickSave(enabled: Boolean) {
-        HailData.neuralTransferQuickSave = enabled
-        _uiState.update { it.copy(isQuickSave = enabled) }
     }
 
     fun selectDevice(device: DiscoveredDevice) {
@@ -212,7 +233,7 @@ class NeuralTransferViewModel(application: Application) : AndroidViewModel(appli
                             direction = TransferDirection.OUTGOING,
                             peerAlias = target.alias,
                             peerFingerprint = target.fingerprint,
-                            isAwaitingApproval = true,
+                            isConnecting = true,
                             isActive = true,
                             errorMessage = null,
                             files = initialFiles
@@ -226,6 +247,16 @@ class NeuralTransferViewModel(application: Application) : AndroidViewModel(appli
                     target = target,
                     files = filesToSend,
                     localInfo = localDto,
+                    onPreflightStatus = { connecting ->
+                        synchronized(progressLock) {
+                            _uiState.update { s ->
+                                val cur = s.activeTransfer
+                                if (cur != null && cur.direction == TransferDirection.OUTGOING) {
+                                    s.copy(activeTransfer = cur.copy(isConnecting = connecting))
+                                } else s
+                            }
+                        }
+                    },
                     onSessionPrepared = { sessionId ->
                         activeOutgoingSessionId = sessionId
                         synchronized(progressLock) {
@@ -235,7 +266,7 @@ class NeuralTransferViewModel(application: Application) : AndroidViewModel(appli
                                     s.copy(
                                         activeTransfer = cur.copy(
                                             sessionId = sessionId,
-                                            isAwaitingApproval = false
+                                            isConnecting = false
                                         )
                                     )
                                 } else s
@@ -263,7 +294,7 @@ class NeuralTransferViewModel(application: Application) : AndroidViewModel(appli
                                 pickedFiles = if (allCompleted) emptyList() else s.pickedFiles,
                                 bannerError = s.bannerError ?: firstFailure,
                                 activeTransfer = cur.copy(
-                                    isAwaitingApproval = false,
+                                    isConnecting = false,
                                     isActive = false
                                 )
                             )
@@ -305,7 +336,7 @@ class NeuralTransferViewModel(application: Application) : AndroidViewModel(appli
                         s.copy(
                             bannerError = reason,
                             activeTransfer = active.copy(
-                                isAwaitingApproval = false,
+                                isConnecting = false,
                                 isActive = false,
                                 errorMessage = reason,
                                 files = updatedFiles
@@ -321,16 +352,9 @@ class NeuralTransferViewModel(application: Application) : AndroidViewModel(appli
         }
     }
 
-    fun respondToIncoming(accepted: Boolean) {
-        val prompt = _uiState.value.pendingIncomingPrompt ?: return
-        _uiState.update { it.copy(pendingIncomingPrompt = null) }
-        httpsServer?.respondToApproval(prompt.sessionId, accepted)
-    }
-
     fun shutdownOnLeave(reason: String) {
         val hasActivity = _uiState.value.isVisible ||
-            _uiState.value.activeTransfer?.isActive == true ||
-            _uiState.value.pendingIncomingPrompt != null
+            _uiState.value.activeTransfer?.isActive == true
         if (!hasActivity) return
         shutdownVisibility(reason)
     }
@@ -357,17 +381,7 @@ class NeuralTransferViewModel(application: Application) : AndroidViewModel(appli
                 discoveryCollectJob = viewModelScope.launch {
                     discovery.devices.collect { list ->
                         _uiState.update { state ->
-                            val stillSelected = list.any {
-                                it.fingerprint == state.selectedDeviceFingerprint
-                            }
-                            state.copy(
-                                discoveredDevices = list,
-                                selectedDeviceFingerprint = if (stillSelected) {
-                                    state.selectedDeviceFingerprint
-                                } else {
-                                    state.selectedDeviceFingerprint
-                                }
-                            )
+                            state.copy(discoveredDevices = list)
                         }
                     }
                 }
@@ -405,7 +419,6 @@ class NeuralTransferViewModel(application: Application) : AndroidViewModel(appli
             it.copy(
                 isVisible = false,
                 discoveredDevices = emptyList(),
-                pendingIncomingPrompt = null,
                 bannerError = if (setBanner) reason else it.bannerError
             )
         }
@@ -421,14 +434,9 @@ class NeuralTransferViewModel(application: Application) : AndroidViewModel(appli
                     port = httpsServer?.boundPort ?: TransferProtocol.DEFAULT_PORT
                 )
             },
-            isQuickSaveEnabled = { _uiState.value.isQuickSave },
             callbacks = object : TransferHttpsServer.Callbacks {
                 override fun onPeerRegistered(dto: RegisterDtoV2, ip: String) {
                     discoveryManager?.upsertPeerFromHttp(dto, ip)
-                }
-
-                override fun onIncomingApprovalNeeded(prompt: IncomingTransferPrompt) {
-                    _uiState.update { it.copy(pendingIncomingPrompt = prompt) }
                 }
 
                 override fun onIncomingSessionStarted(
@@ -440,14 +448,13 @@ class NeuralTransferViewModel(application: Application) : AndroidViewModel(appli
                     synchronized(progressLock) {
                         _uiState.update {
                             it.copy(
-                                pendingIncomingPrompt = null,
                                 bannerError = null,
                                 activeTransfer = ActiveTransferSummary(
                                     sessionId = sessionId,
                                     direction = TransferDirection.INCOMING,
                                     peerAlias = senderAlias,
                                     peerFingerprint = senderFingerprint,
-                                    isAwaitingApproval = false,
+                                    isConnecting = false,
                                     isActive = true,
                                     files = files
                                 )
@@ -458,6 +465,9 @@ class NeuralTransferViewModel(application: Application) : AndroidViewModel(appli
 
                 override fun onIncomingFileProgress(sessionId: String, progress: FileTransferProgress) {
                     updateFileProgress(TransferDirection.INCOMING, sessionId, progress)
+                    if (progress.status == FileTransferStatus.COMPLETED) {
+                        refreshReceivedFiles()
+                    }
                 }
 
                 override fun onIncomingSessionFinished(
@@ -465,9 +475,9 @@ class NeuralTransferViewModel(application: Application) : AndroidViewModel(appli
                     cancelledBySender: Boolean,
                     reason: String?
                 ) {
+                    refreshReceivedFiles()
                     synchronized(progressLock) {
                         _uiState.update { s ->
-                            val clearedPrompt = if (s.pendingIncomingPrompt?.sessionId == sessionId) null else s.pendingIncomingPrompt
                             val cur = s.activeTransfer
                             if (cur != null && cur.direction == TransferDirection.INCOMING && cur.sessionId == sessionId) {
                                 val updatedFiles = if (reason != null) {
@@ -486,16 +496,16 @@ class NeuralTransferViewModel(application: Application) : AndroidViewModel(appli
                                     it.status == FileTransferStatus.FAILED
                                 }?.errorMessage
                                 s.copy(
-                                    pendingIncomingPrompt = clearedPrompt,
                                     bannerError = reason ?: s.bannerError ?: firstFailure,
                                     activeTransfer = cur.copy(
+                                        isConnecting = false,
                                         isActive = false,
                                         errorMessage = reason,
                                         files = updatedFiles
                                     )
                                 )
                             } else {
-                                s.copy(pendingIncomingPrompt = clearedPrompt)
+                                s
                             }
                         }
                     }
@@ -541,11 +551,49 @@ class NeuralTransferViewModel(application: Application) : AndroidViewModel(appli
             fingerprint = fingerprint,
             port = port,
             protocol = TransferProtocol.PROTOCOL_HTTPS,
-            download = false
+            download = false,
+            sanctum = true
         )
     }
 
+    private fun registerVpnObserver() {
+        val cm = connectivityManager ?: return
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) = refreshVpnState()
+            override fun onLost(network: Network) = refreshVpnState()
+            override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
+                refreshVpnState()
+            }
+        }
+        val req = NetworkRequest.Builder()
+            .addTransportType(NetworkCapabilities.TRANSPORT_VPN)
+            .removeCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
+            .build()
+        val registered = runCatching {
+            cm.registerNetworkCallback(req, callback)
+            true
+        }.getOrDefault(false)
+        if (registered) {
+            vpnCallback = callback
+        }
+    }
+
+    private fun refreshVpnState() {
+        val cm = connectivityManager
+        @Suppress("DEPRECATION")
+        val vpnActive = cm?.allNetworks?.any { net ->
+            cm.getNetworkCapabilities(net)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
+        } ?: false
+        _uiState.update { state ->
+            if (state.isVpnActive == vpnActive) state else state.copy(isVpnActive = vpnActive)
+        }
+    }
+
     override fun onCleared() {
+        vpnCallback?.let { cb ->
+            runCatching { connectivityManager?.unregisterNetworkCallback(cb) }
+        }
+        vpnCallback = null
         shutdownVisibility(
             reason = appContext.getString(R.string.neural_transfer_error_left_screen)
         )

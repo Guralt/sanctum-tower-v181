@@ -1432,8 +1432,9 @@
     <string name="neural_transfer_visible_on_subtitle">Listening on port %1$d</string>
     <string name="neural_transfer_visible_off_subtitle">Discovery and incoming receiver are off</string>
     <string name="neural_transfer_keep_open_hint">Keep this screen open during transfers.</string>
-    <string name="neural_transfer_menu_quick_save">Quick save</string>
-    <string name="neural_transfer_quick_save_badge">Quick save ON — incoming files save automatically</string>
+    <string name="neural_transfer_instant_accept_hint">Incoming files save automatically into Veritas ~/NeuralTransfer (never auto-installed).</string>
+    <string name="neural_transfer_vpn_active_hint">VPN active — transfers bypass VPN on Wi-Fi (disable VPN only if this device is hosting the hotspot).</string>
+    <string name="neural_transfer_sanctum_badge">Sanctum</string>
     <string name="neural_transfer_nearby_title">Nearby Devices</string>
     <string name="neural_transfer_refresh">Refresh</string>
     <string name="neural_transfer_nearby_off">Turn on visibility above to discover nearby devices.</string>
@@ -1449,17 +1450,18 @@
     <string name="neural_transfer_dismiss">Dismiss</string>
     <string name="neural_transfer_status_queued">Queued</string>
     <string name="neural_transfer_status_preparing">Preparing…</string>
-    <string name="neural_transfer_status_awaiting_accept">Waiting for recipient approval…</string>
+    <string name="neural_transfer_status_connecting">Connecting to %1$s…</string>
     <string name="neural_transfer_status_transferring">%1$d%% (%2$s / %3$s)</string>
     <string name="neural_transfer_status_completed_send">Sent</string>
-    <string name="neural_transfer_status_completed_receive">Saved to Downloads/Neural Transfer</string>
+    <string name="neural_transfer_status_completed_receive">Saved to Veritas ~/NeuralTransfer</string>
     <string name="neural_transfer_status_cancelled">Transfer cancelled</string>
     <string name="neural_transfer_status_failed">Failed: %1$s</string>
-    <string name="neural_transfer_incoming_dialog_title">Incoming transfer</string>
-    <string name="neural_transfer_incoming_sender">%1$s (%2$s)</string>
-    <string name="neural_transfer_incoming_total">%1$d file(s) • Total %2$s</string>
-    <string name="neural_transfer_incoming_accept">Accept</string>
-    <string name="neural_transfer_incoming_decline">Decline</string>
+    <string name="neural_transfer_received_title">Received Files</string>
+    <string name="neural_transfer_received_browse">Browse folder</string>
+    <string name="neural_transfer_received_empty">No received files in ~/NeuralTransfer yet.</string>
+    <string name="neural_transfer_action_install">Install</string>
+    <string name="neural_transfer_action_open_folder">Open in folder</string>
+    <string name="neural_transfer_install_unknown_sources_hint">Enable "Allow from this source" for Sanctum Tower, then tap Install again.</string>
     <string name="neural_transfer_footer">Compatible with LocalSend (MIT). Files travel over your local Wi-Fi only and never use internet quota.</string>
     <string name="neural_transfer_save">Save</string>
     <string name="neural_transfer_action_cancel">Cancel</string>
@@ -1467,7 +1469,7 @@
     <string name="neural_transfer_error_connection_refused">Connection refused by recipient</string>
     <string name="neural_transfer_error_fingerprint_mismatch">Fingerprint mismatch — connection rejected</string>
     <string name="neural_transfer_error_recipient_busy">Recipient is busy with another transfer</string>
-    <string name="neural_transfer_error_declined">Transfer declined or rejected by recipient</string>
+    <string name="neural_transfer_error_declined">Transfer rejected by recipient</string>
     <string name="neural_transfer_error_cancelled">Transfer cancelled</string>
     <string name="neural_transfer_error_left_screen">Transfer cancelled: left Neural Transfer screen</string>
     <string name="neural_transfer_error_no_files">No readable files selected</string>
@@ -1661,4 +1663,27 @@
     <string name="mirage_udpgw_none">TCP Only</string>
     <string name="mirage_udpgw_na">N/A</string>
     <string name="mirage_autoping_timeout">TIMEOUT</string>
+
+    <!-- v1.95: Storage Browser -->
+    <string name="storage_browser_title">Storage Browser</string>
+    <string name="storage_browser_summary">Browse Veritas home and device/system directories (MT-Manager style)</string>
+    <string name="storage_browser_root_veritas">Veritas Home</string>
+    <string name="storage_browser_root_received">Neural Transfer</string>
+    <string name="storage_browser_root_internal">Internal Storage</string>
+    <string name="storage_browser_root_system">System (/)</string>
+    <string name="storage_browser_up">Up (..)</string>
+    <string name="storage_browser_refresh">Refresh</string>
+    <string name="storage_browser_mode_direct">App Storage</string>
+    <string name="storage_browser_mode_shizuku">Shizuku Shell</string>
+    <string name="storage_browser_mode_root">Shizuku Root</string>
+    <string name="storage_browser_empty">Folder is empty</string>
+    <string name="storage_browser_daemon_required_title">Daemon Required for System Directories</string>
+    <string name="storage_browser_daemon_required_body">Start Sanctum Tower\'s embedded daemon to list and inspect system directories such as /system, /data, and /. Veritas Home stays accessible offline.</string>
+    <string name="storage_browser_open_daemon">Open Daemon</string>
+    <string name="storage_browser_file_missing">File no longer exists on disk</string>
+    <string name="storage_browser_open_failed">Unable to open file</string>
+    <string name="storage_browser_no_viewer">No app available to open this file type</string>
+    <string name="storage_browser_preview_close">Close</string>
+    <string name="storage_browser_preview_open_external">Open externally</string>
+    <string name="storage_browser_loading">Reading directory…</string>
 </resources>

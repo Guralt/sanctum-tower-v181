@@ -223,6 +223,20 @@ class SettingsFragment : MainFragment(), MenuProvider {
                     runCatching { findNavController().navigate(R.id.nav_neural_transfer) }
                 }
             )
+            preference(
+                key = "storage_browser",
+                title = { Text(text = stringResource(R.string.storage_browser_title)) },
+                summary = {
+                    Text(
+                        text = stringResource(R.string.storage_browser_summary),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                },
+                icon = { Icon(imageVector = Icons.Outlined.Folder, contentDescription = null, tint = SanctumTheme.colors.accent) },
+                onClick = {
+                    runCatching { findNavController().navigate(R.id.nav_storage_browser) }
+                }
+            )
             horizontalDivider()
             preferenceCategory(key = "rules", title = { Text(text = stringResource(R.string.title_rules_category)) })
             preference(

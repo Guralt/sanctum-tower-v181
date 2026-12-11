@@ -1,19 +1,20 @@
 package com.sanctum.tower.transfer.storage
 
-import android.content.ContentValues
 import android.content.Context
-import android.media.MediaScannerConnection
 import android.net.Uri
-import android.os.Build
-import android.os.Environment
-import android.provider.MediaStore
+import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import android.webkit.MimeTypeMap
+import com.sanctum.tower.terminal.SanctumTermuxConstants
+import com.sanctum.tower.terminal.filepicker.VeritasDocumentsProvider
+import com.sanctum.tower.transfer.crypto.TransferIdentityManager
 import com.sanctum.tower.transfer.model.PickedFileItem
+import com.sanctum.tower.transfer.model.ReceivedTransferFile
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import java.io.Closeable
 import java.io.File
+import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
 import java.io.OutputStream
@@ -22,11 +23,20 @@ import java.util.UUID
 
 interface IncomingFileSink : Closeable {
     val outputStream: OutputStream
-    fun commit()
+    fun verifyOnDisk(expectedSize: Long, expectedSha256: String?): Boolean
+    fun commit(): File
     fun abort()
 }
 
 class TransferMediaStore(private val context: Context) {
+
+    fun receiveDirectory(createIfMissing: Boolean = false): File {
+        val dir = File(SanctumTermuxConstants.hostHomeDir(context), RECEIVE_FOLDER_NAME)
+        if (createIfMissing && !dir.exists()) {
+            dir.mkdirs()
+        }
+        return dir
+    }
 
     fun resolvePickedFiles(uris: List<Uri>): List<PickedFileItem> {
         val resolver = context.contentResolver
@@ -90,97 +100,75 @@ class TransferMediaStore(private val context: Context) {
             while (true) {
                 currentCoroutineContext().ensureActive()
                 val read = stream.read(buffer)
-                if (read <= 0) break
+                if (read < 0) break
+                if (read == 0) continue
                 digest.update(buffer, 0, read)
             }
         }
-        return bytesToHex(digest.digest())
+        return TransferIdentityManager.bytesToHex(digest.digest())
     }
 
-    fun openIncomingTarget(fileName: String, mimeType: String): IncomingFileSink {
-        val safeName = sanitizeFileName(fileName)
-        val safeMime = mimeType.trim().takeIf { it.contains('/') } ?: guessMimeType(safeName)
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val resolver = context.contentResolver
-            val values = ContentValues().apply {
-                put(MediaStore.Downloads.DISPLAY_NAME, safeName)
-                put(MediaStore.Downloads.MIME_TYPE, safeMime)
-                put(
-                    MediaStore.Downloads.RELATIVE_PATH,
-                    "${Environment.DIRECTORY_DOWNLOADS}/$SUBFOLDER_NAME"
-                )
-                put(MediaStore.Downloads.IS_PENDING, 1)
-            }
-            val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-                ?: throw IOException("Failed to create MediaStore entry for $safeName")
-            val stream = try {
-                resolver.openOutputStream(uri, "w")
-                    ?: throw IOException("Failed to open output stream for $safeName")
-            } catch (t: Throwable) {
-                runCatching { resolver.delete(uri, null, null) }
-                throw t
-            }
-            return object : IncomingFileSink {
-                override val outputStream: OutputStream = stream
-                private var closed = false
-                private var finalized = false
-
-                override fun commit() {
-                    if (finalized) return
-                    finalized = true
-                    runCatching { stream.flush() }
-                    close()
-                    val doneValues = ContentValues().apply {
-                        put(MediaStore.Downloads.IS_PENDING, 0)
-                    }
-                    resolver.update(uri, doneValues, null, null)
-                }
-
-                override fun abort() {
-                    if (finalized) return
-                    finalized = true
-                    close()
-                    runCatching { resolver.delete(uri, null, null) }
-                }
-
-                override fun close() {
-                    if (!closed) {
-                        closed = true
-                        runCatching { stream.close() }
-                    }
-                }
-            }
+    fun openIncomingTarget(fileName: String, @Suppress("UNUSED_PARAMETER") mimeType: String): IncomingFileSink {
+        val targetDir = receiveDirectory(createIfMissing = true)
+        if (!targetDir.isDirectory) {
+            throw IOException("Unable to create Veritas NeuralTransfer directory: ${targetDir.absolutePath}")
         }
+        val safeName = sanitizeFileName(fileName)
+        val partToken = UUID.randomUUID().toString().replace("-", "").take(8)
+        val partFile = File(targetDir, ".$safeName.$partToken.part")
+        val stream = FileOutputStream(partFile)
 
-        val targetDir = resolveLegacyDownloadDir()
-        val destFile = allocateUniqueFile(targetDir, safeName)
-        val stream = FileOutputStream(destFile)
         return object : IncomingFileSink {
             override val outputStream: OutputStream = stream
             private var closed = false
             private var finalized = false
 
-            override fun commit() {
-                if (finalized) return
+            override fun verifyOnDisk(expectedSize: Long, expectedSha256: String?): Boolean {
+                runCatching { stream.flush() }
+                runCatching { stream.fd.sync() }
+                close()
+                if (!partFile.exists()) return false
+                if (expectedSize >= 0L && partFile.length() != expectedSize) {
+                    return false
+                }
+                if (!expectedSha256.isNullOrBlank()) {
+                    val onDiskSha = computeFileSha256(partFile) ?: return false
+                    if (!onDiskSha.equals(expectedSha256, ignoreCase = true)) {
+                        return false
+                    }
+                }
+                return true
+            }
+
+            override fun commit(): File {
+                if (finalized) return File(targetDir, safeName)
                 finalized = true
                 runCatching { stream.flush() }
+                runCatching { stream.fd.sync() }
                 close()
-                runCatching {
-                    MediaScannerConnection.scanFile(
-                        context,
-                        arrayOf(destFile.absolutePath),
-                        arrayOf(safeMime),
-                        null
-                    )
+                if (!partFile.exists()) {
+                    throw IOException("Staged file missing before commit: $safeName")
                 }
+                val destFile = allocateUniqueFile(targetDir, safeName)
+                if (!partFile.renameTo(destFile)) {
+                    FileInputStream(partFile).use { input ->
+                        FileOutputStream(destFile).use { out ->
+                            input.copyTo(out)
+                            out.flush()
+                            runCatching { out.fd.sync() }
+                        }
+                    }
+                    partFile.delete()
+                }
+                notifyVeritasDocumentsProvider()
+                return destFile
             }
 
             override fun abort() {
                 if (finalized) return
                 finalized = true
                 close()
-                runCatching { destFile.delete() }
+                runCatching { partFile.delete() }
             }
 
             override fun close() {
@@ -192,19 +180,55 @@ class TransferMediaStore(private val context: Context) {
         }
     }
 
-    @Suppress("DEPRECATION")
-    private fun resolveLegacyDownloadDir(): File {
-        val publicDownloads = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-        if (publicDownloads != null) {
-            val publicSubdir = File(publicDownloads, SUBFOLDER_NAME)
-            if ((publicSubdir.exists() || publicSubdir.mkdirs()) && publicSubdir.canWrite()) {
-                return publicSubdir
+    fun listReceivedFiles(): List<ReceivedTransferFile> {
+        val dir = receiveDirectory(createIfMissing = false)
+        if (!dir.exists() || !dir.isDirectory) return emptyList()
+        val entries = dir.listFiles() ?: return emptyList()
+        return entries
+            .asSequence()
+            .filter { file ->
+                file.isFile &&
+                    !file.name.endsWith(".part") &&
+                    !file.name.startsWith('.')
+            }
+            .sortedByDescending { it.lastModified() }
+            .map { file ->
+                ReceivedTransferFile(
+                    name = file.name,
+                    path = file.absolutePath,
+                    sizeBytes = file.length(),
+                    lastModifiedMs = file.lastModified(),
+                    mimeType = guessMimeType(file.name),
+                    isApk = file.name.endsWith(".apk", ignoreCase = true)
+                )
+            }
+            .toList()
+    }
+
+    private fun computeFileSha256(file: File): String? = runCatching {
+        val digest = MessageDigest.getInstance("SHA-256")
+        val buffer = ByteArray(64 * 1024)
+        FileInputStream(file).use { input ->
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) break
+                if (read == 0) continue
+                digest.update(buffer, 0, read)
             }
         }
-        val appDownloads = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
-            ?: File(context.filesDir, "downloads")
-        return File(appDownloads, SUBFOLDER_NAME).apply {
-            if (!exists()) mkdirs()
+        TransferIdentityManager.bytesToHex(digest.digest())
+    }.getOrNull()
+
+    private fun notifyVeritasDocumentsProvider() {
+        runCatching {
+            val authority = "${context.packageName}.documents"
+            val rootUri = DocumentsContract.buildChildDocumentsUri(authority, VeritasDocumentsProvider.ROOT_ID)
+            val folderUri = DocumentsContract.buildChildDocumentsUri(
+                authority,
+                "${VeritasDocumentsProvider.ROOT_ID}/$RECEIVE_FOLDER_NAME"
+            )
+            context.contentResolver.notifyChange(rootUri, null)
+            context.contentResolver.notifyChange(folderUri, null)
         }
     }
 
@@ -223,7 +247,7 @@ class TransferMediaStore(private val context: Context) {
     }
 
     companion object {
-        const val SUBFOLDER_NAME = "Neural Transfer"
+        const val RECEIVE_FOLDER_NAME = "NeuralTransfer"
 
         fun sanitizeFileName(raw: String): String {
             val leaf = raw.replace('\\', '/').substringAfterLast('/')
@@ -241,17 +265,5 @@ class TransferMediaStore(private val context: Context) {
             }
             return "application/octet-stream"
         }
-
-        private fun bytesToHex(bytes: ByteArray): String {
-            val sb = StringBuilder(bytes.size * 2)
-            for (b in bytes) {
-                val v = b.toInt() and 0xFF
-                sb.append(HEX_CHARS[v ushr 4])
-                sb.append(HEX_CHARS[v and 0x0F])
-            }
-            return sb.toString()
-        }
-
-        private val HEX_CHARS = "0123456789abcdef".toCharArray()
     }
 }

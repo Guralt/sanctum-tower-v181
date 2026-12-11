@@ -121,7 +121,8 @@ class MulticastDiscoveryManager(
             deviceType = dto.deviceType,
             ip = ip,
             port = dto.port,
-            lastSeenMs = SystemClock.elapsedRealtime()
+            lastSeenMs = SystemClock.elapsedRealtime(),
+            isSanctum = dto.sanctum
         )
         emitSortedPeers()
     }
@@ -205,7 +206,8 @@ class MulticastDiscoveryManager(
                     deviceType = dto.deviceType,
                     ip = senderIp,
                     port = dto.port,
-                    lastSeenMs = SystemClock.elapsedRealtime()
+                    lastSeenMs = SystemClock.elapsedRealtime(),
+                    isSanctum = dto.sanctum
                 )
                 emitSortedPeers()
 

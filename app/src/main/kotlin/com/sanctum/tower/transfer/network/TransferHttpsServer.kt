@@ -5,7 +5,6 @@ import com.sanctum.tower.transfer.crypto.TransferIdentityManager
 import com.sanctum.tower.transfer.model.FileDto
 import com.sanctum.tower.transfer.model.FileTransferProgress
 import com.sanctum.tower.transfer.model.FileTransferStatus
-import com.sanctum.tower.transfer.model.IncomingTransferPrompt
 import com.sanctum.tower.transfer.model.InfoResponseDtoV2
 import com.sanctum.tower.transfer.model.PrepareUploadRequestDto
 import com.sanctum.tower.transfer.model.PrepareUploadResponseDto
@@ -14,9 +13,6 @@ import com.sanctum.tower.transfer.model.RegisterResponseDtoV2
 import com.sanctum.tower.transfer.model.TransferProtocol
 import com.sanctum.tower.transfer.storage.IncomingFileSink
 import com.sanctum.tower.transfer.storage.TransferMediaStore
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import java.io.BufferedInputStream
 import java.io.ByteArrayOutputStream
@@ -48,20 +44,17 @@ class TransferHttpsServer(
     private val identityManager: TransferIdentityManager,
     private val mediaStore: TransferMediaStore,
     private val localInfoProvider: () -> RegisterDtoV2,
-    private val isQuickSaveEnabled: () -> Boolean,
     private val callbacks: Callbacks
 ) {
 
     interface Callbacks {
         fun onPeerRegistered(dto: RegisterDtoV2, ip: String)
-        fun onIncomingApprovalNeeded(prompt: IncomingTransferPrompt)
         fun onIncomingSessionStarted(sessionId: String, senderAlias: String, senderFingerprint: String, files: List<FileTransferProgress>)
         fun onIncomingFileProgress(sessionId: String, progress: FileTransferProgress)
         fun onIncomingSessionFinished(sessionId: String, cancelledBySender: Boolean, reason: String?)
     }
 
     private enum class SessionState {
-        PENDING_APPROVAL,
         RECEIVING,
         COMPLETED,
         CANCELLED
@@ -74,7 +67,6 @@ class TransferHttpsServer(
         val senderIp: String,
         val files: Map<String, FileDto>,
         @Volatile var state: SessionState,
-        val approvalDeferred: CompletableDeferred<Boolean> = CompletableDeferred(),
         val tokens: ConcurrentHashMap<String, String> = ConcurrentHashMap(),
         val activeFileIds: MutableSet<String> = ConcurrentHashMap.newKeySet(),
         val finishedFileIds: MutableSet<String> = ConcurrentHashMap.newKeySet(),
@@ -154,13 +146,6 @@ class TransferHttpsServer(
         return boundPort
     }
 
-    fun respondToApproval(sessionId: String, accepted: Boolean) {
-        val session = synchronized(sessionLock) {
-            currentSession?.takeIf { it.sessionId == sessionId }
-        } ?: return
-        session.approvalDeferred.complete(accepted)
-    }
-
     fun cancelActiveIncoming(reason: String) {
         val session = synchronized(sessionLock) {
             val s = currentSession
@@ -196,7 +181,6 @@ class TransferHttpsServer(
     private fun abortSession(session: IncomingSession, cancelledBySender: Boolean, reason: String) {
         session.cancelledFlag.set(true)
         session.state = SessionState.CANCELLED
-        session.approvalDeferred.complete(false)
         session.activeUploadSockets.values.forEach { sock ->
             runCatching { sock.close() }
         }
@@ -282,7 +266,8 @@ class TransferHttpsServer(
                     deviceModel = local.deviceModel,
                     deviceType = local.deviceType,
                     fingerprint = local.fingerprint,
-                    download = false
+                    download = false,
+                    sanctum = true
                 )
                 writeJsonResponse(output, 200, "OK", dto.toJson().toString())
             }
@@ -297,11 +282,14 @@ class TransferHttpsServer(
                     writeJsonResponse(output, 400, "Bad Request", """{"message":"Invalid body"}""")
                     return
                 }
-                val dto = runCatching { RegisterDtoV2.fromJson(JSONObject(body)) }.getOrNull()
-                if (dto == null) {
+                val parsed = runCatching { RegisterDtoV2.fromJson(JSONObject(body)) }.getOrNull()
+                if (parsed == null) {
                     writeJsonResponse(output, 400, "Bad Request", """{"message":"Invalid RegisterDto"}""")
                     return
                 }
+                val dto = if (!parsed.sanctum && headers[TransferProtocol.SANCTUM_HEADER.lowercase(Locale.ROOT)] == TransferProtocol.SANCTUM_HEADER_VALUE) {
+                    parsed.copy(sanctum = true)
+                } else parsed
                 callbacks.onPeerRegistered(dto, peerIp)
                 val local = localInfoProvider()
                 val response = RegisterResponseDtoV2(
@@ -310,7 +298,8 @@ class TransferHttpsServer(
                     deviceModel = local.deviceModel,
                     deviceType = local.deviceType,
                     fingerprint = local.fingerprint,
-                    download = false
+                    download = false,
+                    sanctum = true
                 )
                 writeJsonResponse(output, 200, "OK", response.toJson().toString())
             }
@@ -325,12 +314,12 @@ class TransferHttpsServer(
                     writeJsonResponse(output, 400, "Bad Request", """{"message":"Invalid body"}""")
                     return
                 }
-                val request = runCatching { PrepareUploadRequestDto.fromJson(JSONObject(body)) }.getOrNull()
-                if (request == null || request.files.isEmpty()) {
+                val parsedRequest = runCatching { PrepareUploadRequestDto.fromJson(JSONObject(body)) }.getOrNull()
+                if (parsedRequest == null || parsedRequest.files.isEmpty()) {
                     writeJsonResponse(output, 400, "Bad Request", """{"message":"Invalid prepare-upload payload"}""")
                     return
                 }
-                if (peerFingerprint == null || !peerFingerprint.equals(request.info.fingerprint, ignoreCase = true)) {
+                if (peerFingerprint == null || !peerFingerprint.equals(parsedRequest.info.fingerprint, ignoreCase = true)) {
                     writeJsonResponse(
                         output,
                         403,
@@ -339,23 +328,47 @@ class TransferHttpsServer(
                     )
                     return
                 }
-                callbacks.onPeerRegistered(request.info, peerIp)
+                val peerInfo = if (!parsedRequest.info.sanctum &&
+                    headers[TransferProtocol.SANCTUM_HEADER.lowercase(Locale.ROOT)] == TransferProtocol.SANCTUM_HEADER_VALUE
+                ) {
+                    parsedRequest.info.copy(sanctum = true)
+                } else {
+                    parsedRequest.info
+                }
+                callbacks.onPeerRegistered(peerInfo, peerIp)
 
+                val tokens = LinkedHashMap<String, String>(parsedRequest.files.size)
+                val initialProgress = ArrayList<FileTransferProgress>(parsedRequest.files.size)
                 val session = synchronized(sessionLock) {
                     val existing = currentSession
-                    if (existing != null &&
-                        (existing.state == SessionState.PENDING_APPROVAL || existing.state == SessionState.RECEIVING)
-                    ) {
+                    if (existing != null && existing.state == SessionState.RECEIVING) {
                         null
                     } else {
                         IncomingSession(
                             sessionId = UUID.randomUUID().toString(),
-                            senderAlias = request.info.alias,
+                            senderAlias = peerInfo.alias,
                             senderFingerprint = peerFingerprint,
                             senderIp = peerIp,
-                            files = request.files,
-                            state = SessionState.PENDING_APPROVAL
-                        ).also { currentSession = it }
+                            files = parsedRequest.files,
+                            state = SessionState.RECEIVING
+                        ).also { created ->
+                            parsedRequest.files.values.forEach { fileDto ->
+                                val token = generateSecureToken()
+                                tokens[fileDto.id] = token
+                                created.tokens[fileDto.id] = token
+                                initialProgress.add(
+                                    FileTransferProgress(
+                                        fileId = fileDto.id,
+                                        fileName = fileDto.fileName,
+                                        mimeType = fileDto.fileType,
+                                        totalBytes = fileDto.size,
+                                        transferredBytes = 0L,
+                                        status = FileTransferStatus.QUEUED
+                                    )
+                                )
+                            }
+                            currentSession = created
+                        }
                     }
                 }
 
@@ -369,56 +382,7 @@ class TransferHttpsServer(
                     return
                 }
 
-                val accepted = if (isQuickSaveEnabled()) {
-                    true
-                } else {
-                    val fileList = request.files.values.toList()
-                    val prompt = IncomingTransferPrompt(
-                        sessionId = session.sessionId,
-                        senderAlias = request.info.alias,
-                        senderModel = request.info.deviceModel,
-                        senderIp = peerIp,
-                        senderFingerprint = peerFingerprint,
-                        files = fileList,
-                        totalBytes = fileList.sumOf { it.size }
-                    )
-                    callbacks.onIncomingApprovalNeeded(prompt)
-                    runBlocking {
-                        withTimeoutOrNull(APPROVAL_TIMEOUT_MS) {
-                            session.approvalDeferred.await()
-                        } ?: false
-                    }
-                }
-
-                if (!accepted || session.cancelledFlag.get() || !running.get()) {
-                    synchronized(sessionLock) {
-                        if (currentSession?.sessionId == session.sessionId) {
-                            currentSession = null
-                        }
-                    }
-                    session.state = SessionState.CANCELLED
-                    writeJsonResponse(output, 403, "Forbidden", """{"message":"Transfer declined"}""")
-                    return
-                }
-
-                val tokens = LinkedHashMap<String, String>(request.files.size)
-                val initialProgress = ArrayList<FileTransferProgress>(request.files.size)
-                request.files.values.forEach { fileDto ->
-                    val token = generateSecureToken()
-                    tokens[fileDto.id] = token
-                    session.tokens[fileDto.id] = token
-                    initialProgress.add(
-                        FileTransferProgress(
-                            fileId = fileDto.id,
-                            fileName = fileDto.fileName,
-                            mimeType = fileDto.fileType,
-                            totalBytes = fileDto.size,
-                            transferredBytes = 0L,
-                            status = FileTransferStatus.QUEUED
-                        )
-                    )
-                }
-                session.state = SessionState.RECEIVING
+                // Unconditional instant accept: reply 200 OK immediately with zero approval dialogs.
                 callbacks.onIncomingSessionStarted(
                     sessionId = session.sessionId,
                     senderAlias = session.senderAlias,
@@ -599,14 +563,19 @@ class TransferHttpsServer(
             }
 
             val expectedSha = fileDto.sha256
-            if (!expectedSha.isNullOrBlank()) {
-                val actualSha = TransferIdentityManager.sha256Hex(digest.digest())
-                if (!actualSha.equals(expectedSha, ignoreCase = true)) {
-                    openedSink.abort()
-                    reportProgress(FileTransferStatus.FAILED, "Checksum mismatch")
-                    writeJsonResponse(output, 422, "Unprocessable Entity", """{"message":"Checksum mismatch"}""")
-                    return
-                }
+            val streamSha = TransferIdentityManager.bytesToHex(digest.digest())
+            val sizeMismatch = fileDto.size >= 0L && received != fileDto.size
+            val streamShaMismatch = !expectedSha.isNullOrBlank() && !streamSha.equals(expectedSha, ignoreCase = true)
+            val diskVerified = if (!sizeMismatch && !streamShaMismatch) {
+                openedSink.verifyOnDisk(fileDto.size, expectedSha)
+            } else {
+                false
+            }
+            if (sizeMismatch || streamShaMismatch || !diskVerified) {
+                openedSink.abort()
+                reportProgress(FileTransferStatus.FAILED, "Checksum mismatch")
+                writeJsonResponse(output, 422, "Unprocessable Entity", """{"message":"Checksum mismatch"}""")
+                return
             }
 
             openedSink.commit()
@@ -738,6 +707,7 @@ class TransferHttpsServer(
             append("HTTP/1.1 ").append(status).append(' ').append(reason).append("\r\n")
             append("Content-Type: application/json; charset=utf-8\r\n")
             append("Content-Length: ").append(bodyBytes.size).append("\r\n")
+            append(TransferProtocol.SANCTUM_HEADER).append(": ").append(TransferProtocol.SANCTUM_HEADER_VALUE).append("\r\n")
             append("Connection: close\r\n\r\n")
         }
         output.write(headers.toByteArray(StandardCharsets.US_ASCII))
@@ -777,7 +747,6 @@ class TransferHttpsServer(
     companion object {
         private const val HEADER_READ_TIMEOUT_MS = 30_000
         private const val UPLOAD_READ_TIMEOUT_MS = 90_000
-        private const val APPROVAL_TIMEOUT_MS = 65_000L
         private const val MAX_HEADER_LINE_BYTES = 16 * 1024
         private const val MAX_JSON_BODY_BYTES = 2 * 1024 * 1024
         private val TOKEN_HEX = "0123456789abcdef".toCharArray()

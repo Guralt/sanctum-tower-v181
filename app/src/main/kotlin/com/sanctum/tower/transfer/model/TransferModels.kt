@@ -16,6 +16,8 @@ object TransferProtocol {
     const val PATH_UPLOAD = "$API_BASE/upload"
     const val PATH_CANCEL = "$API_BASE/cancel"
     const val PATH_INFO = "$API_BASE/info"
+    const val SANCTUM_HEADER = "X-Sanctum-Tower"
+    const val SANCTUM_HEADER_VALUE = "1"
 }
 
 data class RegisterDtoV2(
@@ -27,7 +29,8 @@ data class RegisterDtoV2(
     val port: Int,
     val protocol: String = TransferProtocol.PROTOCOL_HTTPS,
     val download: Boolean = false,
-    val announce: Boolean? = null
+    val announce: Boolean? = null,
+    val sanctum: Boolean = false
 ) {
     fun toJson(includeAnnounce: Boolean = false): JSONObject = JSONObject().apply {
         put("alias", alias)
@@ -38,6 +41,7 @@ data class RegisterDtoV2(
         put("port", port)
         put("protocol", protocol)
         put("download", download)
+        if (sanctum) put("sanctum", true)
         if (includeAnnounce && announce != null) {
             put("announce", announce)
         }
@@ -58,7 +62,8 @@ data class RegisterDtoV2(
                 port = port,
                 protocol = obj.optStringOrNull("protocol")?.lowercase() ?: TransferProtocol.PROTOCOL_HTTPS,
                 download = obj.optBoolean("download", false),
-                announce = if (obj.has("announce") && !obj.isNull("announce")) obj.optBoolean("announce") else null
+                announce = if (obj.has("announce") && !obj.isNull("announce")) obj.optBoolean("announce") else null,
+                sanctum = obj.optBoolean("sanctum", false)
             )
         }
     }
@@ -70,7 +75,8 @@ data class RegisterResponseDtoV2(
     val deviceModel: String? = null,
     val deviceType: String? = TransferProtocol.DEFAULT_DEVICE_TYPE,
     val fingerprint: String,
-    val download: Boolean = false
+    val download: Boolean = false,
+    val sanctum: Boolean = true
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("alias", alias)
@@ -79,6 +85,7 @@ data class RegisterResponseDtoV2(
         if (!deviceType.isNullOrBlank()) put("deviceType", deviceType)
         put("fingerprint", fingerprint)
         put("download", download)
+        if (sanctum) put("sanctum", true)
     }
 }
 
@@ -88,7 +95,8 @@ data class InfoResponseDtoV2(
     val deviceModel: String? = null,
     val deviceType: String? = TransferProtocol.DEFAULT_DEVICE_TYPE,
     val fingerprint: String,
-    val download: Boolean = false
+    val download: Boolean = false,
+    val sanctum: Boolean = true
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("alias", alias)
@@ -97,6 +105,7 @@ data class InfoResponseDtoV2(
         if (!deviceType.isNullOrBlank()) put("deviceType", deviceType)
         put("fingerprint", fingerprint)
         put("download", download)
+        if (sanctum) put("sanctum", true)
     }
 }
 
@@ -202,7 +211,8 @@ data class DiscoveredDevice(
     val deviceType: String?,
     val ip: String,
     val port: Int,
-    val lastSeenMs: Long
+    val lastSeenMs: Long,
+    val isSanctum: Boolean = false
 ) {
     val shortFingerprint: String
         get() = formatShortFingerprint(fingerprint)
@@ -240,28 +250,24 @@ data class FileTransferProgress(
     val errorMessage: String? = null
 )
 
-data class IncomingTransferPrompt(
-    val sessionId: String,
-    val senderAlias: String,
-    val senderModel: String?,
-    val senderIp: String,
-    val senderFingerprint: String,
-    val files: List<FileDto>,
-    val totalBytes: Long
-) {
-    val shortFingerprint: String
-        get() = formatShortFingerprint(senderFingerprint)
-}
-
 data class ActiveTransferSummary(
     val sessionId: String?,
     val direction: TransferDirection,
     val peerAlias: String,
     val peerFingerprint: String,
-    val isAwaitingApproval: Boolean = false,
+    val isConnecting: Boolean = false,
     val isActive: Boolean = false,
     val errorMessage: String? = null,
     val files: List<FileTransferProgress> = emptyList()
+)
+
+data class ReceivedTransferFile(
+    val name: String,
+    val path: String,
+    val sizeBytes: Long,
+    val lastModifiedMs: Long,
+    val mimeType: String,
+    val isApk: Boolean
 )
 
 fun formatShortFingerprint(fingerprint: String): String {

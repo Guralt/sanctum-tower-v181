@@ -1,11 +1,9 @@
 package com.sanctum.tower.transfer.ui
 
 import android.os.Bundle
+import android.text.format.DateUtils
 import android.text.format.Formatter
 import android.view.LayoutInflater
-import android.view.Menu
-import android.view.MenuInflater
-import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import androidx.activity.result.contract.ActivityResultContracts
@@ -21,23 +19,24 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Android
 import androidx.compose.material.icons.outlined.AttachFile
 import androidx.compose.material.icons.outlined.CheckCircleOutline
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Devices
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.FolderOpen
+import androidx.compose.material.icons.outlined.InsertDriveFile
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Send
+import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.WifiTethering
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -55,6 +54,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -72,23 +72,26 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.view.MenuHost
-import androidx.core.view.MenuProvider
+import androidx.core.os.bundleOf
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.ViewModelProvider
+import androidx.navigation.fragment.findNavController
 import com.sanctum.tower.R
+import com.sanctum.tower.storage.StorageFileActions
 import com.sanctum.tower.transfer.model.ActiveTransferSummary
 import com.sanctum.tower.transfer.model.DiscoveredDevice
 import com.sanctum.tower.transfer.model.FileTransferProgress
 import com.sanctum.tower.transfer.model.FileTransferStatus
-import com.sanctum.tower.transfer.model.IncomingTransferPrompt
+import com.sanctum.tower.transfer.model.ReceivedTransferFile
 import com.sanctum.tower.transfer.model.TransferDirection
 import com.sanctum.tower.transfer.model.TransferProtocol
 import com.sanctum.tower.ui.main.MainFragment
 import com.sanctum.tower.ui.theme.AppTheme
 import com.sanctum.tower.ui.theme.SanctumTheme
+import java.io.File
 
-class NeuralTransferFragment : MainFragment(), MenuProvider {
+class NeuralTransferFragment : MainFragment() {
 
     private lateinit var viewModel: NeuralTransferViewModel
     private var isFilePickerActive = false
@@ -108,8 +111,6 @@ class NeuralTransferFragment : MainFragment(), MenuProvider {
         savedInstanceState: Bundle?
     ): View {
         viewModel = ViewModelProvider(this)[NeuralTransferViewModel::class.java]
-        val menuHost = requireActivity() as MenuHost
-        menuHost.addMenuProvider(this, viewLifecycleOwner, Lifecycle.State.RESUMED)
 
         return ComposeView(requireContext()).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
@@ -119,24 +120,6 @@ class NeuralTransferFragment : MainFragment(), MenuProvider {
                 }
             }
         }
-    }
-
-    override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
-        menuInflater.inflate(R.menu.menu_neural_transfer, menu)
-    }
-
-    override fun onPrepareMenu(menu: Menu) {
-        menu.findItem(R.id.action_neural_quick_save)?.isChecked = viewModel.uiState.value.isQuickSave
-    }
-
-    override fun onMenuItemSelected(menuItem: MenuItem): Boolean {
-        if (menuItem.itemId == R.id.action_neural_quick_save) {
-            val next = !menuItem.isChecked
-            menuItem.isChecked = next
-            viewModel.setQuickSave(next)
-            return true
-        }
-        return false
     }
 
     override fun onStop() {
@@ -153,6 +136,19 @@ class NeuralTransferFragment : MainFragment(), MenuProvider {
         super.onDestroyView()
     }
 
+    private fun openReceivedFolder(dirPath: String) {
+        if (!isAdded) return
+        val target = File(dirPath).apply {
+            if (!exists()) mkdirs()
+        }.absolutePath
+        runCatching {
+            findNavController().navigate(
+                R.id.nav_storage_browser,
+                bundleOf("initialPath" to target)
+            )
+        }
+    }
+
     @Composable
     private fun NeuralTransferScreen() {
         val state by viewModel.uiState.collectAsState()
@@ -160,6 +156,18 @@ class NeuralTransferFragment : MainFragment(), MenuProvider {
         val context = LocalContext.current
         val bottomDockPadding = rememberBottomDockPaddingDp()
         var showAliasDialog by remember { mutableStateOf(false) }
+
+        DisposableEffect(viewLifecycleOwner) {
+            val observer = LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME) {
+                    viewModel.refreshReceivedFiles()
+                }
+            }
+            viewLifecycleOwner.lifecycle.addObserver(observer)
+            onDispose {
+                viewLifecycleOwner.lifecycle.removeObserver(observer)
+            }
+        }
 
         val selectedDevice = remember(state.discoveredDevices, state.selectedDeviceFingerprint) {
             state.discoveredDevices.firstOrNull { it.fingerprint == state.selectedDeviceFingerprint }
@@ -270,14 +278,38 @@ class NeuralTransferFragment : MainFragment(), MenuProvider {
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
 
-                        if (state.isQuickSave) {
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                text = stringResource(R.string.neural_transfer_quick_save_badge),
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Medium,
-                                color = colors.success
-                            )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = stringResource(R.string.neural_transfer_instant_accept_hint),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Medium,
+                            color = colors.success
+                        )
+
+                        if (state.isVpnActive) {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(colors.chipBg)
+                                    .border(1.dp, colors.warningAmber.copy(alpha = 0.55f), RoundedCornerShape(8.dp))
+                                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Shield,
+                                    contentDescription = null,
+                                    tint = colors.warningAmber,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = stringResource(R.string.neural_transfer_vpn_active_hint),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
                         }
 
                         Spacer(modifier = Modifier.height(10.dp))
@@ -523,7 +555,17 @@ class NeuralTransferFragment : MainFragment(), MenuProvider {
                 }
             }
 
-            // 5. Footer
+            // 5. Received Files Card (Dedicated Veritas ~/NeuralTransfer)
+            item(key = "received_files") {
+                ReceivedFilesCard(
+                    files = state.receivedFiles,
+                    onBrowseFolder = { openReceivedFolder(state.receiveDirPath) },
+                    onInstallApk = { file -> StorageFileActions.installApk(context, File(file.path)) },
+                    onOpenInFolder = { openReceivedFolder(state.receiveDirPath) }
+                )
+            }
+
+            // 6. Footer
             item(key = "footer") {
                 Text(
                     text = stringResource(R.string.neural_transfer_footer),
@@ -547,13 +589,139 @@ class NeuralTransferFragment : MainFragment(), MenuProvider {
                 onDismiss = { showAliasDialog = false }
             )
         }
+    }
 
-        state.pendingIncomingPrompt?.let { prompt ->
-            IncomingTransferDialog(
-                prompt = prompt,
-                onAccept = { viewModel.respondToIncoming(accepted = true) },
-                onDecline = { viewModel.respondToIncoming(accepted = false) }
-            )
+    @Composable
+    private fun ReceivedFilesCard(
+        files: List<ReceivedTransferFile>,
+        onBrowseFolder: () -> Unit,
+        onInstallApk: (ReceivedTransferFile) -> Unit,
+        onOpenInFolder: (ReceivedTransferFile) -> Unit
+    ) {
+        val colors = SanctumTheme.colors
+        val context = LocalContext.current
+
+        TransferGlassCard {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(14.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = if (files.isEmpty()) {
+                                stringResource(R.string.neural_transfer_received_title)
+                            } else {
+                                "${stringResource(R.string.neural_transfer_received_title)} (${files.size})"
+                            },
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = colors.accent
+                        )
+                        Text(
+                            text = "~/NeuralTransfer",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontFamily = FontFamily.Monospace,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    TextButton(onClick = onBrowseFolder) {
+                        Icon(
+                            imageVector = Icons.Outlined.FolderOpen,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                            tint = colors.accent
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = stringResource(R.string.neural_transfer_received_browse),
+                            color = colors.accent
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                if (files.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.neural_transfer_received_empty),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        files.forEach { file ->
+                            val formattedSize = Formatter.formatShortFileSize(context, file.sizeBytes)
+                            val formattedTime = DateUtils.getRelativeTimeSpanString(
+                                file.lastModifiedMs,
+                                System.currentTimeMillis(),
+                                DateUtils.MINUTE_IN_MILLIS
+                            )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(colors.chipBg)
+                                    .border(1.dp, colors.glassBorder, RoundedCornerShape(10.dp))
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = if (file.isApk) Icons.Outlined.Android else Icons.Outlined.InsertDriveFile,
+                                    contentDescription = null,
+                                    tint = if (file.isApk) colors.success else colors.accent,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = file.name,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.Medium,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = "$formattedSize • $formattedTime",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(8.dp))
+                                OutlinedButton(
+                                    onClick = {
+                                        if (file.isApk) {
+                                            onInstallApk(file)
+                                        } else {
+                                            onOpenInFolder(file)
+                                        }
+                                    },
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                                ) {
+                                    Text(
+                                        text = stringResource(
+                                            if (file.isApk) {
+                                                R.string.neural_transfer_action_install
+                                            } else {
+                                                R.string.neural_transfer_action_open_folder
+                                            }
+                                        ),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = colors.accent
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -598,14 +766,33 @@ class NeuralTransferFragment : MainFragment(), MenuProvider {
             )
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = device.alias,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = device.alias,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    if (device.isSanctum) {
+                        Text(
+                            text = stringResource(R.string.neural_transfer_sanctum_badge),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.accent,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(colors.accent.copy(alpha = 0.14f))
+                                .border(1.dp, colors.accent.copy(alpha = 0.45f), RoundedCornerShape(4.dp))
+                                .padding(horizontal = 6.dp, vertical = 1.dp)
+                        )
+                    }
+                }
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
@@ -652,10 +839,10 @@ class NeuralTransferFragment : MainFragment(), MenuProvider {
                     color = colors.accent
                 )
 
-                if (transfer.isAwaitingApproval) {
+                if (transfer.isConnecting) {
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = stringResource(R.string.neural_transfer_status_awaiting_accept),
+                        text = stringResource(R.string.neural_transfer_status_connecting, transfer.peerAlias),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -833,106 +1020,6 @@ class NeuralTransferFragment : MainFragment(), MenuProvider {
             dismissButton = {
                 TextButton(onClick = onDismiss) {
                     Text(text = stringResource(R.string.neural_transfer_action_cancel))
-                }
-            }
-        )
-    }
-
-    @Composable
-    private fun IncomingTransferDialog(
-        prompt: IncomingTransferPrompt,
-        onAccept: () -> Unit,
-        onDecline: () -> Unit
-    ) {
-        val colors = SanctumTheme.colors
-        val context = LocalContext.current
-        val senderMeta = buildString {
-            prompt.senderModel?.takeIf { it.isNotBlank() }?.let {
-                append(it).append(" • ")
-            }
-            append(prompt.senderIp)
-            append(" • ")
-            append(prompt.shortFingerprint)
-        }
-
-        AlertDialog(
-            onDismissRequest = onDecline,
-            containerColor = colors.glassDialog,
-            title = { Text(text = stringResource(R.string.neural_transfer_incoming_dialog_title)) },
-            text = {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        text = prompt.senderAlias,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = colors.accent
-                    )
-                    Text(
-                        text = senderMeta,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = stringResource(
-                            R.string.neural_transfer_incoming_total,
-                            prompt.files.size,
-                            Formatter.formatShortFileSize(context, prompt.totalBytes)
-                        ),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    HorizontalDivider(color = colors.glassBorder)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = 220.dp)
-                            .verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        prompt.files.forEach { file ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = file.fileName,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = Formatter.formatShortFileSize(context, file.size),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = onAccept,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = colors.accent,
-                        contentColor = colors.onAccent
-                    )
-                ) {
-                    Text(text = stringResource(R.string.neural_transfer_incoming_accept))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = onDecline) {
-                    Text(
-                        text = stringResource(R.string.neural_transfer_incoming_decline),
-                        color = colors.danger
-                    )
                 }
             }
         )

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <files-path
+        name="veritas_home"
+        path="home/" />
+    <cache-path
+        name="storage_browser_cache"
+        path="storage_browser/" />
+    <external-path
+        name="external_storage"
+        path="." />
+</paths>

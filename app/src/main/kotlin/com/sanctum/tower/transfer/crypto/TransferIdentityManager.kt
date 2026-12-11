@@ -23,6 +23,7 @@ import java.security.cert.CertificateException
 import java.security.cert.X509Certificate
 import java.util.Date
 import java.util.concurrent.TimeUnit
+import javax.net.SocketFactory
 import javax.net.ssl.HostnameVerifier
 import javax.net.ssl.KeyManagerFactory
 import javax.net.ssl.SSLContext
@@ -77,7 +78,11 @@ class TransferIdentityManager(private val context: Context) {
     fun createPinnedOkHttpClient(
         baseClient: OkHttpClient,
         expectedFingerprint: String,
-        callTimeoutSeconds: Long = 0L
+        callTimeoutSeconds: Long = 0L,
+        connectTimeoutSeconds: Long = 10L,
+        readTimeoutSeconds: Long = 60L,
+        writeTimeoutSeconds: Long = 60L,
+        socketFactory: SocketFactory? = null
     ): OkHttpClient {
         val identity = getOrCreateIdentity()
         val kmf = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm()).apply {
@@ -111,9 +116,14 @@ class TransferIdentityManager(private val context: Context) {
         return baseClient.newBuilder()
             .sslSocketFactory(sslContext.socketFactory, pinningTrustManager)
             .hostnameVerifier(pinningHostnameVerifier)
-            .connectTimeout(10, TimeUnit.SECONDS)
-            .readTimeout(60, TimeUnit.SECONDS)
-            .writeTimeout(60, TimeUnit.SECONDS)
+            .apply {
+                if (socketFactory != null) {
+                    socketFactory(socketFactory)
+                }
+            }
+            .connectTimeout(connectTimeoutSeconds, TimeUnit.SECONDS)
+            .readTimeout(readTimeoutSeconds, TimeUnit.SECONDS)
+            .writeTimeout(writeTimeoutSeconds, TimeUnit.SECONDS)
             .apply {
                 if (callTimeoutSeconds > 0L) {
                     callTimeout(callTimeoutSeconds, TimeUnit.SECONDS)
@@ -222,15 +232,19 @@ class TransferIdentityManager(private val context: Context) {
         private const val KEY_ALIAS = "neural_transfer"
         private val KEYSTORE_PASSWORD = "sanctum_neural_transfer".toCharArray()
 
-        fun sha256Hex(bytes: ByteArray): String {
-            val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
-            val sb = StringBuilder(digest.size * 2)
-            for (b in digest) {
+        fun bytesToHex(bytes: ByteArray): String {
+            val sb = StringBuilder(bytes.size * 2)
+            for (b in bytes) {
                 val v = b.toInt() and 0xFF
                 sb.append(HEX_CHARS[v ushr 4])
                 sb.append(HEX_CHARS[v and 0x0F])
             }
             return sb.toString()
+        }
+
+        fun sha256Hex(bytes: ByteArray): String {
+            val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
+            return bytesToHex(digest)
         }
 
         private val HEX_CHARS = "0123456789abcdef".toCharArray()

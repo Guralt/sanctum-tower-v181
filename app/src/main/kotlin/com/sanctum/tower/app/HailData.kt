@@ -300,15 +300,10 @@ object HailData {
         set(value) = sp.edit { putString(BROWSER_ADDRESS_BAR_POSITION, value) }
 
     const val NEURAL_TRANSFER_ALIAS = "neural_transfer_alias"
-    const val NEURAL_TRANSFER_QUICK_SAVE = "neural_transfer_quick_save"
 
     var neuralTransferAlias: String
         get() = sp.getString(NEURAL_TRANSFER_ALIAS, null)?.takeIf { it.isNotBlank() } ?: Build.MODEL
         set(value) = sp.edit { putString(NEURAL_TRANSFER_ALIAS, value.trim().ifEmpty { Build.MODEL }) }
-
-    var neuralTransferQuickSave: Boolean
-        get() = sp.getBoolean(NEURAL_TRANSFER_QUICK_SAVE, false)
-        set(value) = sp.edit { putBoolean(NEURAL_TRANSFER_QUICK_SAVE, value) }
 
     fun sitePrefKey(host: String, setting: String): String = "$BROWSER_SITE_PREFIX${host}_$setting"
 

@@ -164,6 +164,17 @@
         android:label="@string/neural_transfer_title" />
 
     <fragment
+        android:id="@+id/nav_storage_browser"
+        android:name="com.sanctum.tower.storage.ui.StorageBrowserFragment"
+        android:label="@string/storage_browser_title">
+        <argument
+            android:name="initialPath"
+            app:argType="string"
+            app:nullable="true"
+            android:defaultValue="@null" />
+    </fragment>
+
+    <fragment
         android:id="@+id/nav_daemon"
         android:name="com.sanctum.tower.ui.daemon.SanctumTowerFragment"
         android:label="@string/sanctum_shizuku_title">
