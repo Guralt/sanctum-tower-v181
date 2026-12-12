@@ -49,6 +49,7 @@ import com.sanctum.tower.vpn.engine.MirageSshEngine
 import com.sanctum.tower.vpn.engine.SlowDnsAdapter
 import com.sanctum.tower.vpn.engine.Tun2SocksBridge
 import com.sanctum.tower.vpn.engine.TunnelAdapterRegistry
+import com.sanctum.tower.vpn.engine.XrayProcessRunner
 import com.sanctum.tower.vpn.model.InjectionMode
 import com.sanctum.tower.vpn.model.MirageAccessProtocol
 import com.sanctum.tower.vpn.model.MirageComponentStatus
@@ -99,6 +100,7 @@ class SanctumVpnService : VpnService() {
         const val ACTION_STOP_SHIELD = "com.sanctum.tower.shield.STOP"
         const val ACTION_REFRESH_SHIELD = "com.sanctum.tower.shield.REFRESH"
         const val ACTION_REAPPLY_SPLIT_TUNNEL = "com.sanctum.tower.vpn.REAPPLY_SPLIT_TUNNEL"
+        const val ACTION_RELOAD_XRAY = "com.sanctum.tower.vpn.RELOAD_XRAY"
         const val ACTION_RETRY_BRIDGE = "com.sanctum.tower.shield.RETRY_BRIDGE"
         const val EXTRA_OPEN_MIRAGE = "extra_open_mirage"
 
@@ -195,6 +197,18 @@ class SanctumVpnService : VpnService() {
             context.startService(intent)
         }
 
+        fun reloadXrayIfActive(context: Context) {
+            val state = _runtimeState.value
+            if ((state.state == VpnTunnelState.CONNECTED || state.state == VpnTunnelState.CONNECTING) &&
+                state.accessProtocol == MirageAccessProtocol.XRAY
+            ) {
+                val intent = Intent(context, SanctumVpnService::class.java).apply {
+                    action = ACTION_RELOAD_XRAY
+                }
+                context.startService(intent)
+            }
+        }
+
         fun retryBridge(context: Context) {
             val intent = Intent(context, SanctumVpnService::class.java).apply {
                 action = ACTION_RETRY_BRIDGE
@@ -227,7 +241,8 @@ class SanctumVpnService : VpnService() {
                 DesiredVpnSession.WIREGUARD,
                 DesiredVpnSession.BYEDPI,
                 DesiredVpnSession.TUNNEL_CORE,
-                DesiredVpnSession.SLOWDNS -> startService(appCtx)
+                DesiredVpnSession.SLOWDNS,
+                DesiredVpnSession.XRAY -> startService(appCtx)
                 DesiredVpnSession.SHIELD_STANDALONE -> {
                     if (ShieldVault.get(appCtx).getMode().isEnabled) {
                         startStandaloneShield(appCtx)
@@ -253,6 +268,7 @@ class SanctumVpnService : VpnService() {
         BYEDPI,
         TUNNEL_CORE,
         SLOWDNS_SSH,
+        XRAY,
         SHIELD_STANDALONE
     }
 
@@ -260,6 +276,7 @@ class SanctumVpnService : VpnService() {
         MirageAccessProtocol.BYEDPI -> DesiredVpnSession.BYEDPI
         MirageAccessProtocol.TUNNEL_CORE -> DesiredVpnSession.TUNNEL_CORE
         MirageAccessProtocol.SLOWDNS -> DesiredVpnSession.SLOWDNS
+        MirageAccessProtocol.XRAY -> DesiredVpnSession.XRAY
         MirageAccessProtocol.WIREGUARD -> DesiredVpnSession.WIREGUARD
     }
 
@@ -267,7 +284,8 @@ class SanctumVpnService : VpnService() {
         mode == ActiveTunMode.WIREGUARD ||
             mode == ActiveTunMode.BYEDPI ||
             mode == ActiveTunMode.TUNNEL_CORE ||
-            mode == ActiveTunMode.SLOWDNS_SSH
+            mode == ActiveTunMode.SLOWDNS_SSH ||
+            mode == ActiveTunMode.XRAY
 
     private data class TunnelConnectionIdentity(
         val profileId: String?,
@@ -351,7 +369,10 @@ class SanctumVpnService : VpnService() {
     private lateinit var antiKillController: FuntouchAntiKillController
     private lateinit var byeDpiRunner: ByeDpiProcessRunner
     private lateinit var slowDnsAdapter: SlowDnsAdapter
+    private lateinit var xrayRunner: XrayProcessRunner
     private lateinit var mirageSshEngine: MirageSshEngine
+    private val xrayReloadInFlight = java.util.concurrent.atomic.AtomicInteger(0)
+    private var xrayReloadJob: Job? = null
     private val udpgwClient = BadVpnUdpgwClient()
     @Volatile private var localSocks5Server: LocalSocks5Server? = null
     private var privateDnsObserver: ContentObserver? = null
@@ -366,6 +387,7 @@ class SanctumVpnService : VpnService() {
         antiKillController = FuntouchAntiKillController(this)
         byeDpiRunner = ByeDpiProcessRunner(this)
         slowDnsAdapter = TunnelAdapterRegistry.slowDns(this)
+        xrayRunner = XrayProcessRunner(this)
         mirageSshEngine = MirageSshEngine(this)
         createNotificationChannel()
         registerPrivateDnsObserver()
@@ -590,7 +612,8 @@ class SanctumVpnService : VpnService() {
                 when {
                     activeTunMode == ActiveTunMode.BYEDPI ||
                         activeTunMode == ActiveTunMode.TUNNEL_CORE ||
-                        activeTunMode == ActiveTunMode.SLOWDNS_SSH -> {
+                        activeTunMode == ActiveTunMode.SLOWDNS_SSH ||
+                        activeTunMode == ActiveTunMode.XRAY -> {
                         val mirageSettings = vault.getMirageSettings()
                         val desiredMode = desiredSessionForAccessProtocol(mirageSettings.accessProtocol)
                         vault.setDesiredSessionMode(desiredMode)
@@ -645,6 +668,24 @@ class SanctumVpnService : VpnService() {
                 return START_STICKY
             }
 
+            ACTION_RELOAD_XRAY -> {
+                val mirageSettings = vault.getMirageSettings()
+                if (mirageSettings.accessProtocol != MirageAccessProtocol.XRAY) {
+                    return START_STICKY
+                }
+                if (connectionJob?.isActive == true && _runtimeState.value.state == VpnTunnelState.CONNECTING) {
+                    connectXrayTunnel(mirageSettings = mirageSettings, forceReconnect = true)
+                    return START_STICKY
+                }
+                if (activeTunMode == ActiveTunMode.XRAY &&
+                    _runtimeState.value.state == VpnTunnelState.CONNECTED &&
+                    Tun2SocksBridge.isRunning()
+                ) {
+                    reloadXraySubprocessSilently(mirageSettings)
+                }
+                return START_STICKY
+            }
+
             ACTION_RETRY_BRIDGE -> {
                 vault.clearBridgeUnsupported()
                 val isWireGuardConnecting =
@@ -676,7 +717,8 @@ class SanctumVpnService : VpnService() {
                     DesiredVpnSession.WIREGUARD,
                     DesiredVpnSession.BYEDPI,
                     DesiredVpnSession.TUNNEL_CORE,
-                    DesiredVpnSession.SLOWDNS -> {
+                    DesiredVpnSession.SLOWDNS,
+                    DesiredVpnSession.XRAY -> {
                         val mirageSettings = vault.getMirageSettings()
                         if (!startForegroundNotification()) {
                             postReconnectNotification(desired)
@@ -1038,6 +1080,14 @@ class SanctumVpnService : VpnService() {
                         slowDnsAdapter.isAlive &&
                         mirageSshEngine.isConnected))
         }
+        MirageAccessProtocol.XRAY -> {
+            val runtime = _runtimeState.value.state
+            activeMirageSettings == mirageSettings &&
+                ((connectionJob?.isActive == true && runtime == VpnTunnelState.CONNECTING) ||
+                    (activeTunMode == ActiveTunMode.XRAY &&
+                        runtime == VpnTunnelState.CONNECTED &&
+                        xrayRunner.isAlive))
+        }
     }
 
     private fun isStandaloneShieldActiveOrStarting(desiredIdentity: StandaloneShieldIdentity): Boolean {
@@ -1352,6 +1402,11 @@ class SanctumVpnService : VpnService() {
                 initialStatusNote = initialStatusNote
             )
             MirageAccessProtocol.SLOWDNS -> connectSlowDnsTunnel(
+                mirageSettings = mirageSettings,
+                forceReconnect = forceReconnect,
+                initialStatusNote = initialStatusNote
+            )
+            MirageAccessProtocol.XRAY -> connectXrayTunnel(
                 mirageSettings = mirageSettings,
                 forceReconnect = forceReconnect,
                 initialStatusNote = initialStatusNote
@@ -1824,6 +1879,187 @@ class SanctumVpnService : VpnService() {
         }
     }
 
+    private fun connectXrayTunnel(
+        mirageSettings: MirageSettings,
+        forceReconnect: Boolean = false,
+        initialStatusNote: String? = null
+    ) {
+        if (!forceReconnect && isPrimarySessionActiveOrConnecting(mirageSettings)) {
+            updateNotification()
+            return
+        }
+        shieldRefreshJob?.cancel()
+        shieldRefreshJob = null
+        xrayReloadJob?.cancel()
+        xrayReloadJob = null
+        xrayReloadInFlight.set(0)
+        val previousConnectionJob = connectionJob
+        previousConnectionJob?.cancel()
+        val attemptToken = ++connectionAttemptSeq
+        activeStandaloneIdentity = null
+        activeConnectionIdentity = null
+        activeMirageSettings = mirageSettings
+
+        val profile = mirageSettings.activeXrayProfile()
+        val label = profile?.displayName() ?: "Xray"
+        val transportTag = if (profile != null) {
+            "Xray (${profile.protocol.label} • ${profile.transport.label})"
+        } else {
+            "Xray"
+        }
+
+        connectionJob = serviceScope.launch {
+            val settings = vault.getSettings()
+            val mtu = if (settings.mtu == VpnSettings.ALT_MTU) VpnSettings.ALT_MTU else VpnSettings.DEFAULT_MTU
+
+            _runtimeState.value = VpnRuntimeState(
+                state = VpnTunnelState.CONNECTING,
+                accessProtocol = MirageAccessProtocol.XRAY,
+                serverName = label,
+                fallbackNote = initialStatusNote ?: "Starting Xray SOCKS5 relay…",
+                errorMessage = null
+            )
+            _mirageDiagnostics.value = MirageDiagnosticsState(
+                accessProtocol = MirageAccessProtocol.XRAY,
+                transportLabel = transportTag,
+                socks5Status = MirageComponentStatus.STARTING,
+                mapDnsStatus = MirageComponentStatus.OFF,
+                statusNote = "Starting libxray.so on 127.0.0.1:1080"
+            )
+            updateNotification()
+
+            try {
+                if (profile == null) {
+                    throw IllegalStateException("Select or import an Xray profile first")
+                }
+                withContext(Dispatchers.IO) {
+                    previousConnectionJob?.join()
+                    teardownTunnelResources()
+                    antiKillController.acquireAll()
+
+                    xrayRunner.start(profile).getOrThrow()
+                    _mirageDiagnostics.value = _mirageDiagnostics.value.copy(
+                        socks5Status = MirageComponentStatus.READY,
+                        statusNote = "Xray ready; attaching TUN + MapDNS"
+                    )
+
+                    val tunPfd = establishMirageTunInterface("Mirage Xray", settings, mtu)
+                    synchronized(teardownLock) {
+                        if (connectionAttemptSeq != attemptToken) {
+                            closePfdSafely(tunPfd, "xray_superseded_tun")
+                            throw CancellationException("Xray attempt superseded")
+                        }
+                        tunnelFd = tunPfd
+                        activeTunMode = ActiveTunMode.XRAY
+                    }
+
+                    // Tun2SocksBridge detaches tunPfd ownership into native worker pthread.
+                    synchronized(teardownLock) {
+                        tunnelFd = null
+                    }
+                    Tun2SocksBridge.start(
+                        context = this@SanctumVpnService,
+                        tunPfd = tunPfd,
+                        mtu = mtu,
+                        enableUdp = true,
+                        enableMapDns = true
+                    ).getOrThrow()
+                }
+
+                _mirageDiagnostics.value = _mirageDiagnostics.value.copy(
+                    socks5Status = MirageComponentStatus.READY,
+                    mapDnsStatus = MirageComponentStatus.ACTIVE,
+                    activeUdpgwPort = null,
+                    udpgwTcpOnlyFallback = false,
+                    statusNote = "Xray + MapDNS active"
+                )
+                _runtimeState.value = _runtimeState.value.copy(
+                    state = VpnTunnelState.CONNECTED,
+                    accessProtocol = MirageAccessProtocol.XRAY,
+                    serverName = label,
+                    connectedAtMs = System.currentTimeMillis(),
+                    fallbackNote = initialStatusNote,
+                    errorMessage = null
+                )
+                startMirageWatchers(attemptToken = attemptToken, mode = ActiveTunMode.XRAY)
+                updateNotification()
+            } catch (e: CancellationException) {
+                if (connectionAttemptSeq == attemptToken) {
+                    activeMirageSettings = null
+                }
+                throw e
+            } catch (e: Exception) {
+                if (connectionAttemptSeq == attemptToken) {
+                    activeMirageSettings = null
+                    withContext(Dispatchers.IO) { teardownTunnelResources() }
+                    _runtimeState.value = _runtimeState.value.copy(
+                        state = VpnTunnelState.ERROR,
+                        errorMessage = e.message ?: "Xray failed to start"
+                    )
+                    _mirageDiagnostics.value = MirageDiagnosticsState(
+                        accessProtocol = MirageAccessProtocol.XRAY,
+                        transportLabel = transportTag,
+                        socks5Status = MirageComponentStatus.ERROR,
+                        mapDnsStatus = MirageComponentStatus.ERROR,
+                        statusNote = e.message ?: "Xray failed"
+                    )
+                    updateNotification()
+                }
+            }
+        }
+    }
+
+    private fun reloadXraySubprocessSilently(mirageSettings: MirageSettings) {
+        val profile = mirageSettings.activeXrayProfile() ?: return
+        val attemptToken = connectionAttemptSeq
+        activeMirageSettings = mirageSettings
+        xrayReloadJob?.cancel()
+        xrayReloadInFlight.incrementAndGet()
+        xrayReloadJob = serviceScope.launch {
+            try {
+                _mirageDiagnostics.value = _mirageDiagnostics.value.copy(
+                    transportLabel = "Xray (${profile.protocol.label} • ${profile.transport.label})",
+                    socks5Status = MirageComponentStatus.STARTING,
+                    statusNote = "Reloading Xray profile ${profile.displayName()}…"
+                )
+                val result = withContext(Dispatchers.IO) {
+                    xrayRunner.start(profile)
+                }
+                if (connectionAttemptSeq != attemptToken || activeTunMode != ActiveTunMode.XRAY) {
+                    return@launch
+                }
+                if (result.isSuccess) {
+                    _runtimeState.value = _runtimeState.value.copy(
+                        serverName = profile.displayName(),
+                        errorMessage = null
+                    )
+                    _mirageDiagnostics.value = _mirageDiagnostics.value.copy(
+                        transportLabel = "Xray (${profile.protocol.label} • ${profile.transport.label})",
+                        socks5Status = MirageComponentStatus.READY,
+                        statusNote = "Xray + MapDNS active"
+                    )
+                    updateNotification()
+                } else {
+                    val err = result.exceptionOrNull()?.message ?: "Xray reload failed"
+                    withContext(Dispatchers.IO) { teardownTunnelResources() }
+                    _runtimeState.value = _runtimeState.value.copy(
+                        state = VpnTunnelState.ERROR,
+                        errorMessage = err
+                    )
+                    _mirageDiagnostics.value = _mirageDiagnostics.value.copy(
+                        socks5Status = MirageComponentStatus.ERROR,
+                        statusNote = err
+                    )
+                    updateNotification()
+                }
+            } finally {
+                if (xrayReloadInFlight.decrementAndGet() < 0) {
+                    xrayReloadInFlight.set(0)
+                }
+            }
+        }
+    }
+
     private fun establishMirageTunInterface(
         sessionName: String,
         settings: VpnSettings,
@@ -1901,6 +2137,39 @@ class SanctumVpnService : VpnService() {
                     break
                 }
 
+                if (mode == ActiveTunMode.XRAY && xrayReloadInFlight.get() == 0 && !xrayRunner.isAlive) {
+                    if (!childCrashRestartAttempted) {
+                        childCrashRestartAttempted = true
+                        _mirageDiagnostics.value = _mirageDiagnostics.value.copy(
+                            socks5Status = MirageComponentStatus.DOWN,
+                            statusNote = "Xray exited; attempting recovery…"
+                        )
+                        val profile = activeMirageSettings?.activeXrayProfile()
+                        val restarted = if (profile != null) {
+                            withContext(Dispatchers.IO) { xrayRunner.start(profile).isSuccess }
+                        } else false
+                        if (restarted) {
+                            _mirageDiagnostics.value = _mirageDiagnostics.value.copy(
+                                socks5Status = MirageComponentStatus.READY,
+                                statusNote = "Xray recovered"
+                            )
+                            continue
+                        }
+                    }
+                    withContext(Dispatchers.IO) { teardownTunnelResources() }
+                    _runtimeState.value = _runtimeState.value.copy(
+                        state = VpnTunnelState.ERROR,
+                        errorMessage = "Xray process terminated unexpectedly"
+                    )
+                    _mirageDiagnostics.value = _mirageDiagnostics.value.copy(
+                        socks5Status = MirageComponentStatus.DOWN,
+                        mapDnsStatus = MirageComponentStatus.OFF,
+                        statusNote = "Xray terminated"
+                    )
+                    updateNotification()
+                    break
+                }
+
                 if (mode == ActiveTunMode.SLOWDNS_SSH && !slowDnsAdapter.isAlive) {
                     withContext(Dispatchers.IO) { teardownTunnelResources() }
                     _runtimeState.value = _runtimeState.value.copy(
@@ -1971,6 +2240,8 @@ class SanctumVpnService : VpnService() {
                     autoPingMs = rttMs,
                     autoPingTimedOut = rttMs == null,
                     socks5Status = if (mode == ActiveTunMode.BYEDPI && !byeDpiRunner.isAlive) {
+                        MirageComponentStatus.DOWN
+                    } else if (mode == ActiveTunMode.XRAY && xrayReloadInFlight.get() == 0 && !xrayRunner.isAlive) {
                         MirageComponentStatus.DOWN
                     } else if ((mode == ActiveTunMode.TUNNEL_CORE || mode == ActiveTunMode.SLOWDNS_SSH) &&
                         localSocks5Server?.isListening != true
@@ -3413,10 +3684,14 @@ class SanctumVpnService : VpnService() {
         localSocks5Server = null
         runCatching { socks5ToClose?.stop() }
 
+        xrayReloadJob?.cancel()
+        xrayReloadJob = null
+        xrayReloadInFlight.set(0)
         runCatching { udpgwClient.disconnect() }
         runCatching { mirageSshEngine.disconnect() }
         runCatching { byeDpiRunner.stop() }
         runCatching { slowDnsAdapter.stop() }
+        runCatching { xrayRunner.stop() }
         runCatching { antiKillController.releaseAll() }
 
         activeTunMode = ActiveTunMode.NONE
@@ -3457,6 +3732,7 @@ class SanctumVpnService : VpnService() {
                 MirageAccessProtocol.TUNNEL_CORE -> "Tunnel Core"
                 MirageAccessProtocol.WIREGUARD -> "WireGuard"
                 MirageAccessProtocol.SLOWDNS -> "SlowDNS → SSH"
+                MirageAccessProtocol.XRAY -> "Xray"
             }
         )
     }
@@ -3494,6 +3770,7 @@ class SanctumVpnService : VpnService() {
                 MirageAccessProtocol.TUNNEL_CORE -> "Tunnel Core"
                 MirageAccessProtocol.WIREGUARD -> "WireGuard"
                 MirageAccessProtocol.SLOWDNS -> "SlowDNS → SSH"
+                MirageAccessProtocol.XRAY -> "Xray"
             }
         )
         _shieldRuntimeState.value = ShieldRuntimeState()

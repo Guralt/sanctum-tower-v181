@@ -2,19 +2,25 @@ package com.sanctum.tower.daemon
 
 import android.Manifest
 import android.app.ActivityManager
+import android.app.ApplicationExitInfo
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings
+import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import com.sanctum.tower.BuildConfig
+import com.sanctum.tower.R
 import com.sanctum.tower.shizuku.server.ClientPermissionStore
 import com.sanctum.tower.shizuku.starter.ShizukuStarterSpec
 import com.sanctum.tower.utils.HDaemon
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -22,10 +28,21 @@ import kotlinx.coroutines.launch
 import rikka.shizuku.Shizuku
 import rikka.shizuku.ShizukuApiConstants
 import rikka.shizuku.ShizukuProvider
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+enum class DaemonConnectionPhase {
+    IDLE,
+    CONNECTING,
+    WAITING_TRUST,
+    RECONNECTING
+}
 
 data class SanctumTowerDiagnostics(
     val appLabel: String,
     val daemonRunning: Boolean,
+    val serverProcessAlive: Boolean,
     val daemonStatusText: String,
     val daemonVersionText: String,
     val daemonVersionAvailable: Boolean,
@@ -39,6 +56,7 @@ data class SanctumTowerDiagnostics(
     val transportText: String,
     val processKillerText: String,
     val localNetworkText: String,
+    val lastAppExitSummary: String?,
     val starterPackaged: Boolean,
     val externalDaemonInstalled: Boolean,
     val externalDaemonRunning: Boolean
@@ -49,13 +67,15 @@ data class SanctumTowerUiState(
     val authorizedClients: List<ClientPermissionStore.ClientRecord> = emptyList(),
     val lastActionMessage: String? = null,
     val showDevOptionsLink: Boolean = false,
-    val isBusy: Boolean = false
+    val isBusy: Boolean = false,
+    val connectionPhase: DaemonConnectionPhase = DaemonConnectionPhase.IDLE,
+    val waitRemainingSec: Int? = null
 )
 
 /**
- * Coordinates embedded Sanctum Tower daemon lifecycle, live Wireless Debugging port state,
- * external daemon conflict detection (embedded-only enforcement), and live telemetry
- * for the [ DIAGNOSTICS ] panel.
+ * Coordinates embedded Sanctum Tower daemon lifecycle, silent auto-reattach across app restarts,
+ * 90-second Wireless Debugging trust waits, server-vs-binder diagnostics, API 30+ last-exit
+ * reporting, and third-party client telemetry.
  */
 object SanctumTowerManager {
 
@@ -66,6 +86,8 @@ object SanctumTowerManager {
     private const val KEY_ADB_PORT = "verified_adb_port"
     private const val KEY_ADB_BOOT_COUNT = "verified_adb_boot_count"
     private const val KEY_PAIRED_FLAG = "adb_paired_once"
+    private const val KEY_WAS_ACTIVE = "daemon_was_active"
+    private const val KEY_MANUALLY_STOPPED = "daemon_manually_stopped"
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -80,6 +102,17 @@ object SanctumTowerManager {
 
     @Volatile
     private var pendingShowDevOptionsLink: Boolean = false
+
+    @Volatile
+    private var connectionPhase: DaemonConnectionPhase = DaemonConnectionPhase.IDLE
+
+    @Volatile
+    private var waitRemainingSec: Int? = null
+
+    private val jobLock = Any()
+
+    @Volatile
+    private var activeConnectJob: Job? = null
 
     fun hasWriteSecureSettingsPermission(context: Context): Boolean =
         ContextCompat.checkSelfPermission(
@@ -120,6 +153,8 @@ object SanctumTowerManager {
         appCtx.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE).edit {
             putString(KEY_STARTED_WITH, startedWith)
             putString(KEY_TRANSPORT, transport)
+            putBoolean(KEY_WAS_ACTIVE, true)
+            putBoolean(KEY_MANUALLY_STOPPED, false)
             if (!host.isNullOrBlank()) putString(KEY_ADB_HOST, host)
             if (port > 0) {
                 putInt(KEY_ADB_PORT, port)
@@ -129,10 +164,12 @@ object SanctumTowerManager {
         refreshNow(appCtx)
     }
 
-    fun recordDaemonStopped(context: Context) {
+    fun recordDaemonStopped(context: Context, manuallyStopped: Boolean = false) {
         context.applicationContext.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE).edit {
             remove(KEY_STARTED_WITH)
             remove(KEY_TRANSPORT)
+            putBoolean(KEY_WAS_ACTIVE, false)
+            putBoolean(KEY_MANUALLY_STOPPED, manuallyStopped)
         }
         refreshNow(context)
     }
@@ -176,6 +213,151 @@ object SanctumTowerManager {
         return host to port
     }
 
+    private fun updateConnectionPhase(
+        phase: DaemonConnectionPhase,
+        remainingSec: Int? = null
+    ) {
+        connectionPhase = phase
+        waitRemainingSec = remainingSec
+        val current = _uiState.value ?: return
+        _uiState.value = current.copy(
+            isBusy = phase != DaemonConnectionPhase.IDLE,
+            connectionPhase = phase,
+            waitRemainingSec = remainingSec
+        )
+    }
+
+    fun startTapToConnect(context: Context) {
+        val appCtx = context.applicationContext
+        val discovery = getMdnsDiscovery(appCtx)
+        synchronized(jobLock) {
+            if (activeConnectJob?.isActive == true) return
+            updateConnectionPhase(
+                DaemonConnectionPhase.CONNECTING,
+                (AdbPairingManager.TRUST_WAIT_TIMEOUT_MS / 1000L).toInt()
+            )
+            setActionMessage(appCtx, null, showDevOptionsLink = false)
+            activeConnectJob = scope.launch {
+                try {
+                    val result = AdbPairingManager.autoEnableAndConnectDaemon(
+                        context = appCtx,
+                        discovery = discovery,
+                        allowSettingsToggle = true,
+                        waitTimeoutMs = AdbPairingManager.TRUST_WAIT_TIMEOUT_MS,
+                        onProgress = { phase, remaining ->
+                            val mapped = when (phase) {
+                                DaemonWaitPhase.WAITING_TRUST -> DaemonConnectionPhase.WAITING_TRUST
+                                DaemonWaitPhase.RECONNECTING -> DaemonConnectionPhase.RECONNECTING
+                                DaemonWaitPhase.CONNECTING -> DaemonConnectionPhase.CONNECTING
+                            }
+                            updateConnectionPhase(mapped, remaining)
+                        }
+                    )
+                    when (result) {
+                        is AdbOperationResult.Success -> setActionMessage(
+                            context = appCtx,
+                            message = result.message,
+                            showDevOptionsLink = false
+                        )
+                        is AdbOperationResult.Error -> setActionMessage(
+                            context = appCtx,
+                            message = result.reason,
+                            showDevOptionsLink = result.needsDevOptionsLink
+                        )
+                    }
+                } catch (_: CancellationException) {
+                    setActionMessage(
+                        context = appCtx,
+                        message = appCtx.getString(R.string.sanctum_tap_start_cancelled),
+                        showDevOptionsLink = false
+                    )
+                } finally {
+                    synchronized(jobLock) {
+                        activeConnectJob = null
+                    }
+                    updateConnectionPhase(DaemonConnectionPhase.IDLE, null)
+                    refreshNow(appCtx)
+                }
+            }
+        }
+    }
+
+    fun startAutoReattachIfEligible(context: Context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+        val appCtx = context.applicationContext
+        if (runCatching { Shizuku.pingBinder() }.getOrDefault(false)) return
+        if (isExternalDaemonRunning(appCtx)) return
+
+        val prefs = appCtx.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+        val wasActive = prefs.getBoolean(KEY_WAS_ACTIVE, false)
+        val manuallyStopped = prefs.getBoolean(KEY_MANUALLY_STOPPED, false)
+        if (!wasActive || manuallyStopped) return
+        if (!AdbPairingManager.isAdbWifiEnabled(appCtx)) return
+
+        synchronized(jobLock) {
+            if (activeConnectJob?.isActive == true) return
+            val discovery = getMdnsDiscovery(appCtx)
+            updateConnectionPhase(DaemonConnectionPhase.RECONNECTING, null)
+            activeConnectJob = scope.launch {
+                discovery.acquire("auto_reattach")
+                try {
+                    discovery.restartDiscovery()
+                    // Give mDNS a short grace window if endpoint isn't cached yet
+                    val savedEndpoint = getSavedConnectEndpoint(appCtx)
+                    if (savedEndpoint == null && discovery.connectEndpoints.value.isEmpty()) {
+                        repeat(12) {
+                            if (runCatching { Shizuku.pingBinder() }.getOrDefault(false)) return@launch
+                            if (discovery.connectEndpoints.value.isNotEmpty()) return@repeat
+                            delay(250L)
+                        }
+                    }
+                    if (runCatching { Shizuku.pingBinder() }.getOrDefault(false)) {
+                        HDaemon.refreshReadiness()
+                        return@launch
+                    }
+                    val hasReachableOrMdns = discovery.connectEndpoints.value.isNotEmpty() ||
+                        (savedEndpoint != null && AdbPairingManager.verifyPortReachable(savedEndpoint.first, savedEndpoint.second))
+                    if (!hasReachableOrMdns) return@launch
+
+                    AdbPairingManager.autoEnableAndConnectDaemon(
+                        context = appCtx,
+                        discovery = discovery,
+                        allowSettingsToggle = false,
+                        waitTimeoutMs = 12_000L,
+                        onProgress = { _, remaining ->
+                            updateConnectionPhase(DaemonConnectionPhase.RECONNECTING, remaining)
+                        }
+                    )
+                } catch (_: CancellationException) {
+                } finally {
+                    discovery.release("auto_reattach")
+                    synchronized(jobLock) {
+                        activeConnectJob = null
+                    }
+                    updateConnectionPhase(DaemonConnectionPhase.IDLE, null)
+                    refreshNow(appCtx)
+                }
+            }
+        }
+    }
+
+    fun cancelActiveConnection(context: Context, silent: Boolean = false) {
+        val jobToCancel = synchronized(jobLock) {
+            val j = activeConnectJob
+            activeConnectJob = null
+            j
+        }
+        jobToCancel?.cancel()
+        updateConnectionPhase(DaemonConnectionPhase.IDLE, null)
+        if (!silent) {
+            setActionMessage(
+                context = context.applicationContext,
+                message = context.applicationContext.getString(R.string.sanctum_tap_start_cancelled),
+                showDevOptionsLink = false
+            )
+        }
+    }
+
     fun refreshNow(context: Context) {
         val appCtx = context.applicationContext
         scope.launch {
@@ -187,23 +369,28 @@ object SanctumTowerManager {
             val rawShowDevLink = if (hasPending) pendingShowDevOptionsLink else (prev?.showDevOptionsLink ?: false)
             pendingActionMessage = null
             pendingShowDevOptionsLink = false
+            val currentPhase = connectionPhase
             _uiState.value = SanctumTowerUiState(
                 diagnostics = diag,
                 authorizedClients = clients,
                 lastActionMessage = actionMessage,
                 showDevOptionsLink = !diag.daemonRunning && rawShowDevLink,
-                isBusy = prev?.isBusy ?: false
+                isBusy = currentPhase != DaemonConnectionPhase.IDLE,
+                connectionPhase = currentPhase,
+                waitRemainingSec = waitRemainingSec
             )
         }
     }
 
     fun stopEmbeddedDaemon(context: Context) {
         val appCtx = context.applicationContext
+        cancelActiveConnection(appCtx, silent = true)
         scope.launch {
             runCatching { Shizuku.exit() }
             runCatching { ShizukuProvider.setServerBinder(appCtx, null) }
-            recordDaemonStopped(appCtx)
+            recordDaemonStopped(appCtx, manuallyStopped = true)
             HDaemon.refreshReadiness()
+            setActionMessage(appCtx, null, showDevOptionsLink = false)
             refreshNow(appCtx)
         }
     }
@@ -283,6 +470,33 @@ object SanctumTowerManager {
         }.getOrDefault(false)
     }
 
+    fun readLastAppExitSummary(context: Context): String? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
+        return runCatching { readLastAppExitSummaryApi30(context.applicationContext) }.getOrNull()
+    }
+
+    @RequiresApi(Build.VERSION_CODES.R)
+    private fun readLastAppExitSummaryApi30(context: Context): String? {
+        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager ?: return null
+        val reasons = am.getHistoricalProcessExitReasons(context.packageName, 0, 5)
+        val latest = reasons.firstOrNull() ?: return null
+        val category = when (latest.reason) {
+            ApplicationExitInfo.REASON_CRASH_NATIVE -> "Native crash"
+            ApplicationExitInfo.REASON_CRASH -> "Java crash"
+            ApplicationExitInfo.REASON_ANR -> "ANR"
+            ApplicationExitInfo.REASON_LOW_MEMORY,
+            ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE,
+            ApplicationExitInfo.REASON_FREEZER -> "Killed by system"
+            ApplicationExitInfo.REASON_USER_REQUESTED,
+            ApplicationExitInfo.REASON_USER_STOPPED -> "Closed by user"
+            ApplicationExitInfo.REASON_SIGNALED -> "Terminated by signal"
+            ApplicationExitInfo.REASON_EXIT_SELF -> "Exited normally"
+            else -> "Other"
+        }
+        val ts = SimpleDateFormat("MMM d, HH:mm:ss", Locale.US).format(Date(latest.timestamp))
+        return "$category ($ts)"
+    }
+
     /**
      * Evaluates ALL diagnostics strictly live at display time. Never uses hardcoded status strings.
      */
@@ -317,7 +531,18 @@ object SanctumTowerManager {
             }
         }
 
-        val daemonStatusText = if (binderAlive) "Running" else "Off"
+        val serverProcessAlive = when {
+            binderAlive -> true
+            wirelessAdbLive && !probeHost.isNullOrBlank() && probePort > 0 ->
+                AdbPairingManager.probeServerProcessAlive(appCtx, probeHost, probePort)
+            else -> false
+        }
+
+        val daemonStatusText = when {
+            binderAlive -> "Running"
+            serverProcessAlive -> "Server running (binder not yet delivered)"
+            else -> "Server not running"
+        }
         val daemonVersionText = when {
             !binderAlive || versionNum < 0 -> "unavailable"
             patchNum >= 0 -> "$versionNum.$patchNum"
@@ -372,9 +597,12 @@ object SanctumTowerManager {
             "required"
         }
 
+        val lastExit = readLastAppExitSummary(appCtx)
+
         return SanctumTowerDiagnostics(
             appLabel = "Sanctum Tower v${BuildConfig.VERSION_NAME}",
             daemonRunning = binderAlive,
+            serverProcessAlive = serverProcessAlive,
             daemonStatusText = daemonStatusText,
             daemonVersionText = daemonVersionText,
             daemonVersionAvailable = binderAlive && versionNum >= 0,
@@ -388,6 +616,7 @@ object SanctumTowerManager {
             transportText = transportText,
             processKillerText = processKillerText,
             localNetworkText = localNetworkText,
+            lastAppExitSummary = lastExit,
             starterPackaged = ShizukuStarterSpec.isStarterPackaged(appCtx),
             externalDaemonInstalled = isExternalDaemonInstalled(appCtx),
             externalDaemonRunning = isExternalDaemonRunning(appCtx)

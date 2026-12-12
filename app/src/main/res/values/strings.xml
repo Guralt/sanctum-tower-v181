@@ -1516,6 +1516,7 @@
     <string name="diag_label_transport">Transport</string>
     <string name="diag_label_process_killer">Process killer</string>
     <string name="diag_label_local_network">Local network</string>
+    <string name="diag_label_last_exit">Last app exit</string>
     <string name="sanctum_shizuku_conflict_installed_title">External Daemon App Detected</string>
     <string name="sanctum_shizuku_conflict_running_title">External Daemon Server Running (Conflict)</string>
     <string name="sanctum_shizuku_conflict_desc">Sanctum Tower runs its embedded daemon exclusively. An external daemon app competes on the same ADB/binder path.</string>
@@ -1562,7 +1563,12 @@
     <string name="sanctum_tap_start_cold_start_note">First unrooted start needs Wireless Debugging turned on once (or Pair Wireless Debugging once) in Developer Options. Once started, Sanctum Tower auto-grants permission for 1-tap starts even after a reboot.</string>
     <string name="sanctum_tap_start_oem_restricted_note">System or OEM policy blocked toggling Wireless Debugging automatically (check OEM security toggles such as USB debugging Security settings). Open Developer Options to enable it manually.</string>
     <string name="sanctum_tap_start_open_dev_options">Open Developer Options</string>
-    <string name="sanctum_tap_start_no_endpoint_note">Wireless Debugging is enabled, but Sanctum-Tower did not receive an active connect port yet. Check Wi-Fi connection and retry.</string>
+    <string name="sanctum_tap_start_no_endpoint_note">Wireless Debugging did not publish a connect endpoint within 90 seconds. Check Wi-Fi trust or open Developer Options and retry.</string>
+    <string name="sanctum_tap_start_waiting_trust">Waiting for Wi-Fi trust &amp; Wireless Debugging (%1$ds)…</string>
+    <string name="sanctum_tap_start_reconnecting">Reconnecting to daemon…</string>
+    <string name="sanctum_tap_start_connecting">Connecting to daemon…</string>
+    <string name="sanctum_tap_start_cancel">Cancel</string>
+    <string name="sanctum_tap_start_cancelled">Connection wait cancelled.</string>
 
     <!-- v1.91: Screen Dimmer Control -->
     <string name="dimmer_title">Dimmer Control</string>
@@ -1610,6 +1616,7 @@
     <string name="mirage_proto_tunnel_core">Tunnel Core</string>
     <string name="mirage_proto_wireguard">WireGuard</string>
     <string name="mirage_proto_slowdns">SlowDNS</string>
+    <string name="mirage_proto_xray">Xray</string>
     <string name="mirage_slowdns_mode_hint">SlowDNS chains DNSTT DNS tunneling with SSH and BadVPN UDPGW over local SOCKS5.</string>
     <string name="mirage_slowdns_ssh_section">Chained SSH &amp; UDPGW</string>
     <string name="mirage_core_params_title">Core Parameters</string>
@@ -1644,6 +1651,31 @@
     <string name="mirage_dnstt_resolver">DNS Resolver</string>
     <string name="mirage_dnstt_pubkey">DNSTT Public Key</string>
     <string name="mirage_wireguard_mode_hint">Select an imported .conf profile or Fastest (Auto) below to connect over WireGuard.</string>
+    <string name="mirage_xray_profiles_title">Xray Profiles</string>
+    <string name="mirage_xray_new_profile">New</string>
+    <string name="mirage_xray_delete_profile">Delete</string>
+    <string name="mirage_xray_uri_hint">VLESS / VMess / Trojan URI</string>
+    <string name="mirage_xray_paste_clipboard">Paste Clipboard</string>
+    <string name="mirage_xray_import_uri">Import into Form</string>
+    <string name="mirage_xray_remark">Profile Name / Remark</string>
+    <string name="mirage_xray_protocol_label">Xray Protocol</string>
+    <string name="mirage_xray_address">Server Address</string>
+    <string name="mirage_xray_port">Port</string>
+    <string name="mirage_xray_credential_uuid">UUID</string>
+    <string name="mirage_xray_credential_password">Password</string>
+    <string name="mirage_xray_flow">Flow</string>
+    <string name="mirage_xray_cipher">VMess Cipher</string>
+    <string name="mirage_xray_transport">Transport</string>
+    <string name="mirage_xray_security">Security</string>
+    <string name="mirage_xray_sni">SNI / Bug Host</string>
+    <string name="mirage_xray_host_header">Host Header</string>
+    <string name="mirage_xray_path">Path (WS / H2)</string>
+    <string name="mirage_xray_service_name">gRPC Service Name</string>
+    <string name="mirage_xray_alpn">ALPN (comma-separated)</string>
+    <string name="mirage_xray_fingerprint">uTLS Fingerprint</string>
+    <string name="mirage_xray_allow_insecure">Allow Insecure TLS</string>
+    <string name="mirage_xray_save_profile">Save Profile</string>
+    <string name="mirage_xray_no_profiles">No Xray profiles saved yet. Paste a URI or fill in the form below.</string>
     <string name="mirage_save_params">Save Parameters</string>
     <string name="mirage_params_saved">Mirage parameters encrypted &amp; saved</string>
     <string name="mirage_diagnostics_title">[ DIAGNOSTICS ]</string>

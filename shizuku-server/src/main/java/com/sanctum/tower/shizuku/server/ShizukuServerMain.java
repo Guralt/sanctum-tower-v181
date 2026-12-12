@@ -1,18 +1,24 @@
 package com.sanctum.tower.shizuku.server;
 
 import android.app.ActivityManager;
+import android.app.IProcessObserver;
 import android.content.AttributionSource;
 import android.content.IContentProvider;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.net.Credentials;
+import android.net.LocalServerSocket;
+import android.net.LocalSocket;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.Parcel;
 import android.os.Process;
+import android.os.RemoteException;
 import android.os.ServiceManager;
 import android.util.Log;
 
@@ -21,13 +27,18 @@ import androidx.annotation.Nullable;
 
 import org.lsposed.hiddenapibypass.HiddenApiBypass;
 
+import java.io.BufferedReader;
 import java.io.File;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
 import java.lang.reflect.Method;
-import java.lang.reflect.Proxy;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 import moe.shizuku.api.BinderContainer;
 import rikka.shizuku.ShizukuApiConstants;
@@ -37,18 +48,26 @@ import rikka.shizuku.ShizukuProvider;
  * Privileged server DEX entry point executed via {@code app_process} by {@code :shizuku-starter}.
  * Forked from Shizuku-Next 14.0.43-next (Apache-2.0) for Sanctum Shizuku.
  * Pushes {@link BinderContainer} to {@code content://com.sanctum.tower.shizuku} and authorized
- * third-party client providers using {@code IActivityManager.getContentProviderExternal}, and
- * watches Sanctum Tower's APK presence.
+ * third-party client providers using {@code IActivityManager.getContentProviderExternal},
+ * tracks client process restarts via {@link IProcessObserver.Stub}, and accepts idempotent
+ * shell-UID reattach requests over a local control socket.
  */
 public final class ShizukuServerMain {
 
     private static final String TAG = "SanctumShizukuMain";
     private static final long APK_WATCH_INTERVAL_MS = 5_000L;
+    private static final String CONTROL_SOCKET_NAME = "sanctum_shizuku_ctrl";
+    private static final String SERVER_VERSION_PROP = "sanctum.server.version";
 
     private static volatile Object cachedActivityManager;
     private static volatile Object cachedPackageManager;
     private static volatile SanctumShizukuService activeService;
     private static final Set<Integer> pushedUids = ConcurrentHashMap.newKeySet();
+    private static final ExecutorService deliveryExecutor = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "SanctumShizukuDelivery");
+        t.setDaemon(true);
+        return t;
+    });
 
     private ShizukuServerMain() {
     }
@@ -72,7 +91,9 @@ public final class ShizukuServerMain {
             Looper.prepareMainLooper();
         }
 
-        Log.i(TAG, "Sanctum Shizuku server starting (uid=" + Process.myUid() + ", sdk=" + Build.VERSION.SDK_INT + ")");
+        Log.i(TAG, "Sanctum Shizuku server starting (uid=" + Process.myUid()
+                + ", sdk=" + Build.VERSION.SDK_INT
+                + ", ver=" + getServerVersionTag() + ")");
         waitSystemService("package");
         waitSystemService("activity");
 
@@ -84,13 +105,22 @@ public final class ShizukuServerMain {
 
         Handler mainHandler = new Handler(Looper.getMainLooper());
         registerProcessObserver(service);
+        startControlSocketListener(service);
         mainHandler.post(() -> {
-            sendBinderToManagerWithRetries(service);
-            sendBinderToThirdPartyClients(service);
+            deliveryExecutor.execute(() -> {
+                sendBinderToManagerWithRetries(service);
+                sendBinderToThirdPartyClients(service);
+            });
             scheduleManagerWatchdog(mainHandler);
         });
 
         Looper.loop();
+    }
+
+    @NonNull
+    private static String getServerVersionTag() {
+        String val = System.getProperty(SERVER_VERSION_PROP, "");
+        return val != null ? val.trim() : "";
     }
 
     private static void waitSystemService(String name) {
@@ -148,6 +178,7 @@ public final class ShizukuServerMain {
         String managerPkg = ShizukuApiConstants.MANAGER_APPLICATION_ID;
         for (int attempt = 1; attempt <= 5; attempt++) {
             if (sendBinderToUserApp(service, managerPkg, 0)) {
+                markPackageUidPushed(managerPkg, 0);
                 Log.i(TAG, "Binder delivered to " + managerPkg + " on attempt " + attempt);
                 return;
             }
@@ -164,10 +195,24 @@ public final class ShizukuServerMain {
                 Method forceStop = am.getClass().getMethod("forceStopPackage", String.class, int.class);
                 forceStop.invoke(am, managerPkg, 0);
                 Thread.sleep(800L);
-                sendBinderToUserApp(service, managerPkg, 0);
+                if (sendBinderToUserApp(service, managerPkg, 0)) {
+                    markPackageUidPushed(managerPkg, 0);
+                }
             }
         } catch (Throwable t) {
             Log.w(TAG, "Retry binder delivery after forceStop failed", t);
+        }
+    }
+
+    private static void markPackageUidPushed(@NonNull String packageName, int userId) {
+        Object pm = getPackageManager();
+        if (pm == null) return;
+        try {
+            PackageInfo pi = getPackageInfoCompat(pm, packageName, 0, userId);
+            if (pi != null && pi.applicationInfo != null) {
+                pushedUids.add(pi.applicationInfo.uid);
+            }
+        } catch (Throwable ignored) {
         }
     }
 
@@ -184,7 +229,9 @@ public final class ShizukuServerMain {
                 if (pi == null || pi.requestedPermissions == null) continue;
                 if (ShizukuApiConstants.MANAGER_APPLICATION_ID.equals(pi.packageName)) continue;
                 if (Arrays.asList(pi.requestedPermissions).contains(ShizukuProvider.PERMISSION)) {
-                    sendBinderToUserApp(service, pi.packageName, 0);
+                    if (sendBinderToUserApp(service, pi.packageName, 0) && pi.applicationInfo != null) {
+                        pushedUids.add(pi.applicationInfo.uid);
+                    }
                 }
             }
         } catch (Throwable t) {
@@ -317,51 +364,165 @@ public final class ShizukuServerMain {
         Object am = getActivityManager();
         if (am == null) return;
         try {
-            Class<?> observerInterface = Class.forName("android.app.IProcessObserver");
-            Object proxy = Proxy.newProxyInstance(
-                    observerInterface.getClassLoader(),
-                    new Class<?>[]{observerInterface},
-                    (p, method, args) -> {
-                        String name = method.getName();
-                        if ("asBinder".equals(name)) {
-                            return null;
-                        }
-                        if (("onForegroundActivitiesChanged".equals(name) || "onProcessStateChanged".equals(name))
-                                && args != null && args.length >= 2 && args[1] instanceof Integer) {
-                            int uid = (Integer) args[1];
-                            if (pushedUids.add(uid)) {
-                                deliverBinderForUidIfClient(service, uid);
-                            }
-                        } else if ("onProcessDied".equals(name) && args != null && args.length >= 2 && args[1] instanceof Integer) {
-                            pushedUids.remove((Integer) args[1]);
-                        }
-                        return null;
+            IProcessObserver observer = new IProcessObserver.Stub() {
+                @Override
+                public boolean onTransact(int code, @NonNull Parcel data, @Nullable Parcel reply, int flags)
+                        throws RemoteException {
+                    try {
+                        return super.onTransact(code, data, reply, flags);
+                    } catch (AbstractMethodError ame) {
+                        Log.w(TAG, "Ignoring unsupported IProcessObserver method: " + ame.getMessage());
+                        return true;
                     }
-            );
-            am.getClass().getMethod("registerProcessObserver", observerInterface).invoke(am, proxy);
+                }
+
+                public void onProcessStarted(
+                        int pid,
+                        int processUid,
+                        int packageUid,
+                        String packageName,
+                        String processName
+                ) {
+                    maybeDeliverForUid(service, packageUid);
+                    if (processUid != packageUid) {
+                        maybeDeliverForUid(service, processUid);
+                    }
+                }
+
+                public void onForegroundActivitiesChanged(int pid, int uid, boolean foregroundActivities) {
+                    maybeDeliverForUid(service, uid);
+                }
+
+                public void onForegroundServicesChanged(int pid, int uid, int serviceTypes) {
+                    maybeDeliverForUid(service, uid);
+                }
+
+                public void onProcessStateChanged(int pid, int uid, int procState) {
+                    maybeDeliverForUid(service, uid);
+                }
+
+                public void onProcessDied(int pid, int uid) {
+                    pushedUids.remove(uid);
+                }
+            };
+            am.getClass()
+                    .getMethod("registerProcessObserver", IProcessObserver.class)
+                    .invoke(am, observer);
+            Log.i(TAG, "Registered real IProcessObserver.Stub");
         } catch (Throwable t) {
-            Log.d(TAG, "registerProcessObserver unavailable: " + t.getMessage());
+            Log.w(TAG, "registerProcessObserver unavailable: " + t.getMessage());
         }
     }
 
-    private static void deliverBinderForUidIfClient(@NonNull SanctumShizukuService service, int uid) {
+    private static void maybeDeliverForUid(@NonNull SanctumShizukuService service, int uid) {
+        if (uid <= 0 || pushedUids.contains(uid)) {
+            return;
+        }
+        deliveryExecutor.execute(() -> {
+            if (pushedUids.contains(uid)) {
+                return;
+            }
+            if (deliverBinderForUidIfClient(service, uid)) {
+                pushedUids.add(uid);
+            }
+        });
+    }
+
+    private static boolean deliverBinderForUidIfClient(@NonNull SanctumShizukuService service, int uid) {
         String[] pkgs = getPackagesForUidCompat(uid);
-        if (pkgs == null || pkgs.length == 0) return;
+        if (pkgs == null || pkgs.length == 0) return false;
         Object pm = getPackageManager();
-        if (pm == null) return;
+        if (pm == null) return false;
         int userId = uid / 100000;
+        boolean anyDelivered = false;
         for (String pkg : pkgs) {
             try {
                 PackageInfo pi = getPackageInfoCompat(pm, pkg, PackageManager.GET_PERMISSIONS, userId);
-                if (pi == null || pi.requestedPermissions == null) continue;
+                if (pi == null) continue;
                 boolean isManager = ShizukuApiConstants.MANAGER_APPLICATION_ID.equals(pkg);
-                boolean hasShizukuPerm = Arrays.asList(pi.requestedPermissions).contains(ShizukuProvider.PERMISSION);
+                boolean hasShizukuPerm = pi.requestedPermissions != null
+                        && Arrays.asList(pi.requestedPermissions).contains(ShizukuProvider.PERMISSION);
                 if (isManager || hasShizukuPerm) {
-                    sendBinderToUserApp(service, pkg, userId);
+                    if (sendBinderToUserApp(service, pkg, userId)) {
+                        anyDelivered = true;
+                    }
                 }
             } catch (Throwable ignored) {
             }
         }
+        return anyDelivered;
+    }
+
+    private static void startControlSocketListener(@NonNull SanctumShizukuService service) {
+        Thread socketThread = new Thread(() -> {
+            LocalServerSocket serverSocket = null;
+            try {
+                serverSocket = new LocalServerSocket(CONTROL_SOCKET_NAME);
+                Log.i(TAG, "Control socket listening on @" + CONTROL_SOCKET_NAME);
+                while (!Thread.currentThread().isInterrupted()) {
+                    try (LocalSocket client = serverSocket.accept()) {
+                        client.setSoTimeout(1_500);
+                        Credentials creds = client.getPeerCredentials();
+                        int peerUid = creds != null ? creds.getUid() : -1;
+                        if (peerUid != 0 && peerUid != 2000 && peerUid != Process.myUid()) {
+                            continue;
+                        }
+                        BufferedReader reader = new BufferedReader(
+                                new InputStreamReader(client.getInputStream(), StandardCharsets.UTF_8)
+                        );
+                        String line = reader.readLine();
+                        String reply = handleControlCommand(service, line);
+                        OutputStream out = client.getOutputStream();
+                        out.write(reply.getBytes(StandardCharsets.UTF_8));
+                        out.flush();
+                    } catch (Throwable t) {
+                        Log.w(TAG, "Control client handling error: " + t.getMessage());
+                    }
+                }
+            } catch (Throwable t) {
+                Log.w(TAG, "Control socket listener exited: " + t.getMessage());
+            } finally {
+                if (serverSocket != null) {
+                    try {
+                        serverSocket.close();
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }
+        }, "SanctumShizukuCtrl");
+        socketThread.setDaemon(true);
+        socketThread.start();
+    }
+
+    @NonNull
+    private static String handleControlCommand(
+            @NonNull SanctumShizukuService service,
+            @Nullable String rawLine
+    ) {
+        String cmd = rawLine != null ? rawLine.trim() : "";
+        String[] parts = cmd.split("\\s+");
+        String verb = parts.length > 0 ? parts[0] : "";
+        String requestedVer = parts.length > 1 ? parts[1].trim() : "";
+        String currentVer = getServerVersionTag();
+        if (!requestedVer.isEmpty() && !currentVer.isEmpty() && !requestedVer.equals(currentVer)) {
+            return "MISMATCH " + currentVer + "\n";
+        }
+        if ("REATTACH".equals(verb)) {
+            boolean delivered = sendBinderToUserApp(service, ShizukuApiConstants.MANAGER_APPLICATION_ID, 0);
+            if (delivered) {
+                markPackageUidPushed(ShizukuApiConstants.MANAGER_APPLICATION_ID, 0);
+            } else {
+                deliveryExecutor.execute(() -> {
+                    sendBinderToManagerWithRetries(service);
+                    sendBinderToThirdPartyClients(service);
+                });
+            }
+            return "OK\n";
+        }
+        if ("PING".equals(verb)) {
+            return "OK " + currentVer + "\n";
+        }
+        return "ERR\n";
     }
 
     @Nullable

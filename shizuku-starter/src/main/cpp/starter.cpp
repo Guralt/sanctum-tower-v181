@@ -8,6 +8,9 @@
 #include <libgen.h>
 #include <limits.h>
 #include <sys/stat.h>
+#include <sys/socket.h>
+#include <sys/un.h>
+#include <sys/time.h>
 #include <sys/system_properties.h>
 #include <sys/wait.h>
 #include <cerrno>
@@ -70,6 +73,51 @@ static void log_to_manager(const char *fmt, ...) {
 #define ABI "arm64"
 #endif
 
+static std::string s_server_version;
+
+static bool try_reattach_existing_server(const char *expected_version) {
+    int sock = socket(AF_UNIX, SOCK_STREAM, 0);
+    if (sock < 0) return false;
+
+    struct timeval tv{};
+    tv.tv_sec = 1;
+    tv.tv_usec = 200000;
+    setsockopt(sock, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+    setsockopt(sock, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
+
+    struct sockaddr_un addr{};
+    addr.sun_family = AF_UNIX;
+    const char *sock_name = "sanctum_shizuku_ctrl";
+    size_t name_len = strlen(sock_name);
+    addr.sun_path[0] = '\0';
+    memcpy(addr.sun_path + 1, sock_name, name_len);
+    socklen_t addr_len = static_cast<socklen_t>(offsetof(struct sockaddr_un, sun_path) + 1 + name_len);
+
+    if (connect(sock, reinterpret_cast<struct sockaddr *>(&addr), addr_len) != 0) {
+        close(sock);
+        return false;
+    }
+
+    char cmd[128];
+    if (expected_version != nullptr && expected_version[0] != '\0') {
+        snprintf(cmd, sizeof(cmd), "REATTACH %s\n", expected_version);
+    } else {
+        snprintf(cmd, sizeof(cmd), "REATTACH\n");
+    }
+
+    ssize_t cmd_len = static_cast<ssize_t>(strlen(cmd));
+    if (write(sock, cmd, cmd_len) != cmd_len) {
+        close(sock);
+        return false;
+    }
+
+    char reply[128]{0};
+    ssize_t n = read(sock, reply, sizeof(reply) - 1);
+    close(sock);
+    if (n <= 0) return false;
+    return strncmp(reply, "OK", 2) == 0;
+}
+
 static void run_server(const char *dex_path, const char *main_class, const char *process_name) {
     if (setenv("CLASSPATH", dex_path, true)) {
         LOGE("can't set CLASSPATH\n");
@@ -127,6 +175,9 @@ static void run_server(const char *dex_path, const char *main_class, const char 
     ARG_PUSH_FMT(argv, "-Djava.class.path=%s", dex_path)
     ARG_PUSH_FMT(argv, "-Dshizuku.library.path=%s", lib_path)
     ARG_PUSH_FMT(argv, "-Dshizuku.manager.application.id=%s", MANAGER_PACKAGE)
+    if (!s_server_version.empty()) {
+        ARG_PUSH_FMT(argv, "-Dsanctum.server.version=%s", s_server_version.c_str())
+    }
     ARG_PUSH_DEBUGGABLE_PARAMS(argv)
     ARG_PUSH_JDWP_PARAMS(argv)
     ARG_PUSH(argv, "/system/bin")
@@ -352,9 +403,15 @@ static void open_manager_log(const char *manager_path) {
 
 int main(int argc, char *argv[]) {
     std::string apk_path;
+    bool force_restart = false;
+    s_server_version.clear();
     for (int i = 1; i < argc; ++i) {
         if (strncmp(argv[i], "--apk=", 6) == 0) {
             apk_path = argv[i] + 6;
+        } else if (strncmp(argv[i], "--version=", 10) == 0) {
+            s_server_version = argv[i] + 10;
+        } else if (strcmp(argv[i], "--restart") == 0) {
+            force_restart = true;
         }
     }
 
@@ -405,6 +462,21 @@ int main(int argc, char *argv[]) {
 
     printf("info: checking for existing server processes...\n");
     fflush(stdout);
+
+    int existing_count = 0;
+    foreach_proc([&](pid_t pid) {
+        if (pid == getpid()) return;
+        if (!is_shizuku_server(pid, SERVER_NAME)) return;
+        existing_count++;
+    });
+
+    if (existing_count == 1 && !force_restart &&
+        try_reattach_existing_server(s_server_version.c_str())) {
+        info("info: existing server re-delivered binder cleanly (idempotent)\n");
+        info("info: shizuku_starter exit with 0\n");
+        exit(EXIT_SUCCESS);
+    }
+
     s_killed_count = 0;
     foreach_proc([](pid_t pid) {
         if (pid == getpid()) return;

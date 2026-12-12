@@ -78,6 +78,7 @@ class RegularConfigFragment : MainFragment() {
                 binding.etRegularName.setText(refreshed.name)
             }
         }
+        permissionDialog?.refresh()
     }
 
     override fun onPause() {

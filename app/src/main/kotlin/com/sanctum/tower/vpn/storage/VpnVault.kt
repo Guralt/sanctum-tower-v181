@@ -19,9 +19,15 @@ import com.sanctum.tower.vpn.model.TunnelCoreConfig
 import com.sanctum.tower.vpn.model.VpnProtocol
 import com.sanctum.tower.vpn.model.VpnSettings
 import com.sanctum.tower.vpn.model.WireGuardProfile
+import com.sanctum.tower.vpn.model.XrayFingerprint
+import com.sanctum.tower.vpn.model.XrayProfile
+import com.sanctum.tower.vpn.model.XrayProtocol
+import com.sanctum.tower.vpn.model.XraySecurity
+import com.sanctum.tower.vpn.model.XrayTransport
 import org.json.JSONArray
 import org.json.JSONObject
 import java.security.KeyStore
+import java.util.UUID
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -33,6 +39,7 @@ enum class DesiredVpnSession {
     BYEDPI,
     TUNNEL_CORE,
     SLOWDNS,
+    XRAY,
     SHIELD_STANDALONE
 }
 
@@ -234,6 +241,58 @@ class VpnVault(context: Context) {
             val payload = decrypt(json.optString("encPayload", "")) ?: TunnelCoreConfig.DEFAULT_WEBSOCKET_PAYLOAD
             val dnsttPubKey = decrypt(json.optString("encDnsttPublicKeyHex", "")) ?: ""
 
+            val xrayArray = json.optJSONArray("xrayProfiles")
+            val xrayProfiles = mutableListOf<XrayProfile>()
+            if (xrayArray != null) {
+                for (i in 0 until xrayArray.length()) {
+                    val obj = xrayArray.optJSONObject(i) ?: continue
+                    val id = obj.optString("id", "").ifBlank { UUID.randomUUID().toString() }
+                    val xrayProto = runCatching {
+                        XrayProtocol.valueOf(obj.optString("protocol", XrayProtocol.VLESS.name))
+                    }.getOrDefault(XrayProtocol.VLESS)
+                    val transport = runCatching {
+                        XrayTransport.valueOf(obj.optString("transport", XrayTransport.WS.name))
+                    }.getOrDefault(XrayTransport.WS)
+                    val security = runCatching {
+                        XraySecurity.valueOf(obj.optString("security", XraySecurity.TLS.name))
+                    }.getOrDefault(XraySecurity.TLS)
+                    val fingerprint = runCatching {
+                        XrayFingerprint.valueOf(obj.optString("fingerprint", XrayFingerprint.CHROME.name))
+                    }.getOrDefault(XrayFingerprint.CHROME)
+
+                    val encAddress = decrypt(obj.optString("encAddress", "")) ?: ""
+                    val encCredential = decrypt(obj.optString("encCredential", "")) ?: ""
+                    val encSni = decrypt(obj.optString("encSni", "")) ?: ""
+                    val encHostHeader = decrypt(obj.optString("encHostHeader", "")) ?: ""
+
+                    xrayProfiles.add(
+                        XrayProfile(
+                            id = id,
+                            remark = obj.optString("remark", ""),
+                            protocol = xrayProto,
+                            address = encAddress,
+                            port = obj.optInt("port", XrayProfile.DEFAULT_PORT).coerceIn(1, 65535),
+                            credential = encCredential,
+                            flow = obj.optString("flow", ""),
+                            cipher = obj.optString("cipher", XrayProfile.DEFAULT_VMESS_CIPHER)
+                                .ifBlank { XrayProfile.DEFAULT_VMESS_CIPHER },
+                            transport = transport,
+                            security = security,
+                            sni = encSni,
+                            hostHeader = encHostHeader,
+                            path = obj.optString("path", "/").ifBlank { "/" },
+                            serviceName = obj.optString("serviceName", ""),
+                            alpn = obj.optString("alpn", ""),
+                            fingerprint = fingerprint,
+                            allowInsecure = obj.optBoolean("allowInsecure", false)
+                        )
+                    )
+                }
+            }
+            val selectedXrayId = json.optString("selectedXrayProfileId", "").ifBlank { null }
+                ?.takeIf { id -> xrayProfiles.any { it.id == id } }
+                ?: xrayProfiles.firstOrNull()?.id
+
             MirageSettings(
                 accessProtocol = proto,
                 byeDpiConfig = ByeDpiConfig(
@@ -262,7 +321,9 @@ class VpnVault(context: Context) {
                     nameserverDomain = json.optString("dnsttDomain", ""),
                     resolverIp = json.optString("dnsttResolverIp", "1.1.1.1").ifBlank { "1.1.1.1" },
                     publicKeyHex = dnsttPubKey
-                )
+                ),
+                xrayProfiles = xrayProfiles,
+                selectedXrayProfileId = selectedXrayId
             )
         } catch (_: Exception) {
             MirageSettings()
@@ -272,6 +333,31 @@ class VpnVault(context: Context) {
     fun saveMirageSettings(settings: MirageSettings) {
         val tc = settings.tunnelCoreConfig
         val sd = settings.slowDnsPreviewConfig
+        val xrayJsonArray = JSONArray().apply {
+            settings.xrayProfiles.forEach { p ->
+                put(
+                    JSONObject().apply {
+                        put("id", p.id)
+                        put("remark", p.remark)
+                        put("protocol", p.protocol.name)
+                        put("encAddress", encrypt(p.address) ?: "")
+                        put("port", p.port.coerceIn(1, 65535))
+                        put("encCredential", encrypt(p.credential) ?: "")
+                        put("flow", p.flow)
+                        put("cipher", p.cipher)
+                        put("transport", p.transport.name)
+                        put("security", p.security.name)
+                        put("encSni", encrypt(p.sni) ?: "")
+                        put("encHostHeader", encrypt(p.hostHeader) ?: "")
+                        put("path", p.path)
+                        put("serviceName", p.serviceName)
+                        put("alpn", p.alpn)
+                        put("fingerprint", p.fingerprint.name)
+                        put("allowInsecure", p.allowInsecure)
+                    }
+                )
+            }
+        }
         val json = JSONObject().apply {
             put("accessProtocol", settings.accessProtocol.name)
             put("byeDpiPreset", settings.byeDpiConfig.preset.name)
@@ -292,6 +378,8 @@ class VpnVault(context: Context) {
             put("dnsttDomain", sd.nameserverDomain)
             put("dnsttResolverIp", sd.resolverIp)
             put("encDnsttPublicKeyHex", encrypt(sd.publicKeyHex) ?: "")
+            put("xrayProfiles", xrayJsonArray)
+            put("selectedXrayProfileId", settings.selectedXrayProfileId ?: "")
         }
         prefs.edit { putString(KEY_MIRAGE_SETTINGS_JSON, json.toString()) }
     }

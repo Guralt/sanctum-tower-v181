@@ -553,7 +553,11 @@ class VpnFragment : MainFragment() {
                     settings = mirageSettings,
                     onSaveSettings = { updated ->
                         onMirageSettingsChange(updated)
-                        HUI.showToast(R.string.mirage_params_saved)
+                        if (updated.accessProtocol == MirageAccessProtocol.XRAY) {
+                            SanctumVpnService.reloadXrayIfActive(context)
+                        } else {
+                            HUI.showToast(R.string.mirage_params_saved)
+                        }
                     }
                 )
             }
@@ -964,6 +968,8 @@ class VpnFragment : MainFragment() {
                         .ifBlank { stringResource(R.string.mirage_proto_tunnel_core) }
                     MirageAccessProtocol.SLOWDNS -> mirageSettings.slowDnsPreviewConfig.nameserverDomain
                         .ifBlank { stringResource(R.string.mirage_proto_slowdns) }
+                    MirageAccessProtocol.XRAY -> mirageSettings.activeXrayProfile()?.displayName()
+                        ?: stringResource(R.string.mirage_proto_xray)
                     MirageAccessProtocol.WIREGUARD -> when {
                         selectedProfile != null -> selectedProfile.name
                         else -> stringResource(R.string.vpn_country_fastest)
@@ -988,6 +994,12 @@ class VpnFragment : MainFragment() {
                         append(stringResource(R.string.mirage_proto_slowdns))
                         runtimeState.activeUdpgwPort?.let { port ->
                             append(" • UDPGW ").append(port)
+                        }
+                    }
+                    MirageAccessProtocol.XRAY -> buildString {
+                        append(stringResource(R.string.mirage_proto_xray))
+                        mirageSettings.activeXrayProfile()?.let { prof ->
+                            append(" (").append(prof.protocol.label).append(" • ").append(prof.transport.label).append(")")
                         }
                     }
                     MirageAccessProtocol.WIREGUARD -> runtimeState.protocolInUse?.readableName

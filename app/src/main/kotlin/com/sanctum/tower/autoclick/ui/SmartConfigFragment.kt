@@ -81,6 +81,7 @@ class SmartConfigFragment : MainFragment() {
     override fun onResume() {
         super.onResume()
         loadScenarioIntoUi()
+        permissionDialog?.refresh()
     }
 
     override fun onPause() {

@@ -4,7 +4,33 @@ enum class MirageAccessProtocol {
     BYEDPI,
     TUNNEL_CORE,
     WIREGUARD,
-    SLOWDNS
+    SLOWDNS,
+    XRAY
+}
+
+enum class XrayProtocol(val label: String, val wireValue: String) {
+    VLESS("VLESS", "vless"),
+    VMESS("VMess", "vmess"),
+    TROJAN("Trojan", "trojan")
+}
+
+enum class XrayTransport(val label: String, val wireValue: String) {
+    WS("WebSocket", "ws"),
+    TCP("TCP", "tcp"),
+    H2("HTTP/2", "h2"),
+    GRPC("gRPC", "grpc")
+}
+
+enum class XraySecurity(val label: String, val wireValue: String) {
+    TLS("TLS", "tls"),
+    NONE("None", "none")
+}
+
+enum class XrayFingerprint(val label: String, val wireValue: String) {
+    CHROME("chrome", "chrome"),
+    FIREFOX("firefox", "firefox"),
+    RANDOMIZED("randomized", "randomized"),
+    NONE("none", "")
 }
 
 enum class ByeDpiPreset {
@@ -69,12 +95,48 @@ data class SlowDnsPreviewConfig(
     val publicKeyHex: String = ""
 )
 
+data class XrayProfile(
+    val id: String = java.util.UUID.randomUUID().toString(),
+    val remark: String = "",
+    val protocol: XrayProtocol = XrayProtocol.VLESS,
+    val address: String = "",
+    val port: Int = DEFAULT_PORT,
+    val credential: String = "",
+    val flow: String = "",
+    val cipher: String = DEFAULT_VMESS_CIPHER,
+    val transport: XrayTransport = XrayTransport.WS,
+    val security: XraySecurity = XraySecurity.TLS,
+    val sni: String = "",
+    val hostHeader: String = "",
+    val path: String = "/",
+    val serviceName: String = "",
+    val alpn: String = "",
+    val fingerprint: XrayFingerprint = XrayFingerprint.CHROME,
+    val allowInsecure: Boolean = false
+) {
+    fun displayName(): String = remark.trim().ifBlank {
+        address.trim().ifBlank { "${protocol.label}:$port" }
+    }
+
+    companion object {
+        const val DEFAULT_PORT = 443
+        const val DEFAULT_VMESS_CIPHER = "auto"
+        const val FLOW_VISION = "xtls-rprx-vision"
+    }
+}
+
 data class MirageSettings(
     val accessProtocol: MirageAccessProtocol = MirageAccessProtocol.WIREGUARD,
     val byeDpiConfig: ByeDpiConfig = ByeDpiConfig(),
     val tunnelCoreConfig: TunnelCoreConfig = TunnelCoreConfig(),
-    val slowDnsPreviewConfig: SlowDnsPreviewConfig = SlowDnsPreviewConfig()
-)
+    val slowDnsPreviewConfig: SlowDnsPreviewConfig = SlowDnsPreviewConfig(),
+    val xrayProfiles: List<XrayProfile> = emptyList(),
+    val selectedXrayProfileId: String? = null
+) {
+    fun activeXrayProfile(): XrayProfile? =
+        selectedXrayProfileId?.let { id -> xrayProfiles.firstOrNull { it.id == id } }
+            ?: xrayProfiles.firstOrNull()
+}
 
 data class MirageDiagnosticsState(
     val accessProtocol: MirageAccessProtocol = MirageAccessProtocol.WIREGUARD,

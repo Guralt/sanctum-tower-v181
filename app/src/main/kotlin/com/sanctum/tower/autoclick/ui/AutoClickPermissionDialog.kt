@@ -3,6 +3,7 @@ package com.sanctum.tower.autoclick.ui
 import android.content.Context
 import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewTreeObserver
 import androidx.appcompat.app.AlertDialog
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sanctum.tower.R
@@ -19,6 +20,8 @@ class AutoClickPermissionDialog(
 
     private var dialog: AlertDialog? = null
     private var binding: DialogAutoclickPermissionsBinding? = null
+    private var focusListener: ViewTreeObserver.OnWindowFocusChangeListener? = null
+    private var focusedDecorView: View? = null
 
     fun show() {
         val b = DialogAutoclickPermissionsBinding.inflate(LayoutInflater.from(context))
@@ -48,16 +51,45 @@ class AutoClickPermissionDialog(
 
         refresh()
 
-        dialog = MaterialAlertDialogBuilder(context)
+        val shown = MaterialAlertDialogBuilder(context)
             .setTitle(R.string.autoclick_perm_title)
             .setView(b.root)
             .setPositiveButton(android.R.string.ok, null)
             .setOnDismissListener {
+                detachWindowFocusListener()
                 dialog = null
                 binding = null
                 onDismissed()
             }
             .show()
+
+        dialog = shown
+        attachWindowFocusListener(shown)
+    }
+
+    private fun attachWindowFocusListener(targetDialog: AlertDialog) {
+        detachWindowFocusListener()
+        val decor = targetDialog.window?.decorView ?: return
+        val listener = ViewTreeObserver.OnWindowFocusChangeListener { hasFocus ->
+            if (hasFocus) {
+                refresh()
+            }
+        }
+        if (decor.viewTreeObserver.isAlive) {
+            decor.viewTreeObserver.addOnWindowFocusChangeListener(listener)
+            focusedDecorView = decor
+            focusListener = listener
+        }
+    }
+
+    private fun detachWindowFocusListener() {
+        val listener = focusListener
+        val decor = focusedDecorView
+        if (listener != null && decor != null && decor.viewTreeObserver.isAlive) {
+            decor.viewTreeObserver.removeOnWindowFocusChangeListener(listener)
+        }
+        focusListener = null
+        focusedDecorView = null
     }
 
     fun refresh() {

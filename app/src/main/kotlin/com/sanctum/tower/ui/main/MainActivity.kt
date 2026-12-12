@@ -151,6 +151,7 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
         dockBackdropView?.invalidateFromSource()
         navigateToMirageIfPending()
         SanctumVpnService.restoreDesiredSessionIfInterrupted(this)
+        com.sanctum.tower.daemon.SanctumTowerManager.startAutoReattachIfEligible(this)
     }
 
     private fun handleQsTilePreferencesIntent(intent: Intent?, finishAfterRoute: Boolean): Boolean {

@@ -28,9 +28,11 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -41,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -53,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sanctum.tower.R
 import com.sanctum.tower.ui.theme.SanctumTheme
+import com.sanctum.tower.vpn.engine.XrayUriParser
 import com.sanctum.tower.vpn.model.ByeDpiPreset
 import com.sanctum.tower.vpn.model.InjectionMode
 import com.sanctum.tower.vpn.model.MirageAccessProtocol
@@ -60,6 +64,12 @@ import com.sanctum.tower.vpn.model.MirageComponentStatus
 import com.sanctum.tower.vpn.model.MirageDiagnosticsState
 import com.sanctum.tower.vpn.model.MirageSettings
 import com.sanctum.tower.vpn.model.TunnelCoreConfig
+import com.sanctum.tower.vpn.model.XrayFingerprint
+import com.sanctum.tower.vpn.model.XrayProfile
+import com.sanctum.tower.vpn.model.XrayProtocol
+import com.sanctum.tower.vpn.model.XraySecurity
+import com.sanctum.tower.vpn.model.XrayTransport
+import java.util.UUID
 
 private val MirageVt323FontFamily = FontFamily(Font(R.font.vt323_regular, FontWeight.Normal))
 
@@ -117,6 +127,19 @@ fun AccessProtocolSelectorCard(
                     modifier = Modifier.weight(1f),
                     onClick = { onSelectProtocol(MirageAccessProtocol.SLOWDNS) }
                 )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                ProtocolTileButton(
+                    label = stringResource(R.string.mirage_proto_xray),
+                    selected = selectedProtocol == MirageAccessProtocol.XRAY,
+                    modifier = Modifier.weight(1f),
+                    onClick = { onSelectProtocol(MirageAccessProtocol.XRAY) }
+                )
+                Spacer(modifier = Modifier.weight(1f))
             }
         }
     }
@@ -208,6 +231,50 @@ fun CollapsibleCoreParametersCard(
     var dnsttResolver by remember(settings.slowDnsPreviewConfig) { mutableStateOf(settings.slowDnsPreviewConfig.resolverIp) }
     var dnsttPubKey by remember(settings.slowDnsPreviewConfig) { mutableStateOf(settings.slowDnsPreviewConfig.publicKeyHex) }
 
+    // Xray v1.96 working state (populated from active profile or draft)
+    val activeXray = settings.activeXrayProfile()
+    var xrayEditingId by remember(activeXray?.id) { mutableStateOf(activeXray?.id ?: UUID.randomUUID().toString()) }
+    var xrayUriInput by remember { mutableStateOf("") }
+    var xrayUriError by remember { mutableStateOf<String?>(null) }
+    var xrayFormError by remember { mutableStateOf<String?>(null) }
+    var xrayRemark by remember(activeXray) { mutableStateOf(activeXray?.remark ?: "") }
+    var xrayProtocol by remember(activeXray) { mutableStateOf(activeXray?.protocol ?: XrayProtocol.VLESS) }
+    var xrayAddress by remember(activeXray) { mutableStateOf(activeXray?.address ?: "") }
+    var xrayPort by remember(activeXray) { mutableStateOf((activeXray?.port ?: XrayProfile.DEFAULT_PORT).toString()) }
+    var xrayCredential by remember(activeXray) { mutableStateOf(activeXray?.credential ?: "") }
+    var xrayFlow by remember(activeXray) { mutableStateOf(activeXray?.flow ?: "") }
+    var xrayCipher by remember(activeXray) { mutableStateOf(activeXray?.cipher ?: XrayProfile.DEFAULT_VMESS_CIPHER) }
+    var xrayTransport by remember(activeXray) { mutableStateOf(activeXray?.transport ?: XrayTransport.WS) }
+    var xraySecurity by remember(activeXray) { mutableStateOf(activeXray?.security ?: XraySecurity.TLS) }
+    var xraySni by remember(activeXray) { mutableStateOf(activeXray?.sni ?: "") }
+    var xrayHostHeader by remember(activeXray) { mutableStateOf(activeXray?.hostHeader ?: "") }
+    var xrayPath by remember(activeXray) { mutableStateOf(activeXray?.path ?: "/") }
+    var xrayServiceName by remember(activeXray) { mutableStateOf(activeXray?.serviceName ?: "") }
+    var xrayAlpn by remember(activeXray) { mutableStateOf(activeXray?.alpn ?: "") }
+    var xrayFingerprint by remember(activeXray) { mutableStateOf(activeXray?.fingerprint ?: XrayFingerprint.CHROME) }
+    var xrayAllowInsecure by remember(activeXray) { mutableStateOf(activeXray?.allowInsecure ?: false) }
+
+    fun loadXrayProfileIntoForm(p: XrayProfile, targetId: String = p.id) {
+        xrayEditingId = targetId
+        xrayFormError = null
+        xrayRemark = p.remark
+        xrayProtocol = p.protocol
+        xrayAddress = p.address
+        xrayPort = p.port.toString()
+        xrayCredential = p.credential
+        xrayFlow = p.flow
+        xrayCipher = p.cipher
+        xrayTransport = p.transport
+        xraySecurity = p.security
+        xraySni = p.sni
+        xrayHostHeader = p.hostHeader
+        xrayPath = p.path
+        xrayServiceName = p.serviceName
+        xrayAlpn = p.alpn
+        xrayFingerprint = p.fingerprint
+        xrayAllowInsecure = p.allowInsecure
+    }
+
     LaunchedEffect(settings) {
         byeDpiPreset = settings.byeDpiConfig.preset
         byeDpiCustomArgs = settings.byeDpiConfig.customArgs
@@ -227,9 +294,11 @@ fun CollapsibleCoreParametersCard(
         dnsttDomain = settings.slowDnsPreviewConfig.nameserverDomain
         dnsttResolver = settings.slowDnsPreviewConfig.resolverIp
         dnsttPubKey = settings.slowDnsPreviewConfig.publicKeyHex
+        settings.activeXrayProfile()?.let { loadXrayProfileIntoForm(it) }
     }
 
     val secretTransform = if (revealSecrets) VisualTransformation.None else PasswordVisualTransformation()
+    val clipboardManager = LocalClipboardManager.current
 
     GlassCard {
         Column(
@@ -252,7 +321,8 @@ fun CollapsibleCoreParametersCard(
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (expanded && (settings.accessProtocol == MirageAccessProtocol.TUNNEL_CORE ||
-                            settings.accessProtocol == MirageAccessProtocol.SLOWDNS)
+                            settings.accessProtocol == MirageAccessProtocol.SLOWDNS ||
+                            settings.accessProtocol == MirageAccessProtocol.XRAY)
                     ) {
                         IconButton(
                             onClick = { revealSecrets = !revealSecrets },
@@ -679,6 +749,535 @@ fun CollapsibleCoreParametersCard(
                                             publicKeyHex = dnsttPubKey.trim()
                                         )
                                     )
+                                )
+                            }
+                        }
+
+                        MirageAccessProtocol.XRAY -> {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.mirage_xray_profiles_title),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = colors.accent
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    TextButton(
+                                        onClick = {
+                                            loadXrayProfileIntoForm(
+                                                XrayProfile(id = UUID.randomUUID().toString())
+                                            )
+                                        }
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.mirage_xray_new_profile),
+                                            color = colors.accent
+                                        )
+                                    }
+                                    val canDelete = settings.xrayProfiles.any { it.id == xrayEditingId }
+                                    if (canDelete) {
+                                        TextButton(
+                                            onClick = {
+                                                val remaining = settings.xrayProfiles.filterNot { it.id == xrayEditingId }
+                                                val nextSelected = remaining.firstOrNull()?.id
+                                                onSaveSettings(
+                                                    settings.copy(
+                                                        xrayProfiles = remaining,
+                                                        selectedXrayProfileId = nextSelected
+                                                    )
+                                                )
+                                                val fallback = remaining.firstOrNull()
+                                                if (fallback != null) {
+                                                    loadXrayProfileIntoForm(fallback)
+                                                } else {
+                                                    loadXrayProfileIntoForm(
+                                                        XrayProfile(id = UUID.randomUUID().toString())
+                                                    )
+                                                }
+                                            }
+                                        ) {
+                                            Text(
+                                                text = stringResource(R.string.mirage_xray_delete_profile),
+                                                color = colors.danger
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
+                            if (settings.xrayProfiles.isEmpty()) {
+                                Text(
+                                    text = stringResource(R.string.mirage_xray_no_profiles),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            } else {
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    settings.xrayProfiles.forEach { prof ->
+                                        val isActive = prof.id == settings.selectedXrayProfileId
+                                        val isEditing = prof.id == xrayEditingId
+                                        val rowShape = RoundedCornerShape(8.dp)
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clip(rowShape)
+                                                .background(
+                                                    if (isActive) colors.accent.copy(alpha = 0.16f)
+                                                    else colors.glassPanelElevated.copy(alpha = 0.55f)
+                                                )
+                                                .border(
+                                                    BorderStroke(
+                                                        1.dp,
+                                                        when {
+                                                            isActive -> colors.accent
+                                                            isEditing -> colors.warningAmber
+                                                            else -> colors.glassBorder
+                                                        }
+                                                    ),
+                                                    rowShape
+                                                )
+                                                .clickable {
+                                                    loadXrayProfileIntoForm(prof)
+                                                    if (settings.selectedXrayProfileId != prof.id) {
+                                                        onSaveSettings(settings.copy(selectedXrayProfileId = prof.id))
+                                                    }
+                                                }
+                                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.SpaceBetween
+                                        ) {
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(
+                                                    text = prof.displayName(),
+                                                    style = MaterialTheme.typography.bodyMedium,
+                                                    fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
+                                                    color = if (isActive) colors.accent else MaterialTheme.colorScheme.onSurface,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                                val hostPreview = if (revealSecrets) "${prof.address}:${prof.port}" else "••••:${prof.port}"
+                                                Text(
+                                                    text = "${prof.protocol.label} • ${prof.transport.label} • ${prof.security.label} • $hostPreview",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            HorizontalDivider(color = colors.glassBorder)
+
+                            OutlinedTextField(
+                                value = xrayUriInput,
+                                onValueChange = {
+                                    xrayUriInput = it
+                                    xrayUriError = null
+                                },
+                                label = { Text(stringResource(R.string.mirage_xray_uri_hint)) },
+                                modifier = Modifier.fillMaxWidth(),
+                                singleLine = false,
+                                maxLines = 3
+                            )
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                OutlinedButton(
+                                    onClick = {
+                                        val clipText = clipboardManager.getText()?.text.orEmpty().trim()
+                                        if (clipText.isEmpty()) {
+                                            xrayUriError = "Clipboard is empty"
+                                        } else {
+                                            xrayUriInput = clipText
+                                            XrayUriParser.parse(clipText).fold(
+                                                onSuccess = { parsed ->
+                                                    val nextId = if (settings.xrayProfiles.any { it.id == xrayEditingId }) {
+                                                        xrayEditingId
+                                                    } else {
+                                                        UUID.randomUUID().toString()
+                                                    }
+                                                    loadXrayProfileIntoForm(parsed, targetId = nextId)
+                                                    xrayUriError = null
+                                                },
+                                                onFailure = { err ->
+                                                    xrayUriError = err.message ?: "Invalid Xray URI"
+                                                }
+                                            )
+                                        }
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                    shape = RoundedCornerShape(8.dp),
+                                    border = BorderStroke(1.dp, colors.glassBorder)
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.mirage_xray_paste_clipboard),
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                Button(
+                                    onClick = {
+                                        XrayUriParser.parse(xrayUriInput).fold(
+                                            onSuccess = { parsed ->
+                                                val nextId = if (settings.xrayProfiles.any { it.id == xrayEditingId }) {
+                                                    xrayEditingId
+                                                } else {
+                                                    UUID.randomUUID().toString()
+                                                }
+                                                loadXrayProfileIntoForm(parsed, targetId = nextId)
+                                                xrayUriError = null
+                                            },
+                                            onFailure = { err ->
+                                                xrayUriError = err.message ?: "Invalid Xray URI"
+                                            }
+                                        )
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                    shape = RoundedCornerShape(8.dp),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = colors.accent.copy(alpha = 0.22f),
+                                        contentColor = colors.accent
+                                    )
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.mirage_xray_import_uri),
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+
+                            if (!xrayUriError.isNullOrBlank()) {
+                                Text(
+                                    text = xrayUriError!!,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = colors.danger
+                                )
+                            }
+
+                            HorizontalDivider(color = colors.glassBorder)
+
+                            OutlinedTextField(
+                                value = xrayRemark,
+                                onValueChange = { xrayRemark = it },
+                                label = { Text(stringResource(R.string.mirage_xray_remark)) },
+                                modifier = Modifier.fillMaxWidth(),
+                                singleLine = true
+                            )
+
+                            Text(
+                                text = stringResource(R.string.mirage_xray_protocol_label),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                XrayProtocol.entries.forEach { proto ->
+                                    ProtocolTileButton(
+                                        label = proto.label,
+                                        selected = xrayProtocol == proto,
+                                        modifier = Modifier.weight(1f),
+                                        onClick = { xrayProtocol = proto }
+                                    )
+                                }
+                            }
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                OutlinedTextField(
+                                    value = xrayAddress,
+                                    onValueChange = {
+                                        xrayAddress = it
+                                        xrayFormError = null
+                                    },
+                                    label = { Text(stringResource(R.string.mirage_xray_address)) },
+                                    modifier = Modifier.weight(2f),
+                                    visualTransformation = secretTransform,
+                                    singleLine = true
+                                )
+                                OutlinedTextField(
+                                    value = xrayPort,
+                                    onValueChange = {
+                                        xrayPort = it.filter { ch -> ch.isDigit() }
+                                        xrayFormError = null
+                                    },
+                                    label = { Text(stringResource(R.string.mirage_xray_port)) },
+                                    modifier = Modifier.weight(1f),
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                    singleLine = true
+                                )
+                            }
+
+                            OutlinedTextField(
+                                value = xrayCredential,
+                                onValueChange = {
+                                    xrayCredential = it
+                                    xrayFormError = null
+                                },
+                                label = {
+                                    Text(
+                                        stringResource(
+                                            if (xrayProtocol == XrayProtocol.TROJAN) {
+                                                R.string.mirage_xray_credential_password
+                                            } else {
+                                                R.string.mirage_xray_credential_uuid
+                                            }
+                                        )
+                                    )
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                visualTransformation = secretTransform,
+                                singleLine = true
+                            )
+
+                            if (xrayProtocol == XrayProtocol.VLESS) {
+                                Text(
+                                    text = stringResource(R.string.mirage_xray_flow),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    ProtocolTileButton(
+                                        label = "None",
+                                        selected = xrayFlow.isBlank(),
+                                        modifier = Modifier.weight(1f),
+                                        onClick = { xrayFlow = "" }
+                                    )
+                                    ProtocolTileButton(
+                                        label = XrayProfile.FLOW_VISION,
+                                        selected = xrayFlow == XrayProfile.FLOW_VISION,
+                                        modifier = Modifier.weight(1f),
+                                        onClick = { xrayFlow = XrayProfile.FLOW_VISION }
+                                    )
+                                }
+                            } else if (xrayProtocol == XrayProtocol.VMESS) {
+                                Text(
+                                    text = stringResource(R.string.mirage_xray_cipher),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    listOf("auto", "aes-128-gcm", "chacha20-poly1305").forEach { cipherOpt ->
+                                        ProtocolTileButton(
+                                            label = cipherOpt,
+                                            selected = xrayCipher == cipherOpt,
+                                            modifier = Modifier.weight(1f),
+                                            onClick = { xrayCipher = cipherOpt }
+                                        )
+                                    }
+                                }
+                            }
+
+                            Text(
+                                text = stringResource(R.string.mirage_xray_transport),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                XrayTransport.entries.forEach { t ->
+                                    ProtocolTileButton(
+                                        label = t.label,
+                                        selected = xrayTransport == t,
+                                        modifier = Modifier.weight(1f),
+                                        onClick = { xrayTransport = t }
+                                    )
+                                }
+                            }
+
+                            Text(
+                                text = stringResource(R.string.mirage_xray_security),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                XraySecurity.entries.forEach { s ->
+                                    ProtocolTileButton(
+                                        label = s.label,
+                                        selected = xraySecurity == s,
+                                        modifier = Modifier.weight(1f),
+                                        onClick = { xraySecurity = s }
+                                    )
+                                }
+                            }
+
+                            if (xrayTransport == XrayTransport.WS || xrayTransport == XrayTransport.H2) {
+                                OutlinedTextField(
+                                    value = xrayPath,
+                                    onValueChange = { xrayPath = it },
+                                    label = { Text(stringResource(R.string.mirage_xray_path)) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    singleLine = true
+                                )
+                                OutlinedTextField(
+                                    value = xrayHostHeader,
+                                    onValueChange = { xrayHostHeader = it },
+                                    label = { Text(stringResource(R.string.mirage_xray_host_header)) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    visualTransformation = secretTransform,
+                                    singleLine = true
+                                )
+                            } else if (xrayTransport == XrayTransport.GRPC) {
+                                OutlinedTextField(
+                                    value = xrayServiceName,
+                                    onValueChange = { xrayServiceName = it },
+                                    label = { Text(stringResource(R.string.mirage_xray_service_name)) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    singleLine = true
+                                )
+                            }
+
+                            if (xraySecurity == XraySecurity.TLS) {
+                                OutlinedTextField(
+                                    value = xraySni,
+                                    onValueChange = { xraySni = it },
+                                    label = { Text(stringResource(R.string.mirage_xray_sni)) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    visualTransformation = secretTransform,
+                                    singleLine = true
+                                )
+                                OutlinedTextField(
+                                    value = xrayAlpn,
+                                    onValueChange = { xrayAlpn = it },
+                                    label = { Text(stringResource(R.string.mirage_xray_alpn)) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    singleLine = true
+                                )
+                                Text(
+                                    text = stringResource(R.string.mirage_xray_fingerprint),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    XrayFingerprint.entries.forEach { fp ->
+                                        ProtocolTileButton(
+                                            label = fp.label,
+                                            selected = xrayFingerprint == fp,
+                                            modifier = Modifier.weight(1f),
+                                            onClick = { xrayFingerprint = fp }
+                                        )
+                                    }
+                                }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.mirage_xray_allow_insecure),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Switch(
+                                        checked = xrayAllowInsecure,
+                                        onCheckedChange = { xrayAllowInsecure = it }
+                                    )
+                                }
+                            }
+
+                            if (!xrayFormError.isNullOrBlank()) {
+                                Text(
+                                    text = xrayFormError!!,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = colors.danger
+                                )
+                            }
+
+                            Button(
+                                onClick = {
+                                    val cleanAddr = xrayAddress.trim()
+                                    val cleanCred = xrayCredential.trim()
+                                    val parsedPort = xrayPort.toIntOrNull()
+                                    when {
+                                        cleanAddr.isEmpty() -> {
+                                            xrayFormError = "Server address is required"
+                                        }
+                                        parsedPort == null || parsedPort !in 1..65535 -> {
+                                            xrayFormError = "Port must be between 1 and 65535"
+                                        }
+                                        cleanCred.isEmpty() -> {
+                                            xrayFormError = if (xrayProtocol == XrayProtocol.TROJAN) {
+                                                "Password is required"
+                                            } else {
+                                                "UUID is required"
+                                            }
+                                        }
+                                        else -> {
+                                            xrayFormError = null
+                                            val savedProfile = XrayProfile(
+                                                id = xrayEditingId,
+                                                remark = xrayRemark.trim(),
+                                                protocol = xrayProtocol,
+                                                address = cleanAddr,
+                                                port = parsedPort,
+                                                credential = cleanCred,
+                                                flow = if (xrayProtocol == XrayProtocol.VLESS) xrayFlow.trim() else "",
+                                                cipher = if (xrayProtocol == XrayProtocol.VMESS) {
+                                                    xrayCipher.trim().ifBlank { XrayProfile.DEFAULT_VMESS_CIPHER }
+                                                } else {
+                                                    XrayProfile.DEFAULT_VMESS_CIPHER
+                                                },
+                                                transport = xrayTransport,
+                                                security = xraySecurity,
+                                                sni = xraySni.trim(),
+                                                hostHeader = xrayHostHeader.trim(),
+                                                path = xrayPath.trim().ifBlank { "/" },
+                                                serviceName = xrayServiceName.trim(),
+                                                alpn = xrayAlpn.trim(),
+                                                fingerprint = xrayFingerprint,
+                                                allowInsecure = xrayAllowInsecure
+                                            )
+                                            val updatedList = settings.xrayProfiles
+                                                .filterNot { it.id == savedProfile.id } + savedProfile
+                                            onSaveSettings(
+                                                settings.copy(
+                                                    xrayProfiles = updatedList,
+                                                    selectedXrayProfileId = savedProfile.id
+                                                )
+                                            )
+                                        }
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(8.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = colors.accent,
+                                    contentColor = colors.onAccent
+                                )
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.mirage_xray_save_profile),
+                                    fontWeight = FontWeight.Bold
                                 )
                             }
                         }

@@ -112,6 +112,7 @@ import com.sanctum.tower.daemon.AdbMdnsDiscovery
 import com.sanctum.tower.daemon.AdbOperationResult
 import com.sanctum.tower.daemon.AdbPairingManager
 import com.sanctum.tower.daemon.AdbPairingService
+import com.sanctum.tower.daemon.DaemonConnectionPhase
 import com.sanctum.tower.daemon.DiscoveredAdbEndpoint
 import com.sanctum.tower.daemon.SanctumTowerDiagnostics
 import com.sanctum.tower.daemon.SanctumTowerManager
@@ -197,6 +198,7 @@ private fun SanctumTowerScreen(
 
     val uiState by SanctumTowerManager.uiState.collectAsState()
     val connectEndpoints by mdns.connectEndpoints.collectAsState()
+    val readinessVersion by HDaemon.readinessVersion.collectAsState()
 
     var showConnectDialog by remember { mutableStateOf(false) }
     var operationBusy by remember { mutableStateOf(false) }
@@ -278,9 +280,16 @@ private fun SanctumTowerScreen(
         ?: remember { mutableStateOf(true) })
     val isStageActive = isResumed && (!isEmbeddedStage || stageOpen)
 
+    LaunchedEffect(readinessVersion, isStageActive) {
+        if (isStageActive) {
+            SanctumTowerManager.refreshNow(context)
+        }
+    }
+
     DisposableEffect(isStageActive, mdns) {
         if (isStageActive) {
             SanctumTowerManager.refreshNow(context)
+            SanctumTowerManager.startAutoReattachIfEligible(context)
             mdns.acquire("daemon_fragment")
             scope.launch {
                 val list = loadDaemonClientRows(context)
@@ -422,6 +431,9 @@ private fun SanctumTowerScreen(
     val diag = uiState?.diagnostics
     val actionMsg = uiState?.lastActionMessage
     val showDevOptionsLink = uiState?.showDevOptionsLink == true
+    val connectionPhase = uiState?.connectionPhase ?: DaemonConnectionPhase.IDLE
+    val waitRemainingSec = uiState?.waitRemainingSec
+    val isConnectingOrWaiting = operationBusy || connectionPhase != DaemonConnectionPhase.IDLE
 
     Column(
         modifier = Modifier
@@ -508,35 +520,76 @@ private fun SanctumTowerScreen(
             item {
                 MechanicalPowerModule(
                     diag = diag,
-                    busy = operationBusy,
+                    busy = isConnectingOrWaiting,
                     onClick = {
-                        if (operationBusy || diag == null) return@MechanicalPowerModule
+                        if (isConnectingOrWaiting || diag == null) return@MechanicalPowerModule
                         if (diag.daemonRunning) {
                             SanctumTowerManager.stopEmbeddedDaemon(context)
                         } else {
-                            operationBusy = true
-                            scope.launch {
-                                val result = AdbPairingManager.autoEnableAndConnectDaemon(
-                                    context = context,
-                                    discovery = mdns
-                                )
-                                operationBusy = false
-                                when (result) {
-                                    is AdbOperationResult.Success -> SanctumTowerManager.setActionMessage(
-                                        context = context,
-                                        message = result.message,
-                                        showDevOptionsLink = false
+                            SanctumTowerManager.startTapToConnect(context)
+                        }
+                    }
+                )
+            }
+
+            if (connectionPhase != DaemonConnectionPhase.IDLE) {
+                item {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        color = colors.glassPanelElevated,
+                        border = BorderStroke(1.dp, colors.glassBorderStrong)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            CircularProgressIndicator(
+                                color = colors.accent,
+                                modifier = Modifier.size(16.dp),
+                                strokeWidth = 2.dp
+                            )
+                            Text(
+                                text = when (connectionPhase) {
+                                    DaemonConnectionPhase.WAITING_TRUST -> stringResource(
+                                        R.string.sanctum_tap_start_waiting_trust,
+                                        waitRemainingSec ?: 90
                                     )
-                                    is AdbOperationResult.Error -> SanctumTowerManager.setActionMessage(
-                                        context = context,
-                                        message = result.reason,
-                                        showDevOptionsLink = result.needsDevOptionsLink
+                                    DaemonConnectionPhase.RECONNECTING -> stringResource(
+                                        R.string.sanctum_tap_start_reconnecting
+                                    )
+                                    DaemonConnectionPhase.CONNECTING,
+                                    DaemonConnectionPhase.IDLE -> stringResource(
+                                        R.string.sanctum_tap_start_connecting
+                                    )
+                                },
+                                fontFamily = DotGothic16FontFamily,
+                                fontSize = 12.sp,
+                                color = colors.accent,
+                                modifier = Modifier.weight(1f)
+                            )
+                            if (connectionPhase != DaemonConnectionPhase.RECONNECTING) {
+                                OutlinedButton(
+                                    onClick = { SanctumTowerManager.cancelActiveConnection(context) },
+                                    shape = RoundedCornerShape(10.dp),
+                                    border = BorderStroke(1.dp, colors.glassBorderStrong),
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.sanctum_tap_start_cancel),
+                                        fontFamily = PixelifySansFontFamily,
+                                        fontWeight = FontWeight.Medium,
+                                        fontSize = 12.sp,
+                                        color = colors.accent
                                     )
                                 }
                             }
                         }
                     }
-                )
+                }
             }
 
             if (!actionMsg.isNullOrBlank()) {
@@ -1056,9 +1109,10 @@ private fun LiveDiagnosticsCard(diag: SanctumTowerDiagnostics?) {
             } else {
                 DiagnosticRow(stringResource(R.string.diag_label_app), diag.appLabel, highlight = false)
                 DiagnosticRow(
-                    stringResource(R.string.diag_label_server),
-                    diag.daemonStatusText,
-                    highlight = diag.daemonRunning
+                    label = stringResource(R.string.diag_label_server),
+                    value = diag.daemonStatusText,
+                    highlight = diag.daemonRunning,
+                    warnHighlight = diag.serverProcessAlive && !diag.daemonRunning
                 )
                 DiagnosticRow(
                     stringResource(R.string.diag_label_api_version),
@@ -1100,6 +1154,13 @@ private fun LiveDiagnosticsCard(diag: SanctumTowerDiagnostics?) {
                     diag.localNetworkText,
                     highlight = false
                 )
+                if (!diag.lastAppExitSummary.isNullOrBlank()) {
+                    DiagnosticRow(
+                        label = stringResource(R.string.diag_label_last_exit),
+                        value = diag.lastAppExitSummary,
+                        highlight = false
+                    )
+                }
             }
         }
     }
@@ -1109,7 +1170,8 @@ private fun LiveDiagnosticsCard(diag: SanctumTowerDiagnostics?) {
 private fun DiagnosticRow(
     label: String,
     value: String,
-    highlight: Boolean
+    highlight: Boolean,
+    warnHighlight: Boolean = false
 ) {
     val colors = SanctumTheme.colors
     Row(
@@ -1128,7 +1190,11 @@ private fun DiagnosticRow(
             text = value,
             fontFamily = DaemonVt323FontFamily,
             fontSize = 16.sp,
-            color = if (highlight) colors.success else MaterialTheme.colorScheme.onSurface
+            color = when {
+                highlight -> colors.success
+                warnHighlight -> colors.warning
+                else -> MaterialTheme.colorScheme.onSurface
+            }
         )
     }
 }

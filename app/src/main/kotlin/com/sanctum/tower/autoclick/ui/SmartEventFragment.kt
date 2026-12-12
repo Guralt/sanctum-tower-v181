@@ -151,6 +151,11 @@ class SmartEventFragment : MainFragment() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        permissionDialog?.refresh()
+    }
+
     override fun onPause() {
         super.onPause()
         saveEventFields()

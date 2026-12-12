@@ -16,11 +16,19 @@ import com.sanctum.tower.daemon.adb.PreferenceAdbKeyStore
 import com.sanctum.tower.shizuku.starter.ShizukuStarterSpec
 import com.sanctum.tower.utils.HDaemon
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import rikka.shizuku.Shizuku
 import java.net.InetSocketAddress
 import java.net.Socket
+
+enum class DaemonWaitPhase {
+    CONNECTING,
+    WAITING_TRUST,
+    RECONNECTING
+}
 
 sealed interface AdbOperationResult {
     data class Success(val message: String) : AdbOperationResult
@@ -32,7 +40,7 @@ sealed interface AdbOperationResult {
 
 /**
  * Manages Keystore-backed RSA ADB key persistence, live TCP/ADB handshake checks,
- * Wireless Debugging SPAKE2+ TLS-PSK pairing, and TLS starter execution for Sanctum Tower Daemon.
+ * Wireless Debugging SPAKE2+ TLS-PSK pairing, 90s trust-network waiting, and starter execution.
  */
 object AdbPairingManager {
 
@@ -40,10 +48,11 @@ object AdbPairingManager {
     private const val KEY_PREF_NAME = "sanctum_adb_keystore"
     private const val ADB_KEY_IDENTITY = "Sanctum-Tower"
     private const val PROBE_TIMEOUT_MS = 1200
-    private const val BINDER_WAIT_STEPS = 20
+    private const val BINDER_WAIT_STEPS = 25
     private const val BINDER_POLL_DELAY_MS = 200L
-    private const val AUTO_CONNECT_DISCOVERY_TIMEOUT_MS = 8000L
+    const val TRUST_WAIT_TIMEOUT_MS = 90_000L
     private const val AUTO_CONNECT_POLL_INTERVAL_MS = 250L
+    private const val RESTART_DISCOVERY_INTERVAL_MS = 5_000L
 
     private fun getOrCreateAdbKey(context: Context): AdbKey {
         val appCtx = context.applicationContext
@@ -72,6 +81,31 @@ object AdbPairingManager {
             Socket().use { socket ->
                 socket.connect(InetSocketAddress(host, port), PROBE_TIMEOUT_MS)
                 socket.isConnected
+            }
+        }.getOrDefault(false)
+    }
+
+    /**
+     * Queries whether sanctum_shizuku_server is currently alive over a reachable Wireless ADB TLS endpoint
+     * so Diagnostics can distinguish "server not running" from "server running, binder not yet delivered".
+     */
+    suspend fun probeServerProcessAlive(context: Context, host: String, port: Int): Boolean = withContext(Dispatchers.IO) {
+        if (host.isBlank() || port !in 1..65535) return@withContext false
+        val appCtx = context.applicationContext
+        if (!hasKeyPair(appCtx)) return@withContext false
+        runCatching {
+            val adbKey = getOrCreateAdbKey(appCtx)
+            val output = StringBuilder()
+            AdbClient(host.trim(), port, adbKey).use { client ->
+                client.connect()
+                client.command("shell:pidof sanctum_shizuku_server") { chunk ->
+                    if (output.length < 256) {
+                        output.append(String(chunk, Charsets.UTF_8))
+                    }
+                }
+            }
+            output.toString().trim().split(Regex("\\s+")).any { token ->
+                token.toIntOrNull()?.let { it > 0 } == true
             }
         }.getOrDefault(false)
     }
@@ -215,7 +249,10 @@ object AdbPairingManager {
 
     suspend fun autoEnableAndConnectDaemon(
         context: Context,
-        discovery: AdbMdnsDiscovery
+        discovery: AdbMdnsDiscovery,
+        allowSettingsToggle: Boolean = true,
+        waitTimeoutMs: Long = TRUST_WAIT_TIMEOUT_MS,
+        onProgress: ((DaemonWaitPhase, Int) -> Unit)? = null
     ): AdbOperationResult = withContext(Dispatchers.IO) {
         val appCtx = context.applicationContext
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
@@ -223,6 +260,8 @@ object AdbPairingManager {
                 "Wireless Debugging requires Android 11 (API 30) or higher."
             )
         }
+
+        onProgress?.invoke(DaemonWaitPhase.CONNECTING, (waitTimeoutMs / 1000L).toInt())
 
         val immediateCandidates = buildList {
             discovery.connectEndpoints.value.forEach { add(it.host to it.port) }
@@ -235,11 +274,10 @@ object AdbPairingManager {
             }
         }
 
-        var adbWifiEnabled = runCatching {
-            Settings.Global.getInt(appCtx.contentResolver, "adb_wifi_enabled", 0) == 1
-        }.getOrDefault(false)
+        var adbWifiEnabled = isAdbWifiEnabled(appCtx)
+        var toggleAttemptedWithoutRejection = false
 
-        if (!adbWifiEnabled) {
+        if (!adbWifiEnabled && allowSettingsToggle) {
             var appWriteAttempted = false
             var oemSecurityBlocked = false
 
@@ -249,6 +287,7 @@ object AdbPairingManager {
                     Settings.Global.putInt(appCtx.contentResolver, "adb_wifi_enabled", 1)
                     Settings.Global.putInt(appCtx.contentResolver, Settings.Global.ADB_ENABLED, 1)
                     Settings.Global.putLong(appCtx.contentResolver, "adb_allowed_connection_time", 0L)
+                    toggleAttemptedWithoutRejection = true
                 } catch (se: SecurityException) {
                     Log.w(TAG, "App Settings.Global write blocked by OEM/system policy", se)
                     oemSecurityBlocked = true
@@ -256,10 +295,8 @@ object AdbPairingManager {
                     Log.w(TAG, "App Settings.Global write failed", t)
                 }
                 if (!oemSecurityBlocked) {
-                    delay(220L)
-                    adbWifiEnabled = runCatching {
-                        Settings.Global.getInt(appCtx.contentResolver, "adb_wifi_enabled", 0) == 1
-                    }.getOrDefault(false)
+                    delay(250L)
+                    adbWifiEnabled = isAdbWifiEnabled(appCtx)
                 }
             }
 
@@ -269,10 +306,9 @@ object AdbPairingManager {
                     root = HDaemon.isRoot
                 )
                 if (shellResult.first == 0) {
-                    delay(220L)
-                    adbWifiEnabled = runCatching {
-                        Settings.Global.getInt(appCtx.contentResolver, "adb_wifi_enabled", 0) == 1
-                    }.getOrDefault(false)
+                    toggleAttemptedWithoutRejection = true
+                    delay(250L)
+                    adbWifiEnabled = isAdbWifiEnabled(appCtx)
                 }
             }
 
@@ -288,14 +324,13 @@ object AdbPairingManager {
                     proc.waitFor() == 0
                 }.getOrDefault(false)
                 if (rootToggled) {
-                    delay(220L)
-                    adbWifiEnabled = runCatching {
-                        Settings.Global.getInt(appCtx.contentResolver, "adb_wifi_enabled", 0) == 1
-                    }.getOrDefault(false)
+                    toggleAttemptedWithoutRejection = true
+                    delay(250L)
+                    adbWifiEnabled = isAdbWifiEnabled(appCtx)
                 }
             }
 
-            if (!adbWifiEnabled) {
+            if (!adbWifiEnabled && !toggleAttemptedWithoutRejection) {
                 val reasonRes = if (oemSecurityBlocked || appWriteAttempted) {
                     R.string.sanctum_tap_start_oem_restricted_note
                 } else {
@@ -306,31 +341,64 @@ object AdbPairingManager {
                     needsDevOptionsLink = true
                 )
             }
+        } else if (!adbWifiEnabled && !allowSettingsToggle) {
+            return@withContext AdbOperationResult.Error(
+                reason = appCtx.getString(R.string.sanctum_tap_start_cold_start_note),
+                needsDevOptionsLink = true
+            )
         }
+
+        // Keep alive up to waitTimeoutMs (default 90s) while Android waits for the system
+        // "Always allow Wireless debugging on this network?" dialog or publishes mDNS endpoint.
+        val startMs = System.currentTimeMillis()
+        val deadlineMs = startMs + waitTimeoutMs.coerceAtLeast(1_000L)
+        var lastDiscoveryRestartMs = 0L
+        var lastReportedRemainingSec = -1
 
         discovery.acquire("tap_start_auto")
         try {
-            discovery.restartDiscovery()
-            val maxSteps = (AUTO_CONNECT_DISCOVERY_TIMEOUT_MS / AUTO_CONNECT_POLL_INTERVAL_MS).toInt()
-            repeat(maxSteps) {
-                val endpoints = discovery.connectEndpoints.value
-                for (endpoint in endpoints) {
-                    if (verifyPortReachable(endpoint.host, endpoint.port)) {
-                        return@withContext connectAndStartDaemon(appCtx, endpoint.host, endpoint.port)
+            while (currentCoroutineContext().isActive) {
+                val now = System.currentTimeMillis()
+                if (now >= deadlineMs) break
+
+                val remainingSec = (((deadlineMs - now) + 999L) / 1000L).toInt().coerceAtLeast(1)
+                if (remainingSec != lastReportedRemainingSec) {
+                    lastReportedRemainingSec = remainingSec
+                    onProgress?.invoke(DaemonWaitPhase.WAITING_TRUST, remainingSec)
+                }
+
+                if (now - lastDiscoveryRestartMs >= RESTART_DISCOVERY_INTERVAL_MS) {
+                    lastDiscoveryRestartMs = now
+                    discovery.restartDiscovery()
+                }
+
+                adbWifiEnabled = isAdbWifiEnabled(appCtx)
+                val candidates = buildList {
+                    discovery.connectEndpoints.value.forEach { add(it.host to it.port) }
+                    SanctumTowerManager.getSavedConnectEndpoint(appCtx)?.let { add(it) }
+                }.distinct()
+
+                for ((host, port) in candidates) {
+                    if (!currentCoroutineContext().isActive) break
+                    if (verifyPortReachable(host, port)) {
+                        onProgress?.invoke(DaemonWaitPhase.CONNECTING, remainingSec)
+                        return@withContext connectAndStartDaemon(appCtx, host, port)
                     }
                 }
+
                 delay(AUTO_CONNECT_POLL_INTERVAL_MS)
             }
         } finally {
             discovery.release("tap_start_auto")
         }
 
-        SanctumTowerManager.getSavedConnectEndpoint(appCtx)?.let { (savedHost, savedPort) ->
-            if (verifyPortReachable(savedHost, savedPort)) {
-                return@withContext connectAndStartDaemon(appCtx, savedHost, savedPort)
-            }
-        }
-
-        AdbOperationResult.Error(appCtx.getString(R.string.sanctum_tap_start_no_endpoint_note))
+        AdbOperationResult.Error(
+            reason = appCtx.getString(R.string.sanctum_tap_start_no_endpoint_note),
+            needsDevOptionsLink = true
+        )
     }
+
+    fun isAdbWifiEnabled(context: Context): Boolean = runCatching {
+        Settings.Global.getInt(context.applicationContext.contentResolver, "adb_wifi_enabled", 0) == 1
+    }.getOrDefault(false)
 }
