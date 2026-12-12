@@ -58,9 +58,15 @@ class BadVpnUdpgwClient(
         session: Session,
         primary: Int = primaryPort,
         fallback: Int = fallbackPort
+    ): Int? = connectWithPortList(session, listOf(primary, fallback))
+
+    fun connectWithPortList(
+        session: Session,
+        ports: List<Int>
     ): Int? {
         disconnect()
-        val candidates = listOf(primary, fallback).filter { it in 1..65535 }.distinct()
+        val candidates = ports.filter { it in 1..65535 }.distinct()
+            .ifEmpty { listOf(primaryPort, fallbackPort).filter { it in 1..65535 }.distinct() }
         for (port in candidates) {
             val established = tryOpenAndVerify(session, port)
             if (established != null) {

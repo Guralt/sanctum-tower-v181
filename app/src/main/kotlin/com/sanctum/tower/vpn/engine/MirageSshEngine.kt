@@ -36,6 +36,7 @@ class MirageSshEngine(context: Context) {
     suspend fun connect(
         config: TunnelCoreConfig,
         hostKeyAlias: String? = null,
+        connectTimeoutMs: Int = CONNECT_TIMEOUT_MS,
         protectSocket: (Socket) -> Boolean
     ): Result<Session> = withContext(Dispatchers.IO) {
         disconnect()
@@ -108,7 +109,14 @@ class MirageSshEngine(context: Context) {
                 created.setHostKeyAlias(hostKeyAlias)
             }
             created.hostKeyRepository = serviceRepo
-            created.setSocketFactory(MiragePayloadTransport(config, protectSocket))
+            created.setSocketFactory(
+                MiragePayloadTransport(
+                    config = config,
+                    protectSocket = protectSocket,
+                    connectTimeoutMs = connectTimeoutMs,
+                    handshakeReadTimeoutMs = connectTimeoutMs.coerceAtMost(10_000)
+                )
+            )
             created.setConfig("StrictHostKeyChecking", "yes")
             created.setConfig(
                 "PreferredAuthentications",
@@ -128,7 +136,7 @@ class MirageSshEngine(context: Context) {
                 override fun showMessage(message: String?) = Unit
             }
 
-            created.connect(CONNECT_TIMEOUT_MS)
+            created.connect(connectTimeoutMs)
             synchronized(sessionLock) {
                 activeSession = created
             }

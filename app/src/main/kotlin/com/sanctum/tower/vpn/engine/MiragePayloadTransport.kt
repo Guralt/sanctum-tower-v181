@@ -10,13 +10,20 @@ import java.io.InputStream
 import java.io.OutputStream
 import java.net.InetSocketAddress
 import java.net.Socket
+import java.security.SecureRandom
+import java.security.cert.X509Certificate
 import javax.net.ssl.SNIHostName
+import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLSocket
 import javax.net.ssl.SSLSocketFactory
+import javax.net.ssl.TrustManager
+import javax.net.ssl.X509TrustManager
 
 class MiragePayloadTransport(
     private val config: TunnelCoreConfig,
-    private val protectSocket: (Socket) -> Boolean
+    private val protectSocket: (Socket) -> Boolean,
+    private val connectTimeoutMs: Int = CONNECT_TIMEOUT_MS,
+    private val handshakeReadTimeoutMs: Int = HANDSHAKE_READ_TIMEOUT_MS
 ) : SocketFactory {
 
     companion object {
@@ -25,7 +32,20 @@ class MiragePayloadTransport(
         private const val HANDSHAKE_READ_TIMEOUT_MS = 10_000
         private const val SPLIT_MARKER = "[split]"
         private const val DELAY_SPLIT_MARKER = "[delay_split]"
-        private const val DEFAULT_USER_AGENT = "Mozilla/5.0 (Linux; Android 11) SanctumTower/1.88"
+        private const val DEFAULT_USER_AGENT = "Mozilla/5.0 (Linux; Android 11) SanctumTower/1.97"
+
+        private val insecureSslSocketFactory: SSLSocketFactory by lazy {
+            val trustAll = arrayOf<TrustManager>(
+                object : X509TrustManager {
+                    override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?) = Unit
+                    override fun checkServerTrusted(chain: Array<out X509Certificate>?, authType: String?) = Unit
+                    override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
+                }
+            )
+            SSLContext.getInstance("TLS").apply {
+                init(null, trustAll, SecureRandom())
+            }.socketFactory
+        }
     }
 
     override fun createSocket(host: String, port: Int): Socket {
@@ -38,25 +58,19 @@ class MiragePayloadTransport(
         val bugHostTrimmed = config.bugHost.trim()
         val effectiveMode = config.injectionMode
 
+        // TCP ALWAYS connects to proxy (if configured) or the SSH Host:Port as-is; Bug Host is only for SNI/Host header.
         val connectHost: String
         val connectPort: Int
-        when {
-            proxyEndpoint != null -> {
-                connectHost = proxyEndpoint.first
-                connectPort = proxyEndpoint.second
-            }
-            bugHostTrimmed.isNotEmpty() && effectiveMode != InjectionMode.DIRECT -> {
-                connectHost = bugHostTrimmed
-                connectPort = if (config.useTlsWrap) 443 else port
-            }
-            else -> {
-                connectHost = host
-                connectPort = port
-            }
+        if (proxyEndpoint != null) {
+            connectHost = proxyEndpoint.first
+            connectPort = proxyEndpoint.second
+        } else {
+            connectHost = host
+            connectPort = port
         }
 
         try {
-            rawSocket.connect(InetSocketAddress(connectHost, connectPort), CONNECT_TIMEOUT_MS)
+            rawSocket.connect(InetSocketAddress(connectHost, connectPort), connectTimeoutMs)
         } catch (t: Throwable) {
             runCatching { rawSocket.close() }
             throw t
@@ -64,14 +78,21 @@ class MiragePayloadTransport(
 
         val activeSocket: Socket = if (config.useTlsWrap) {
             val sniHost = bugHostTrimmed.ifEmpty { connectHost }
-            val sslFactory = SSLSocketFactory.getDefault() as SSLSocketFactory
-            val sslSocket = sslFactory.createSocket(rawSocket, sniHost, connectPort, true) as SSLSocket
-            if (sniHost.isNotEmpty() && !isIpLiteral(sniHost)) {
-                val params = sslSocket.sslParameters
-                params.serverNames = listOf(SNIHostName(sniHost))
-                sslSocket.sslParameters = params
+            val sslFactory = if (config.allowInsecure) {
+                insecureSslSocketFactory
+            } else {
+                SSLSocketFactory.getDefault() as SSLSocketFactory
             }
-            sslSocket.soTimeout = CONNECT_TIMEOUT_MS
+            val sslSocket = sslFactory.createSocket(rawSocket, sniHost, connectPort, true) as SSLSocket
+            val params = sslSocket.sslParameters
+            if (sniHost.isNotEmpty() && !isIpLiteral(sniHost)) {
+                params.serverNames = listOf(SNIHostName(sniHost))
+                params.endpointIdentificationAlgorithm = if (config.allowInsecure) null else "HTTPS"
+            } else if (config.allowInsecure) {
+                params.endpointIdentificationAlgorithm = null
+            }
+            sslSocket.sslParameters = params
+            sslSocket.soTimeout = connectTimeoutMs
             sslSocket.startHandshake()
             sslSocket
         } else {
@@ -104,7 +125,7 @@ class MiragePayloadTransport(
         sshPort: Int,
         viaProxy: Boolean
     ) {
-        socket.soTimeout = HANDSHAKE_READ_TIMEOUT_MS
+        socket.soTimeout = handshakeReadTimeoutMs
         val expanded = expandPayload(
             template = config.payload,
             sshHost = sshHost,

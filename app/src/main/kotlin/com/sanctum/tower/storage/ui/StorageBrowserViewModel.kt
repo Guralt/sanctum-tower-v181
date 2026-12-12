@@ -53,15 +53,27 @@ data class StorageBrowserUiState(
     val daemonRequired: Boolean = false,
     val entries: List<StorageEntry> = emptyList(),
     val errorMessage: String? = null,
-    val textPreview: TextPreviewPayload? = null
+    val textPreview: TextPreviewPayload? = null,
+    val queuedCopyEntry: StorageEntry? = null,
+    val pendingDeleteEntry: StorageEntry? = null,
+    val isActionBusy: Boolean = false
 )
 
 class StorageBrowserViewModel(application: Application) : AndroidViewModel(application) {
 
     private val appContext = application.applicationContext
-    private val appDataRootPath: String = runCatching {
-        appContext.filesDir.parentFile?.canonicalPath ?: appContext.filesDir.absolutePath
-    }.getOrDefault(appContext.filesDir.absolutePath)
+    private val appFilesRoots: List<String> = buildSet {
+        val rawFiles = appContext.filesDir
+        add(normalizePath(rawFiles.absolutePath))
+        runCatching { normalizePath(rawFiles.canonicalPath) }.getOrNull()?.let { add(it) }
+        rawFiles.parentFile?.let { parent ->
+            add(normalizePath(parent.absolutePath))
+            runCatching { normalizePath(parent.canonicalPath) }.getOrNull()?.let { add(it) }
+        }
+        val pkg = appContext.packageName
+        add("/data/user/0/$pkg")
+        add("/data/data/$pkg")
+    }.filter { it.isNotBlank() }
 
     private val veritasHomeDir: File = SanctumTermuxConstants.hostHomeDir(appContext)
     private val neuralTransferDir: File = File(veritasHomeDir, TransferMediaStore.RECEIVE_FOLDER_NAME)
@@ -126,14 +138,16 @@ class StorageBrowserViewModel(application: Application) : AndroidViewModel(appli
         }
 
         viewModelScope.launch(Dispatchers.IO) {
-            val isAppPrivate = isInsidePath(targetPath, appDataRootPath)
+            val isAppPrivate = isOwnFilesSubtree(targetPath)
             val isExternal = isInsidePath(targetPath, externalRootPath) ||
                 isInsidePath(targetPath, "/sdcard") ||
                 isInsidePath(targetPath, "/storage/emulated")
 
             if (isAppPrivate) {
-                val dir = File(targetPath)
-                if (targetPath == veritasHomeDir.absolutePath || targetPath == neuralTransferDir.absolutePath) {
+                val dir = resolveOwnFilesTarget(targetPath)
+                if (targetPath == normalizePath(veritasHomeDir.absolutePath) ||
+                    targetPath == normalizePath(neuralTransferDir.absolutePath)
+                ) {
                     if (!dir.exists()) dir.mkdirs()
                 }
                 val directEntries = listDirect(dir)
@@ -148,8 +162,19 @@ class StorageBrowserViewModel(application: Application) : AndroidViewModel(appli
                             errorMessage = null
                         )
                     }
-                    return@launch
+                } else {
+                    _uiState.update {
+                        it.copy(
+                            currentPath = targetPath,
+                            accessMode = StorageAccessMode.DIRECT_APP,
+                            isLoading = false,
+                            daemonRequired = false,
+                            entries = emptyList(),
+                            errorMessage = appContext.getString(R.string.storage_browser_open_failed)
+                        )
+                    }
                 }
+                return@launch
             } else if (isExternal) {
                 val dir = File(targetPath)
                 val directEntries = listDirect(dir)
@@ -222,7 +247,9 @@ class StorageBrowserViewModel(application: Application) : AndroidViewModel(appli
         if (entry.isSymlink) {
             viewModelScope.launch(Dispatchers.IO) {
                 val directTarget = File(entry.fullPath)
-                val isDirTarget = if (directTarget.exists() && directTarget.isDirectory) {
+                val isDirTarget = if (isOwnFilesSubtree(entry.fullPath)) {
+                    directTarget.exists() && directTarget.isDirectory
+                } else if (directTarget.exists() && directTarget.isDirectory) {
                     true
                 } else if (HDaemon.isReady) {
                     val quoted = shellQuote("${entry.fullPath}/")
@@ -241,6 +268,59 @@ class StorageBrowserViewModel(application: Application) : AndroidViewModel(appli
 
         viewModelScope.launch(Dispatchers.IO) {
             openEntryFile(entry, onOpenFile)
+        }
+    }
+
+    fun queueCopy(entry: StorageEntry) {
+        _uiState.update { it.copy(queuedCopyEntry = entry, errorMessage = null) }
+    }
+
+    fun clearQueuedCopy() {
+        _uiState.update { it.copy(queuedCopyEntry = null) }
+    }
+
+    fun requestDelete(entry: StorageEntry) {
+        _uiState.update { it.copy(pendingDeleteEntry = entry) }
+    }
+
+    fun dismissDelete() {
+        _uiState.update { it.copy(pendingDeleteEntry = null) }
+    }
+
+    fun confirmDelete() {
+        val target = _uiState.value.pendingDeleteEntry ?: return
+        _uiState.update { it.copy(pendingDeleteEntry = null, isActionBusy = true, errorMessage = null) }
+        viewModelScope.launch(Dispatchers.IO) {
+            val ok = deleteEntryInternal(target)
+            _uiState.update { state ->
+                state.copy(
+                    isActionBusy = false,
+                    queuedCopyEntry = if (state.queuedCopyEntry?.fullPath == target.fullPath) null else state.queuedCopyEntry,
+                    errorMessage = if (ok) null else appContext.getString(R.string.storage_browser_delete_failed)
+                )
+            }
+            if (ok) {
+                loadDirectory(_uiState.value.currentPath)
+            }
+        }
+    }
+
+    fun pasteQueuedCopyHere() {
+        val source = _uiState.value.queuedCopyEntry ?: return
+        val destDirPath = _uiState.value.currentPath
+        _uiState.update { it.copy(isActionBusy = true, errorMessage = null) }
+        viewModelScope.launch(Dispatchers.IO) {
+            val ok = copyEntryInternal(source, destDirPath)
+            _uiState.update {
+                it.copy(
+                    isActionBusy = false,
+                    queuedCopyEntry = if (ok) null else it.queuedCopyEntry,
+                    errorMessage = if (ok) null else appContext.getString(R.string.storage_browser_copy_failed)
+                )
+            }
+            if (ok) {
+                loadDirectory(destDirPath)
+            }
         }
     }
 
@@ -294,28 +374,33 @@ class StorageBrowserViewModel(application: Application) : AndroidViewModel(appli
     }
 
     private fun readTextFile(entry: StorageEntry): String? {
-        val direct = File(entry.fullPath)
+        val ownFiles = isOwnFilesSubtree(entry.fullPath)
+        val direct = if (ownFiles) resolveOwnFilesTarget(entry.fullPath) else File(entry.fullPath)
         if (direct.exists() && direct.isFile && direct.canRead()) {
             return runCatching {
                 direct.inputStream().use { input ->
-                    val bytes = input.readBytes()
-                    String(bytes, StandardCharsets.UTF_8)
+                    val buf = ByteArray(MAX_PREVIEW_BYTES)
+                    val read = input.read(buf)
+                    if (read <= 0) "" else String(buf, 0, read, StandardCharsets.UTF_8)
                 }
             }.getOrNull()
         }
-        if (!HDaemon.isReady) return null
+        if (ownFiles || !HDaemon.isReady) return null
         val quoted = shellQuote(entry.fullPath)
         val res = HDaemon.execute("head -c $MAX_PREVIEW_BYTES $quoted", root = HDaemon.isRoot)
         return if (res.first == 0) res.second.orEmpty() else null
     }
 
     private fun resolveShareableFile(entry: StorageEntry): File? {
-        val direct = File(entry.fullPath)
+        val ownFiles = isOwnFilesSubtree(entry.fullPath)
+        val direct = if (ownFiles) resolveOwnFilesTarget(entry.fullPath) else File(entry.fullPath)
         val insideProviderPaths = isInsidePath(entry.fullPath, veritasHomeDir.absolutePath) ||
+            ownFiles ||
             isInsidePath(entry.fullPath, externalRootPath)
         if (insideProviderPaths && direct.exists() && direct.isFile && direct.canRead()) {
             return direct
         }
+        if (ownFiles) return null
         val cacheDir = File(appContext.cacheDir, "storage_browser").apply {
             if (!exists()) mkdirs()
         }
@@ -335,6 +420,96 @@ class StorageBrowserViewModel(application: Application) : AndroidViewModel(appli
             root = HDaemon.isRoot
         )
         return if (res.first == 0 && stagedFile.exists() && stagedFile.isFile) stagedFile else null
+    }
+
+    private fun deleteEntryInternal(entry: StorageEntry): Boolean {
+        if (isOwnFilesSubtree(entry.fullPath)) {
+            val target = resolveOwnFilesTarget(entry.fullPath)
+            return runCatching { target.exists() && target.deleteRecursively() }.getOrDefault(false)
+        }
+        val direct = File(entry.fullPath)
+        if (direct.exists() && direct.canWrite()) {
+            if (runCatching { direct.deleteRecursively() }.getOrDefault(false)) {
+                return true
+            }
+        }
+        if (!HDaemon.isReady) return false
+        val quoted = shellQuote(entry.fullPath)
+        return HDaemon.execute("rm -rf $quoted", root = HDaemon.isRoot).first == 0
+    }
+
+    private fun copyEntryInternal(source: StorageEntry, destDirPath: String): Boolean {
+        val srcOwn = isOwnFilesSubtree(source.fullPath)
+        val dstOwn = isOwnFilesSubtree(destDirPath)
+        val srcFile = if (srcOwn) resolveOwnFilesTarget(source.fullPath) else File(source.fullPath)
+        val dstDir = if (dstOwn) resolveOwnFilesTarget(destDirPath) else File(destDirPath)
+
+        if (dstOwn && !dstDir.exists()) {
+            dstDir.mkdirs()
+        }
+        val destFile = resolveUniqueDestination(dstDir, source.name)
+
+        // Direct in-process copy whenever source is readable and destination is writable by our UID.
+        if (srcFile.exists() && srcFile.canRead() && dstDir.exists() && dstDir.canWrite()) {
+            return runCatching {
+                srcFile.copyRecursively(destFile, overwrite = false)
+            }.getOrDefault(false)
+        }
+
+        // Cross-boundary or daemon-only paths require HDaemon.
+        if (!HDaemon.isReady) return false
+        val stagingRoot = appContext.externalCacheDir ?: return false
+        if (!stagingRoot.exists()) stagingRoot.mkdirs()
+        val stagingItem = File(stagingRoot, "copy_${System.currentTimeMillis()}_${TransferMediaStore.sanitizeFileName(source.name)}")
+
+        return try {
+            when {
+                // App-private source -> daemon-only destination
+                srcOwn && !dstOwn -> {
+                    if (!srcFile.exists() || !srcFile.canRead()) return false
+                    if (!runCatching { srcFile.copyRecursively(stagingItem, overwrite = true) }.getOrDefault(false)) {
+                        return false
+                    }
+                    val stageQuoted = shellQuote(stagingItem.absolutePath)
+                    val dstQuoted = shellQuote(destFile.absolutePath)
+                    HDaemon.execute("cp -rf $stageQuoted $dstQuoted", root = HDaemon.isRoot).first == 0
+                }
+                // Daemon-only source -> app-private destination
+                !srcOwn && dstOwn -> {
+                    val srcQuoted = shellQuote(source.fullPath)
+                    val stageQuoted = shellQuote(stagingItem.absolutePath)
+                    val stagedRes = HDaemon.execute(
+                        "cp -rf $srcQuoted $stageQuoted && chmod -R a+rX $stageQuoted",
+                        root = HDaemon.isRoot
+                    )
+                    if (stagedRes.first != 0 || !stagingItem.exists()) return false
+                    runCatching { stagingItem.copyRecursively(destFile, overwrite = false) }.getOrDefault(false)
+                }
+                // Both outside filesDir and unreadable/unwritable in-process
+                else -> {
+                    val srcQuoted = shellQuote(source.fullPath)
+                    val dstQuoted = shellQuote(destFile.absolutePath)
+                    HDaemon.execute("cp -rf $srcQuoted $dstQuoted", root = HDaemon.isRoot).first == 0
+                }
+            }
+        } finally {
+            runCatching { stagingItem.deleteRecursively() }
+        }
+    }
+
+    private fun resolveUniqueDestination(dir: File, originalName: String): File {
+        val candidate = File(dir, originalName)
+        if (!candidate.exists()) return candidate
+        val dot = originalName.lastIndexOf('.')
+        val stem = if (dot > 0) originalName.substring(0, dot) else originalName
+        val ext = if (dot > 0) originalName.substring(dot) else ""
+        var index = 1
+        while (index < 1000) {
+            val next = File(dir, "${stem}_$index$ext")
+            if (!next.exists()) return next
+            index++
+        }
+        return File(dir, "${stem}_${System.currentTimeMillis()}$ext")
     }
 
     private fun listDirect(dir: File): List<StorageEntry>? {
@@ -448,6 +623,25 @@ class StorageBrowserViewModel(application: Application) : AndroidViewModel(appli
         val normTarget = normalizePath(targetPath)
         val normBase = normalizePath(basePath)
         return normTarget == normBase || normTarget.startsWith("$normBase/")
+    }
+
+    private fun isOwnFilesSubtree(rawPath: String): Boolean {
+        val norm = normalizePath(rawPath)
+        return appFilesRoots.any { root -> norm == root || norm.startsWith("$root/") }
+    }
+
+    private fun resolveOwnFilesTarget(rawPath: String): File {
+        val direct = File(normalizePath(rawPath))
+        if (direct.exists()) return direct
+        val pkg = appContext.packageName
+        val userPrefix = "/data/user/0/$pkg"
+        val dataPrefix = "/data/data/$pkg"
+        val alt = when {
+            rawPath.startsWith(userPrefix) -> File(dataPrefix + rawPath.removePrefix(userPrefix))
+            rawPath.startsWith(dataPrefix) -> File(userPrefix + rawPath.removePrefix(dataPrefix))
+            else -> direct
+        }
+        return if (alt.exists()) alt else direct
     }
 
     private fun shellQuote(value: String): String =

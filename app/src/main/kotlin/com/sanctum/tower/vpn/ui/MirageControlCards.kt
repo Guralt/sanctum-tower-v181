@@ -12,11 +12,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
@@ -34,10 +37,12 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sanctum.tower.R
 import com.sanctum.tower.ui.theme.SanctumTheme
+import com.sanctum.tower.vpn.engine.SlowDnsExperimentalParser
 import com.sanctum.tower.vpn.engine.XrayUriParser
 import com.sanctum.tower.vpn.model.ByeDpiPreset
 import com.sanctum.tower.vpn.model.InjectionMode
@@ -63,6 +69,8 @@ import com.sanctum.tower.vpn.model.MirageAccessProtocol
 import com.sanctum.tower.vpn.model.MirageComponentStatus
 import com.sanctum.tower.vpn.model.MirageDiagnosticsState
 import com.sanctum.tower.vpn.model.MirageSettings
+import com.sanctum.tower.vpn.model.SlowDnsExperimentalConfig
+import com.sanctum.tower.vpn.model.SlowDnsMode
 import com.sanctum.tower.vpn.model.TunnelCoreConfig
 import com.sanctum.tower.vpn.model.XrayFingerprint
 import com.sanctum.tower.vpn.model.XrayProfile
@@ -195,6 +203,9 @@ private fun ProtocolTileButton(
 @Composable
 fun CollapsibleCoreParametersCard(
     settings: MirageSettings,
+    diagnostics: MirageDiagnosticsState = MirageDiagnosticsState(),
+    onCancelSweep: () -> Unit = {},
+    onRegisterDraftFlush: (((() -> MirageSettings)?) -> Unit) = {},
     onSaveSettings: (MirageSettings) -> Unit
 ) {
     val colors = SanctumTheme.colors
@@ -218,6 +229,7 @@ fun CollapsibleCoreParametersCard(
     var proxyTcp by remember(settings.tunnelCoreConfig) { mutableStateOf(settings.tunnelCoreConfig.proxyTcpHostPort) }
     var bugHost by remember(settings.tunnelCoreConfig) { mutableStateOf(settings.tunnelCoreConfig.bugHost) }
     var useTlsWrap by remember(settings.tunnelCoreConfig) { mutableStateOf(settings.tunnelCoreConfig.useTlsWrap) }
+    var tcAllowInsecure by remember(settings.tunnelCoreConfig) { mutableStateOf(settings.tunnelCoreConfig.allowInsecure) }
     var payload by remember(settings.tunnelCoreConfig) { mutableStateOf(settings.tunnelCoreConfig.payload) }
     var udpgwPrimary by remember(settings.tunnelCoreConfig) {
         mutableStateOf(settings.tunnelCoreConfig.udpgwPrimaryPort.toString())
@@ -226,10 +238,30 @@ fun CollapsibleCoreParametersCard(
         mutableStateOf(settings.tunnelCoreConfig.udpgwFallbackPort.toString())
     }
 
-    // SlowDNS v1.89 staged working state
+    // SlowDNS mode + Simple working state
+    var slowDnsMode by remember(settings.slowDnsMode) { mutableStateOf(settings.slowDnsMode) }
     var dnsttDomain by remember(settings.slowDnsPreviewConfig) { mutableStateOf(settings.slowDnsPreviewConfig.nameserverDomain) }
     var dnsttResolver by remember(settings.slowDnsPreviewConfig) { mutableStateOf(settings.slowDnsPreviewConfig.resolverIp) }
     var dnsttPubKey by remember(settings.slowDnsPreviewConfig) { mutableStateOf(settings.slowDnsPreviewConfig.publicKeyHex) }
+
+    // SlowDNS Experimental working state
+    var expPasteText by remember { mutableStateOf("") }
+    var expParseError by remember { mutableStateOf<String?>(null) }
+    var expUsername by remember(settings.slowDnsExperimentalConfig) { mutableStateOf(settings.slowDnsExperimentalConfig.username) }
+    var expPassword by remember(settings.slowDnsExperimentalConfig) { mutableStateOf(settings.slowDnsExperimentalConfig.password) }
+    var expHost by remember(settings.slowDnsExperimentalConfig) { mutableStateOf(settings.slowDnsExperimentalConfig.host) }
+    var expHostSlowDns by remember(settings.slowDnsExperimentalConfig) { mutableStateOf(settings.slowDnsExperimentalConfig.hostSlowDns) }
+    var expPubKey by remember(settings.slowDnsExperimentalConfig) { mutableStateOf(settings.slowDnsExperimentalConfig.pubKey) }
+    var expPortsOpenSsh by remember(settings.slowDnsExperimentalConfig) { mutableStateOf(settings.slowDnsExperimentalConfig.portsOpenSsh) }
+    var expPortsDns by remember(settings.slowDnsExperimentalConfig) { mutableStateOf(settings.slowDnsExperimentalConfig.portsDns) }
+    var expPortSshUdp by remember(settings.slowDnsExperimentalConfig) { mutableStateOf(settings.slowDnsExperimentalConfig.portSshUdp) }
+    var expPortsDropbear by remember(settings.slowDnsExperimentalConfig) { mutableStateOf(settings.slowDnsExperimentalConfig.portsDropbear) }
+    var expPortsSshWs by remember(settings.slowDnsExperimentalConfig) { mutableStateOf(settings.slowDnsExperimentalConfig.portsSshWs) }
+    var expPortsSshSslWs by remember(settings.slowDnsExperimentalConfig) { mutableStateOf(settings.slowDnsExperimentalConfig.portsSshSslWs) }
+    var expPortSslTls by remember(settings.slowDnsExperimentalConfig) { mutableStateOf(settings.slowDnsExperimentalConfig.portSslTls) }
+    var expPortsBadVpnUdp by remember(settings.slowDnsExperimentalConfig) { mutableStateOf(settings.slowDnsExperimentalConfig.portsBadVpnUdp) }
+    var expPayloadWss by remember(settings.slowDnsExperimentalConfig) { mutableStateOf(settings.slowDnsExperimentalConfig.payloadWss) }
+    var expAllowInsecure by remember(settings.slowDnsExperimentalConfig) { mutableStateOf(settings.slowDnsExperimentalConfig.allowInsecure) }
 
     // Xray v1.96 working state (populated from active profile or draft)
     val activeXray = settings.activeXrayProfile()
@@ -275,6 +307,89 @@ fun CollapsibleCoreParametersCard(
         xrayAllowInsecure = p.allowInsecure
     }
 
+    fun loadExperimentalIntoForm(exp: SlowDnsExperimentalConfig) {
+        expUsername = exp.username
+        expPassword = exp.password
+        expHost = exp.host
+        expHostSlowDns = exp.hostSlowDns
+        expPubKey = exp.pubKey
+        expPortsOpenSsh = exp.portsOpenSsh
+        expPortsDns = exp.portsDns
+        expPortSshUdp = exp.portSshUdp
+        expPortsDropbear = exp.portsDropbear
+        expPortsSshWs = exp.portsSshWs
+        expPortsSshSslWs = exp.portsSshSslWs
+        expPortSslTls = exp.portSslTls
+        expPortsBadVpnUdp = exp.portsBadVpnUdp
+        expPayloadWss = exp.payloadWss
+        expAllowInsecure = exp.allowInsecure
+    }
+
+    fun buildExperimentalConfigFromDraft(): SlowDnsExperimentalConfig =
+        settings.slowDnsExperimentalConfig.copy(
+            username = expUsername.trim(),
+            password = expPassword,
+            host = expHost.trim(),
+            hostSlowDns = expHostSlowDns.trim().trimEnd('.'),
+            pubKey = expPubKey.trim(),
+            portsOpenSsh = expPortsOpenSsh.trim(),
+            portsDns = expPortsDns.trim(),
+            portSshUdp = expPortSshUdp.trim(),
+            portsDropbear = expPortsDropbear.trim(),
+            portsSshWs = expPortsSshWs.trim(),
+            portsSshSslWs = expPortsSshSslWs.trim(),
+            portSslTls = expPortSslTls.trim(),
+            portsBadVpnUdp = expPortsBadVpnUdp.trim(),
+            payloadWss = expPayloadWss,
+            allowInsecure = expAllowInsecure
+        )
+
+    fun buildFlushedMirageSettings(overrideSlowDnsMode: SlowDnsMode = slowDnsMode): MirageSettings {
+        val parsedSshPort = sshPort.toIntOrNull()?.coerceIn(1, 65535)
+            ?: TunnelCoreConfig.DEFAULT_SSH_PORT
+        val parsedPrimary = udpgwPrimary.toIntOrNull()?.coerceIn(1, 65535)
+            ?: TunnelCoreConfig.DEFAULT_UDPGW_PRIMARY_PORT
+        val parsedFallback = udpgwFallback.toIntOrNull()?.coerceIn(1, 65535)
+            ?: TunnelCoreConfig.DEFAULT_UDPGW_FALLBACK_PORT
+        return settings.copy(
+            byeDpiConfig = settings.byeDpiConfig.copy(
+                preset = byeDpiPreset,
+                customArgs = byeDpiCustomArgs.trim()
+            ),
+            tunnelCoreConfig = TunnelCoreConfig(
+                injectionMode = injectionMode,
+                sshHost = sshHost.trim(),
+                sshPort = parsedSshPort,
+                sshUsername = sshUsername.trim(),
+                sshPassword = sshPassword,
+                sshPrivateKeyPem = sshPrivateKeyPem.trim(),
+                sshKeyPassphrase = sshKeyPassphrase,
+                proxyTcpHostPort = proxyTcp.trim(),
+                bugHost = bugHost.trim(),
+                useTlsWrap = useTlsWrap,
+                allowInsecure = tcAllowInsecure,
+                payload = payload,
+                udpgwPrimaryPort = parsedPrimary,
+                udpgwFallbackPort = parsedFallback
+            ),
+            slowDnsMode = overrideSlowDnsMode,
+            slowDnsPreviewConfig = settings.slowDnsPreviewConfig.copy(
+                nameserverDomain = dnsttDomain.trim(),
+                resolverIp = dnsttResolver.trim().ifBlank { "1.1.1.1" },
+                publicKeyHex = dnsttPubKey.trim()
+            ),
+            slowDnsExperimentalConfig = buildExperimentalConfigFromDraft()
+        )
+    }
+
+    val latestFlusher by rememberUpdatedState(::buildFlushedMirageSettings)
+    DisposableEffect(Unit) {
+        onRegisterDraftFlush { latestFlusher() }
+        onDispose {
+            onRegisterDraftFlush(null)
+        }
+    }
+
     LaunchedEffect(settings) {
         byeDpiPreset = settings.byeDpiConfig.preset
         byeDpiCustomArgs = settings.byeDpiConfig.customArgs
@@ -288,12 +403,15 @@ fun CollapsibleCoreParametersCard(
         proxyTcp = settings.tunnelCoreConfig.proxyTcpHostPort
         bugHost = settings.tunnelCoreConfig.bugHost
         useTlsWrap = settings.tunnelCoreConfig.useTlsWrap
+        tcAllowInsecure = settings.tunnelCoreConfig.allowInsecure
         payload = settings.tunnelCoreConfig.payload
         udpgwPrimary = settings.tunnelCoreConfig.udpgwPrimaryPort.toString()
         udpgwFallback = settings.tunnelCoreConfig.udpgwFallbackPort.toString()
+        slowDnsMode = settings.slowDnsMode
         dnsttDomain = settings.slowDnsPreviewConfig.nameserverDomain
         dnsttResolver = settings.slowDnsPreviewConfig.resolverIp
         dnsttPubKey = settings.slowDnsPreviewConfig.publicKeyHex
+        loadExperimentalIntoForm(settings.slowDnsExperimentalConfig)
         settings.activeXrayProfile()?.let { loadXrayProfileIntoForm(it) }
     }
 
@@ -540,6 +658,22 @@ fun CollapsibleCoreParametersCard(
                                 )
                             }
 
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.mirage_tunnel_allow_insecure),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Switch(
+                                    checked = tcAllowInsecure,
+                                    onCheckedChange = { tcAllowInsecure = it }
+                                )
+                            }
+
                             if (injectionMode != InjectionMode.DIRECT || proxyTcp.isNotBlank()) {
                                 OutlinedTextField(
                                     value = payload,
@@ -601,155 +735,450 @@ fun CollapsibleCoreParametersCard(
                             }
 
                             SaveParametersButton {
-                                val parsedSshPort = sshPort.toIntOrNull()?.coerceIn(1, 65535)
-                                    ?: TunnelCoreConfig.DEFAULT_SSH_PORT
-                                val parsedPrimary = udpgwPrimary.toIntOrNull()?.coerceIn(1, 65535)
-                                    ?: TunnelCoreConfig.DEFAULT_UDPGW_PRIMARY_PORT
-                                val parsedFallback = udpgwFallback.toIntOrNull()?.coerceIn(1, 65535)
-                                    ?: TunnelCoreConfig.DEFAULT_UDPGW_FALLBACK_PORT
-                                onSaveSettings(
-                                    settings.copy(
-                                        tunnelCoreConfig = TunnelCoreConfig(
-                                            injectionMode = injectionMode,
-                                            sshHost = sshHost.trim(),
-                                            sshPort = parsedSshPort,
-                                            sshUsername = sshUsername.trim(),
-                                            sshPassword = sshPassword,
-                                            sshPrivateKeyPem = sshPrivateKeyPem.trim(),
-                                            sshKeyPassphrase = sshKeyPassphrase,
-                                            proxyTcpHostPort = proxyTcp.trim(),
-                                            bugHost = bugHost.trim(),
-                                            useTlsWrap = useTlsWrap,
-                                            payload = payload,
-                                            udpgwPrimaryPort = parsedPrimary,
-                                            udpgwFallbackPort = parsedFallback
-                                        )
-                                    )
-                                )
+                                onSaveSettings(buildFlushedMirageSettings())
                             }
                         }
 
                         MirageAccessProtocol.SLOWDNS -> {
-                            Text(
-                                text = stringResource(R.string.mirage_slowdns_mode_hint),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.accent
-                            )
-                            OutlinedTextField(
-                                value = dnsttDomain,
-                                onValueChange = { dnsttDomain = it },
-                                label = { Text(stringResource(R.string.mirage_dnstt_domain)) },
-                                modifier = Modifier.fillMaxWidth(),
-                                singleLine = true
-                            )
-                            OutlinedTextField(
-                                value = dnsttResolver,
-                                onValueChange = { dnsttResolver = it },
-                                label = { Text(stringResource(R.string.mirage_dnstt_resolver)) },
-                                modifier = Modifier.fillMaxWidth(),
-                                singleLine = true
-                            )
-                            OutlinedTextField(
-                                value = dnsttPubKey,
-                                onValueChange = { dnsttPubKey = it },
-                                label = { Text(stringResource(R.string.mirage_dnstt_pubkey)) },
-                                modifier = Modifier.fillMaxWidth(),
-                                visualTransformation = secretTransform,
-                                singleLine = true
-                            )
-
-                            HorizontalDivider(color = colors.glassBorder)
-                            Text(
-                                text = stringResource(R.string.mirage_slowdns_ssh_section),
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = colors.accent
-                            )
-
-                            OutlinedTextField(
-                                value = sshUsername,
-                                onValueChange = { sshUsername = it },
-                                label = { Text(stringResource(R.string.mirage_ssh_username)) },
-                                modifier = Modifier.fillMaxWidth(),
-                                singleLine = true
-                            )
-                            OutlinedTextField(
-                                value = sshPassword,
-                                onValueChange = { sshPassword = it },
-                                label = { Text(stringResource(R.string.mirage_ssh_password)) },
-                                modifier = Modifier.fillMaxWidth(),
-                                visualTransformation = secretTransform,
-                                singleLine = true
-                            )
-                            OutlinedTextField(
-                                value = sshPrivateKeyPem,
-                                onValueChange = { sshPrivateKeyPem = it },
-                                label = { Text(stringResource(R.string.mirage_ssh_private_key)) },
-                                modifier = Modifier.fillMaxWidth(),
-                                visualTransformation = secretTransform,
-                                singleLine = false,
-                                maxLines = 3
-                            )
-                            if (sshPrivateKeyPem.isNotBlank()) {
-                                OutlinedTextField(
-                                    value = sshKeyPassphrase,
-                                    onValueChange = { sshKeyPassphrase = it },
-                                    label = { Text(stringResource(R.string.mirage_ssh_key_passphrase)) },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    visualTransformation = secretTransform,
-                                    singleLine = true
-                                )
-                            }
-
-                            Text(
-                                text = stringResource(R.string.mirage_udpgw_ports),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                OutlinedTextField(
-                                    value = udpgwPrimary,
-                                    onValueChange = { udpgwPrimary = it.filter { ch -> ch.isDigit() } },
-                                    label = { Text(stringResource(R.string.mirage_udpgw_primary)) },
+                                ProtocolTileButton(
+                                    label = stringResource(R.string.mirage_slowdns_mode_simple),
+                                    selected = slowDnsMode == SlowDnsMode.SIMPLE,
                                     modifier = Modifier.weight(1f),
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                    singleLine = true
+                                    onClick = {
+                                        slowDnsMode = SlowDnsMode.SIMPLE
+                                        onSaveSettings(buildFlushedMirageSettings(SlowDnsMode.SIMPLE))
+                                    }
                                 )
-                                OutlinedTextField(
-                                    value = udpgwFallback,
-                                    onValueChange = { udpgwFallback = it.filter { ch -> ch.isDigit() } },
-                                    label = { Text(stringResource(R.string.mirage_udpgw_fallback)) },
+                                ProtocolTileButton(
+                                    label = stringResource(R.string.mirage_slowdns_mode_experimental),
+                                    selected = slowDnsMode == SlowDnsMode.EXPERIMENTAL,
                                     modifier = Modifier.weight(1f),
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                    singleLine = true
+                                    onClick = {
+                                        slowDnsMode = SlowDnsMode.EXPERIMENTAL
+                                        onSaveSettings(buildFlushedMirageSettings(SlowDnsMode.EXPERIMENTAL))
+                                    }
                                 )
                             }
 
-                            SaveParametersButton {
-                                val parsedPrimary = udpgwPrimary.toIntOrNull()?.coerceIn(1, 65535)
-                                    ?: TunnelCoreConfig.DEFAULT_UDPGW_PRIMARY_PORT
-                                val parsedFallback = udpgwFallback.toIntOrNull()?.coerceIn(1, 65535)
-                                    ?: TunnelCoreConfig.DEFAULT_UDPGW_FALLBACK_PORT
-                                onSaveSettings(
-                                    settings.copy(
-                                        tunnelCoreConfig = settings.tunnelCoreConfig.copy(
-                                            sshUsername = sshUsername.trim(),
-                                            sshPassword = sshPassword,
-                                            sshPrivateKeyPem = sshPrivateKeyPem.trim(),
-                                            sshKeyPassphrase = sshKeyPassphrase,
-                                            udpgwPrimaryPort = parsedPrimary,
-                                            udpgwFallbackPort = parsedFallback
-                                        ),
-                                        slowDnsPreviewConfig = settings.slowDnsPreviewConfig.copy(
-                                            nameserverDomain = dnsttDomain.trim(),
-                                            resolverIp = dnsttResolver.trim().ifBlank { "1.1.1.1" },
-                                            publicKeyHex = dnsttPubKey.trim()
-                                        )
-                                    )
+                            if (slowDnsMode == SlowDnsMode.SIMPLE) {
+                                Text(
+                                    text = stringResource(R.string.mirage_slowdns_mode_hint),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.accent
                                 )
+                                OutlinedTextField(
+                                    value = dnsttDomain,
+                                    onValueChange = { dnsttDomain = it },
+                                    label = { Text(stringResource(R.string.mirage_dnstt_domain)) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    singleLine = true
+                                )
+                                OutlinedTextField(
+                                    value = dnsttResolver,
+                                    onValueChange = { dnsttResolver = it },
+                                    label = { Text(stringResource(R.string.mirage_dnstt_resolver)) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    singleLine = true
+                                )
+                                OutlinedTextField(
+                                    value = dnsttPubKey,
+                                    onValueChange = { dnsttPubKey = it },
+                                    label = { Text(stringResource(R.string.mirage_dnstt_pubkey)) },
+                                    supportingText = { PublicKeyHexBadge(dnsttPubKey) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    visualTransformation = secretTransform,
+                                    singleLine = true
+                                )
+
+                                HorizontalDivider(color = colors.glassBorder)
+                                Text(
+                                    text = stringResource(R.string.mirage_slowdns_ssh_section),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = colors.accent
+                                )
+
+                                OutlinedTextField(
+                                    value = sshUsername,
+                                    onValueChange = { sshUsername = it },
+                                    label = { Text(stringResource(R.string.mirage_ssh_username)) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    singleLine = true
+                                )
+                                OutlinedTextField(
+                                    value = sshPassword,
+                                    onValueChange = { sshPassword = it },
+                                    label = { Text(stringResource(R.string.mirage_ssh_password)) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    visualTransformation = secretTransform,
+                                    singleLine = true
+                                )
+                                OutlinedTextField(
+                                    value = sshPrivateKeyPem,
+                                    onValueChange = { sshPrivateKeyPem = it },
+                                    label = { Text(stringResource(R.string.mirage_ssh_private_key)) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    visualTransformation = secretTransform,
+                                    singleLine = false,
+                                    maxLines = 3
+                                )
+                                if (sshPrivateKeyPem.isNotBlank()) {
+                                    OutlinedTextField(
+                                        value = sshKeyPassphrase,
+                                        onValueChange = { sshKeyPassphrase = it },
+                                        label = { Text(stringResource(R.string.mirage_ssh_key_passphrase)) },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        visualTransformation = secretTransform,
+                                        singleLine = true
+                                    )
+                                }
+
+                                Text(
+                                    text = stringResource(R.string.mirage_udpgw_ports),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    OutlinedTextField(
+                                        value = udpgwPrimary,
+                                        onValueChange = { udpgwPrimary = it.filter { ch -> ch.isDigit() } },
+                                        label = { Text(stringResource(R.string.mirage_udpgw_primary)) },
+                                        modifier = Modifier.weight(1f),
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                        singleLine = true
+                                    )
+                                    OutlinedTextField(
+                                        value = udpgwFallback,
+                                        onValueChange = { udpgwFallback = it.filter { ch -> ch.isDigit() } },
+                                        label = { Text(stringResource(R.string.mirage_udpgw_fallback)) },
+                                        modifier = Modifier.weight(1f),
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                        singleLine = true
+                                    )
+                                }
+
+                                SaveParametersButton {
+                                    onSaveSettings(buildFlushedMirageSettings(SlowDnsMode.SIMPLE))
+                                }
+                            } else {
+                                Text(
+                                    text = stringResource(R.string.mirage_slowdns_exp_hint),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.accent
+                                )
+
+                                OutlinedTextField(
+                                    value = expPasteText,
+                                    onValueChange = {
+                                        expPasteText = it
+                                        expParseError = null
+                                    },
+                                    label = { Text(stringResource(R.string.mirage_slowdns_exp_paste_label)) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    singleLine = false,
+                                    maxLines = 5
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    OutlinedButton(
+                                        onClick = {
+                                            val clip = clipboardManager.getText()?.text?.toString().orEmpty()
+                                            if (clip.isNotBlank()) {
+                                                expPasteText = clip
+                                                expParseError = null
+                                            }
+                                        },
+                                        modifier = Modifier.weight(1f),
+                                        shape = RoundedCornerShape(8.dp),
+                                        border = BorderStroke(1.dp, colors.glassBorder)
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.mirage_slowdns_exp_paste_clipboard),
+                                            color = colors.accent,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    OutlinedButton(
+                                        onClick = {
+                                            val currentDraft = buildExperimentalConfigFromDraft()
+                                            val (parsed, matchCount) = SlowDnsExperimentalParser.parseAccountText(
+                                                expPasteText,
+                                                currentDraft
+                                            )
+                                            if (matchCount <= 0) {
+                                                expParseError = "No recognized account fields found in pasted text."
+                                            } else {
+                                                expParseError = null
+                                                loadExperimentalIntoForm(parsed)
+                                                onSaveSettings(
+                                                    buildFlushedMirageSettings(SlowDnsMode.EXPERIMENTAL).copy(
+                                                        slowDnsExperimentalConfig = parsed
+                                                    )
+                                                )
+                                            }
+                                        },
+                                        modifier = Modifier.weight(1f),
+                                        shape = RoundedCornerShape(8.dp),
+                                        border = BorderStroke(1.dp, colors.accent)
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.mirage_slowdns_exp_parse),
+                                            color = colors.accent,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                                if (!expParseError.isNullOrBlank()) {
+                                    Text(
+                                        text = expParseError!!,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = colors.danger
+                                    )
+                                }
+
+                                if (settings.slowDnsExperimentalConfig.lastWinningCandidateKey.isNotBlank() &&
+                                    settings.slowDnsExperimentalConfig.lastWinningFingerprint ==
+                                    buildExperimentalConfigFromDraft().computeFingerprint()
+                                ) {
+                                    Text(
+                                        text = stringResource(
+                                            R.string.mirage_slowdns_exp_saved_winner,
+                                            settings.slowDnsExperimentalConfig.lastWinningCandidateKey
+                                        ),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = colors.accent
+                                    )
+                                }
+
+                                HorizontalDivider(color = colors.glassBorder)
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    OutlinedTextField(
+                                        value = expUsername,
+                                        onValueChange = { expUsername = it },
+                                        label = { Text(stringResource(R.string.mirage_slowdns_exp_username)) },
+                                        modifier = Modifier.weight(1f),
+                                        singleLine = true
+                                    )
+                                    OutlinedTextField(
+                                        value = expPassword,
+                                        onValueChange = { expPassword = it },
+                                        label = { Text(stringResource(R.string.mirage_slowdns_exp_password)) },
+                                        modifier = Modifier.weight(1f),
+                                        visualTransformation = secretTransform,
+                                        singleLine = true
+                                    )
+                                }
+
+                                OutlinedTextField(
+                                    value = expHost,
+                                    onValueChange = { expHost = it },
+                                    label = { Text(stringResource(R.string.mirage_slowdns_exp_host)) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    singleLine = true
+                                )
+                                OutlinedTextField(
+                                    value = expHostSlowDns,
+                                    onValueChange = { expHostSlowDns = it },
+                                    label = { Text(stringResource(R.string.mirage_slowdns_exp_host_slowdns)) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    singleLine = true
+                                )
+                                OutlinedTextField(
+                                    value = expPubKey,
+                                    onValueChange = { expPubKey = it },
+                                    label = { Text(stringResource(R.string.mirage_slowdns_exp_pub_key)) },
+                                    supportingText = { PublicKeyHexBadge(expPubKey) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    visualTransformation = secretTransform,
+                                    singleLine = true
+                                )
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    OutlinedTextField(
+                                        value = expPortsOpenSsh,
+                                        onValueChange = { expPortsOpenSsh = it },
+                                        label = { Text(stringResource(R.string.mirage_slowdns_exp_port_openssh)) },
+                                        modifier = Modifier.weight(1f),
+                                        singleLine = true
+                                    )
+                                    OutlinedTextField(
+                                        value = expPortsDns,
+                                        onValueChange = { expPortsDns = it },
+                                        label = { Text(stringResource(R.string.mirage_slowdns_exp_port_dns)) },
+                                        modifier = Modifier.weight(1f),
+                                        singleLine = true
+                                    )
+                                }
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    OutlinedTextField(
+                                        value = expPortSshUdp,
+                                        onValueChange = { expPortSshUdp = it },
+                                        label = { Text(stringResource(R.string.mirage_slowdns_exp_port_ssh_udp)) },
+                                        modifier = Modifier.weight(1f),
+                                        singleLine = true
+                                    )
+                                    OutlinedTextField(
+                                        value = expPortsDropbear,
+                                        onValueChange = { expPortsDropbear = it },
+                                        label = { Text(stringResource(R.string.mirage_slowdns_exp_port_dropbear)) },
+                                        modifier = Modifier.weight(1f),
+                                        singleLine = true
+                                    )
+                                }
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    OutlinedTextField(
+                                        value = expPortsSshWs,
+                                        onValueChange = { expPortsSshWs = it },
+                                        label = { Text(stringResource(R.string.mirage_slowdns_exp_port_ssh_ws)) },
+                                        modifier = Modifier.weight(1f),
+                                        singleLine = true
+                                    )
+                                    OutlinedTextField(
+                                        value = expPortsSshSslWs,
+                                        onValueChange = { expPortsSshSslWs = it },
+                                        label = { Text(stringResource(R.string.mirage_slowdns_exp_port_ssh_ssl_ws)) },
+                                        modifier = Modifier.weight(1f),
+                                        singleLine = true
+                                    )
+                                }
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    OutlinedTextField(
+                                        value = expPortSslTls,
+                                        onValueChange = { expPortSslTls = it },
+                                        label = { Text(stringResource(R.string.mirage_slowdns_exp_port_ssl_tls)) },
+                                        modifier = Modifier.weight(1f),
+                                        singleLine = true
+                                    )
+                                    OutlinedTextField(
+                                        value = expPortsBadVpnUdp,
+                                        onValueChange = { expPortsBadVpnUdp = it },
+                                        label = { Text(stringResource(R.string.mirage_slowdns_exp_badvpn_udp)) },
+                                        modifier = Modifier.weight(1f),
+                                        singleLine = true
+                                    )
+                                }
+
+                                OutlinedTextField(
+                                    value = expPayloadWss,
+                                    onValueChange = { expPayloadWss = it },
+                                    label = { Text(stringResource(R.string.mirage_slowdns_exp_payload_wss)) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    singleLine = false,
+                                    maxLines = 4
+                                )
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.mirage_slowdns_exp_allow_insecure),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Switch(
+                                        checked = expAllowInsecure,
+                                        onCheckedChange = { expAllowInsecure = it }
+                                    )
+                                }
+
+                                if (diagnostics.sweepInProgress || diagnostics.sweepLogs.isNotEmpty()) {
+                                    val logScrollState = rememberScrollState()
+                                    LaunchedEffect(diagnostics.sweepLogs.size) {
+                                        logScrollState.animateScrollTo(logScrollState.maxValue)
+                                    }
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(colors.background.copy(alpha = 0.75f))
+                                            .border(1.dp, colors.glassBorder, RoundedCornerShape(8.dp))
+                                            .padding(10.dp),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.SpaceBetween
+                                        ) {
+                                            Text(
+                                                text = stringResource(R.string.mirage_slowdns_exp_sweep_log_title),
+                                                style = MaterialTheme.typography.labelMedium,
+                                                fontWeight = FontWeight.Bold,
+                                                color = if (diagnostics.sweepInProgress) colors.warningAmber else colors.accent
+                                            )
+                                            if (diagnostics.sweepInProgress) {
+                                                OutlinedButton(
+                                                    onClick = onCancelSweep,
+                                                    border = BorderStroke(1.dp, colors.danger.copy(alpha = 0.6f)),
+                                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.danger)
+                                                ) {
+                                                    Text(
+                                                        text = stringResource(R.string.mirage_slowdns_exp_cancel_sweep),
+                                                        style = MaterialTheme.typography.labelSmall
+                                                    )
+                                                }
+                                            }
+                                        }
+                                        Column(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .heightIn(max = 170.dp)
+                                                .verticalScroll(logScrollState),
+                                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                                        ) {
+                                            diagnostics.sweepLogs.forEach { entry ->
+                                                val entryColor = when {
+                                                    entry.startsWith("✓") -> colors.accent
+                                                    entry.startsWith("✗") -> colors.dangerText
+                                                    entry.contains("limit", ignoreCase = true) -> colors.warningAmber
+                                                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                                }
+                                                Text(
+                                                    text = entry,
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    fontFamily = FontFamily.Monospace,
+                                                    color = entryColor
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+
+                                SaveParametersButton {
+                                    onSaveSettings(buildFlushedMirageSettings(SlowDnsMode.EXPERIMENTAL))
+                                }
                             }
                         }
 
@@ -1286,6 +1715,24 @@ fun CollapsibleCoreParametersCard(
             }
         }
     }
+}
+
+@Composable
+private fun PublicKeyHexBadge(rawKey: String) {
+    val colors = SanctumTheme.colors
+    val validation = SlowDnsExperimentalParser.validatePubKey(rawKey)
+    val (text, textColor) = when {
+        validation.totalLength == 0 -> "0/64 hex" to MaterialTheme.colorScheme.onSurfaceVariant
+        validation.isValid -> "64/64 hex ✓" to colors.accent
+        validation.hasInvalidChars -> "${validation.hexCount}/64 hex — invalid characters" to colors.danger
+        else -> "${validation.hexCount}/64 hex (expected 64)" to colors.danger
+    }
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelSmall,
+        fontFamily = FontFamily.Monospace,
+        color = textColor
+    )
 }
 
 @Composable

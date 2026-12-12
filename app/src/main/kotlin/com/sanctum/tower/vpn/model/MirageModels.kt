@@ -76,6 +76,7 @@ data class TunnelCoreConfig(
     val proxyTcpHostPort: String = "",
     val bugHost: String = "",
     val useTlsWrap: Boolean = false,
+    val allowInsecure: Boolean = false,
     val payload: String = DEFAULT_WEBSOCKET_PAYLOAD,
     val udpgwPrimaryPort: Int = DEFAULT_UDPGW_PRIMARY_PORT,
     val udpgwFallbackPort: Int = DEFAULT_UDPGW_FALLBACK_PORT
@@ -89,11 +90,54 @@ data class TunnelCoreConfig(
     }
 }
 
+enum class SlowDnsMode {
+    SIMPLE,
+    EXPERIMENTAL
+}
+
 data class SlowDnsPreviewConfig(
     val nameserverDomain: String = "",
     val resolverIp: String = "1.1.1.1",
     val publicKeyHex: String = ""
 )
+
+data class SlowDnsExperimentalConfig(
+    val username: String = "",
+    val password: String = "",
+    val host: String = "",
+    val hostSlowDns: String = "",
+    val pubKey: String = "",
+    val portsOpenSsh: String = "",
+    val portsDns: String = "",
+    val portSshUdp: String = "",
+    val portsDropbear: String = "",
+    val portsSshWs: String = "",
+    val portsSshSslWs: String = "",
+    val portSslTls: String = "",
+    val portsBadVpnUdp: String = "",
+    val payloadWss: String = "",
+    val allowInsecure: Boolean = false,
+    val lastWinningCandidateKey: String = "",
+    val lastWinningFingerprint: String = ""
+) {
+    fun computeFingerprint(): String {
+        val raw = listOf(
+            username.trim(),
+            host.trim(),
+            hostSlowDns.trim(),
+            pubKey.trim().lowercase(),
+            portsOpenSsh.trim(),
+            portsDns.trim(),
+            portsDropbear.trim(),
+            portsSshWs.trim(),
+            portsSshSslWs.trim(),
+            portSslTls.trim(),
+            payloadWss.trim(),
+            allowInsecure.toString()
+        ).joinToString("|")
+        return raw.hashCode().toString()
+    }
+}
 
 data class XrayProfile(
     val id: String = java.util.UUID.randomUUID().toString(),
@@ -129,7 +173,9 @@ data class MirageSettings(
     val accessProtocol: MirageAccessProtocol = MirageAccessProtocol.WIREGUARD,
     val byeDpiConfig: ByeDpiConfig = ByeDpiConfig(),
     val tunnelCoreConfig: TunnelCoreConfig = TunnelCoreConfig(),
+    val slowDnsMode: SlowDnsMode = SlowDnsMode.SIMPLE,
     val slowDnsPreviewConfig: SlowDnsPreviewConfig = SlowDnsPreviewConfig(),
+    val slowDnsExperimentalConfig: SlowDnsExperimentalConfig = SlowDnsExperimentalConfig(),
     val xrayProfiles: List<XrayProfile> = emptyList(),
     val selectedXrayProfileId: String? = null
 ) {
@@ -148,5 +194,8 @@ data class MirageDiagnosticsState(
     val udpgwTcpOnlyFallback: Boolean = false,
     val autoPingMs: Long? = null,
     val autoPingTimedOut: Boolean = false,
-    val statusNote: String? = null
+    val statusNote: String? = null,
+    val sweepInProgress: Boolean = false,
+    val activeSweepCandidate: String? = null,
+    val sweepLogs: List<String> = emptyList()
 )

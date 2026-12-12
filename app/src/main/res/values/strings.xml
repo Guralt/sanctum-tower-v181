@@ -1718,4 +1718,43 @@
     <string name="storage_browser_preview_close">Close</string>
     <string name="storage_browser_preview_open_external">Open externally</string>
     <string name="storage_browser_loading">Reading directory…</string>
+    <string name="storage_browser_action_more">File actions</string>
+    <string name="storage_browser_action_open">Open</string>
+    <string name="storage_browser_action_copy">Copy</string>
+    <string name="storage_browser_action_delete">Delete</string>
+    <string name="storage_browser_paste_here">Paste here</string>
+    <string name="storage_browser_clipboard_clear">Clear</string>
+    <string name="storage_browser_clipboard_label">Copy queued: %1$s</string>
+    <string name="storage_browser_delete_confirm_title">Delete item?</string>
+    <string name="storage_browser_delete_confirm_body">Permanently delete "%1$s"? This cannot be undone.</string>
+    <string name="storage_browser_copy_failed">Unable to copy file</string>
+    <string name="storage_browser_delete_failed">Unable to delete item</string>
+
+    <!-- v1.97: Tunnel Core & SlowDNS Experimental -->
+    <string name="mirage_tunnel_allow_insecure">Allow Insecure TLS</string>
+    <string name="mirage_slowdns_mode_simple">Simple</string>
+    <string name="mirage_slowdns_mode_experimental">Experimental</string>
+    <string name="mirage_slowdns_exp_hint">Paste a community SSH/SlowDNS account block or fill fields below. Connect sweeps DNSTT (UDP/DoH/DoT/Direct DNS) then SSH fallbacks automatically.</string>
+    <string name="mirage_slowdns_exp_paste_label">Paste Community Account Text</string>
+    <string name="mirage_slowdns_exp_paste_clipboard">Paste Clipboard</string>
+    <string name="mirage_slowdns_exp_parse">Parse Fields</string>
+    <string name="mirage_slowdns_exp_parse_empty">No recognized account fields found in pasted text.</string>
+    <string name="mirage_slowdns_exp_username">Username</string>
+    <string name="mirage_slowdns_exp_password">Password</string>
+    <string name="mirage_slowdns_exp_host">Host</string>
+    <string name="mirage_slowdns_exp_host_slowdns">Host SlowDNS (Nameserver)</string>
+    <string name="mirage_slowdns_exp_pub_key">Pub Key</string>
+    <string name="mirage_slowdns_exp_port_openssh">Port OpenSSH</string>
+    <string name="mirage_slowdns_exp_port_dns">Port DNS</string>
+    <string name="mirage_slowdns_exp_port_ssh_udp">Port SSH UDP</string>
+    <string name="mirage_slowdns_exp_port_dropbear">Port Dropbear</string>
+    <string name="mirage_slowdns_exp_port_ssh_ws">Port SSH WS</string>
+    <string name="mirage_slowdns_exp_port_ssh_ssl_ws">Port SSH SSL WS</string>
+    <string name="mirage_slowdns_exp_port_ssl_tls">Port SSL/TLS</string>
+    <string name="mirage_slowdns_exp_badvpn_udp">BadVPN UDP</string>
+    <string name="mirage_slowdns_exp_payload_wss">Payload WSS</string>
+    <string name="mirage_slowdns_exp_allow_insecure">Allow Insecure TLS (SSL WS / SSL)</string>
+    <string name="mirage_slowdns_exp_sweep_log_title">Auto-Try Sweep Log</string>
+    <string name="mirage_slowdns_exp_cancel_sweep">Cancel Sweep</string>
+    <string name="mirage_slowdns_exp_saved_winner">Remembered winner: %1$s</string>
 </resources>

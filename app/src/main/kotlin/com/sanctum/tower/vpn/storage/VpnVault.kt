@@ -13,6 +13,8 @@ import com.sanctum.tower.vpn.model.ByeDpiPreset
 import com.sanctum.tower.vpn.model.InjectionMode
 import com.sanctum.tower.vpn.model.MirageAccessProtocol
 import com.sanctum.tower.vpn.model.MirageSettings
+import com.sanctum.tower.vpn.model.SlowDnsExperimentalConfig
+import com.sanctum.tower.vpn.model.SlowDnsMode
 import com.sanctum.tower.vpn.model.SlowDnsPreviewConfig
 import com.sanctum.tower.vpn.model.SplitTunnelMode
 import com.sanctum.tower.vpn.model.TunnelCoreConfig
@@ -293,6 +295,35 @@ class VpnVault(context: Context) {
                 ?.takeIf { id -> xrayProfiles.any { it.id == id } }
                 ?: xrayProfiles.firstOrNull()?.id
 
+            val expObj = json.optJSONObject("slowDnsExperimental")
+            val slowDnsExp = if (expObj != null) {
+                SlowDnsExperimentalConfig(
+                    username = expObj.optString("username", ""),
+                    password = decrypt(expObj.optString("encPassword", "")) ?: "",
+                    host = decrypt(expObj.optString("encHost", "")) ?: "",
+                    hostSlowDns = decrypt(expObj.optString("encHostSlowDns", "")) ?: "",
+                    pubKey = decrypt(expObj.optString("encPubKey", "")) ?: "",
+                    portsOpenSsh = expObj.optString("portsOpenSsh", ""),
+                    portsDns = expObj.optString("portsDns", ""),
+                    portSshUdp = expObj.optString("portSshUdp", ""),
+                    portsDropbear = expObj.optString("portsDropbear", ""),
+                    portsSshWs = expObj.optString("portsSshWs", ""),
+                    portsSshSslWs = expObj.optString("portsSshSslWs", ""),
+                    portSslTls = expObj.optString("portSslTls", ""),
+                    portsBadVpnUdp = expObj.optString("portsBadVpnUdp", ""),
+                    payloadWss = decrypt(expObj.optString("encPayloadWss", "")) ?: "",
+                    allowInsecure = expObj.optBoolean("allowInsecure", false),
+                    lastWinningCandidateKey = expObj.optString("lastWinningCandidateKey", ""),
+                    lastWinningFingerprint = expObj.optString("lastWinningFingerprint", "")
+                )
+            } else {
+                SlowDnsExperimentalConfig()
+            }
+
+            val slowDnsMode = runCatching {
+                SlowDnsMode.valueOf(json.optString("slowDnsMode", SlowDnsMode.SIMPLE.name))
+            }.getOrDefault(SlowDnsMode.SIMPLE)
+
             MirageSettings(
                 accessProtocol = proto,
                 byeDpiConfig = ByeDpiConfig(
@@ -311,17 +342,20 @@ class VpnVault(context: Context) {
                     proxyTcpHostPort = proxyTcp,
                     bugHost = bugHost,
                     useTlsWrap = json.optBoolean("useTlsWrap", false),
+                    allowInsecure = json.optBoolean("allowInsecure", false),
                     payload = payload,
                     udpgwPrimaryPort = json.optInt("udpgwPrimaryPort", TunnelCoreConfig.DEFAULT_UDPGW_PRIMARY_PORT)
                         .coerceIn(1, 65535),
                     udpgwFallbackPort = json.optInt("udpgwFallbackPort", TunnelCoreConfig.DEFAULT_UDPGW_FALLBACK_PORT)
                         .coerceIn(1, 65535)
                 ),
+                slowDnsMode = slowDnsMode,
                 slowDnsPreviewConfig = SlowDnsPreviewConfig(
                     nameserverDomain = json.optString("dnsttDomain", ""),
                     resolverIp = json.optString("dnsttResolverIp", "1.1.1.1").ifBlank { "1.1.1.1" },
                     publicKeyHex = dnsttPubKey
                 ),
+                slowDnsExperimentalConfig = slowDnsExp,
                 xrayProfiles = xrayProfiles,
                 selectedXrayProfileId = selectedXrayId
             )
@@ -333,6 +367,7 @@ class VpnVault(context: Context) {
     fun saveMirageSettings(settings: MirageSettings) {
         val tc = settings.tunnelCoreConfig
         val sd = settings.slowDnsPreviewConfig
+        val sdExp = settings.slowDnsExperimentalConfig
         val xrayJsonArray = JSONArray().apply {
             settings.xrayProfiles.forEach { p ->
                 put(
@@ -358,6 +393,25 @@ class VpnVault(context: Context) {
                 )
             }
         }
+        val slowDnsExpObj = JSONObject().apply {
+            put("username", sdExp.username)
+            put("encPassword", encrypt(sdExp.password) ?: "")
+            put("encHost", encrypt(sdExp.host) ?: "")
+            put("encHostSlowDns", encrypt(sdExp.hostSlowDns) ?: "")
+            put("encPubKey", encrypt(sdExp.pubKey) ?: "")
+            put("portsOpenSsh", sdExp.portsOpenSsh)
+            put("portsDns", sdExp.portsDns)
+            put("portSshUdp", sdExp.portSshUdp)
+            put("portsDropbear", sdExp.portsDropbear)
+            put("portsSshWs", sdExp.portsSshWs)
+            put("portsSshSslWs", sdExp.portsSshSslWs)
+            put("portSslTls", sdExp.portSslTls)
+            put("portsBadVpnUdp", sdExp.portsBadVpnUdp)
+            put("encPayloadWss", encrypt(sdExp.payloadWss) ?: "")
+            put("allowInsecure", sdExp.allowInsecure)
+            put("lastWinningCandidateKey", sdExp.lastWinningCandidateKey)
+            put("lastWinningFingerprint", sdExp.lastWinningFingerprint)
+        }
         val json = JSONObject().apply {
             put("accessProtocol", settings.accessProtocol.name)
             put("byeDpiPreset", settings.byeDpiConfig.preset.name)
@@ -372,12 +426,15 @@ class VpnVault(context: Context) {
             put("encProxyTcpHostPort", encrypt(tc.proxyTcpHostPort) ?: "")
             put("encBugHost", encrypt(tc.bugHost) ?: "")
             put("useTlsWrap", tc.useTlsWrap)
+            put("allowInsecure", tc.allowInsecure)
             put("encPayload", encrypt(tc.payload) ?: "")
             put("udpgwPrimaryPort", tc.udpgwPrimaryPort.coerceIn(1, 65535))
             put("udpgwFallbackPort", tc.udpgwFallbackPort.coerceIn(1, 65535))
+            put("slowDnsMode", settings.slowDnsMode.name)
             put("dnsttDomain", sd.nameserverDomain)
             put("dnsttResolverIp", sd.resolverIp)
             put("encDnsttPublicKeyHex", encrypt(sd.publicKeyHex) ?: "")
+            put("slowDnsExperimental", slowDnsExpObj)
             put("xrayProfiles", xrayJsonArray)
             put("selectedXrayProfileId", settings.selectedXrayProfileId ?: "")
         }

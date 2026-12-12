@@ -50,6 +50,11 @@ class SlowDnsAdapter(context: Context) : TunnelAdapter {
     override suspend fun start(
         settings: MirageSettings,
         protectSocket: (Socket) -> Boolean
+    ): Result<AdapterEndpoint> = startWithConfig(settings.slowDnsPreviewConfig, protectSocket)
+
+    suspend fun startWithConfig(
+        config: SlowDnsPreviewConfig,
+        protectSocket: (Socket) -> Boolean
     ): Result<AdapterEndpoint> = withContext(Dispatchers.IO) {
         stop()
 
@@ -61,7 +66,6 @@ class SlowDnsAdapter(context: Context) : TunnelAdapter {
         }
         runCatching { binary.setExecutable(true, true) }
 
-        val config = settings.slowDnsPreviewConfig
         val argsResult = buildValidatedArgs(config)
         val args = argsResult.getOrElse { return@withContext Result.failure(it) }
 

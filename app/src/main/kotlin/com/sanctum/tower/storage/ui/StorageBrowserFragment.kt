@@ -31,18 +31,22 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Android
 import androidx.compose.material.icons.outlined.ArrowUpward
+import androidx.compose.material.icons.outlined.ContentPaste
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.InsertDriveFile
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -53,6 +57,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -196,8 +203,56 @@ class StorageBrowserFragment : MainFragment() {
 
             Spacer(modifier = Modifier.height(10.dp))
 
+            state.queuedCopyEntry?.let { queued ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 8.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(colors.glassPanel)
+                        .border(1.dp, colors.accent.copy(alpha = 0.6f), RoundedCornerShape(10.dp))
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.ContentPaste,
+                        contentDescription = null,
+                        tint = colors.accent,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.storage_browser_clipboard_label, queued.name),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(
+                        enabled = !state.isActionBusy,
+                        onClick = { viewModel.pasteQueuedCopyHere() }
+                    ) {
+                        Text(
+                            text = stringResource(R.string.storage_browser_paste_here),
+                            color = colors.accent,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    TextButton(
+                        enabled = !state.isActionBusy,
+                        onClick = { viewModel.clearQueuedCopy() }
+                    ) {
+                        Text(
+                            text = stringResource(R.string.storage_browser_clipboard_clear),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+
             when {
-                state.isLoading -> {
+                state.isLoading || state.isActionBusy -> {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -359,7 +414,9 @@ class StorageBrowserFragment : MainFragment() {
                                         viewModel.onEntryClicked(entry) { file, mime ->
                                             StorageFileActions.openFileWithSystemChooser(context, file, mime)
                                         }
-                                    }
+                                    },
+                                    onCopy = { viewModel.queueCopy(entry) },
+                                    onDelete = { viewModel.requestDelete(entry) }
                                 )
                             }
                         }
@@ -415,6 +472,36 @@ class StorageBrowserFragment : MainFragment() {
                 dismissButton = {
                     TextButton(onClick = { viewModel.dismissTextPreview() }) {
                         Text(text = stringResource(R.string.storage_browser_preview_close))
+                    }
+                }
+            )
+        }
+
+        state.pendingDeleteEntry?.let { target ->
+            AlertDialog(
+                onDismissRequest = { viewModel.dismissDelete() },
+                containerColor = colors.glassDialog,
+                title = {
+                    Text(text = stringResource(R.string.storage_browser_delete_confirm_title))
+                },
+                text = {
+                    Text(
+                        text = stringResource(R.string.storage_browser_delete_confirm_body, target.name),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = { viewModel.confirmDelete() }) {
+                        Text(
+                            text = stringResource(R.string.storage_browser_action_delete),
+                            color = colors.danger,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { viewModel.dismissDelete() }) {
+                        Text(text = stringResource(android.R.string.cancel))
                     }
                 }
             )
@@ -498,10 +585,13 @@ class StorageBrowserFragment : MainFragment() {
     @Composable
     private fun StorageEntryRow(
         entry: StorageEntry,
-        onClick: () -> Unit
+        onClick: () -> Unit,
+        onCopy: () -> Unit,
+        onDelete: () -> Unit
     ) {
         val colors = SanctumTheme.colors
         val context = LocalContext.current
+        var menuExpanded by remember(entry.fullPath) { mutableStateOf(false) }
         val isApk = !entry.isDirectory && entry.name.endsWith(".apk", ignoreCase = true)
         val icon = when {
             entry.isDirectory -> Icons.Outlined.Folder
@@ -535,7 +625,7 @@ class StorageBrowserFragment : MainFragment() {
                 .background(colors.glassPanel)
                 .border(1.dp, colors.glassBorder, RoundedCornerShape(10.dp))
                 .clickable(onClick = onClick)
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+                .padding(start = 12.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
@@ -562,6 +652,47 @@ class StorageBrowserFragment : MainFragment() {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+            Box {
+                IconButton(onClick = { menuExpanded = true }) {
+                    Icon(
+                        imageVector = Icons.Outlined.MoreVert,
+                        contentDescription = stringResource(R.string.storage_browser_action_more),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                DropdownMenu(
+                    expanded = menuExpanded,
+                    onDismissRequest = { menuExpanded = false },
+                    modifier = Modifier.background(colors.glassDialog)
+                ) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.storage_browser_action_open)) },
+                        onClick = {
+                            menuExpanded = false
+                            onClick()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.storage_browser_action_copy)) },
+                        onClick = {
+                            menuExpanded = false
+                            onCopy()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = stringResource(R.string.storage_browser_action_delete),
+                                color = colors.danger
+                            )
+                        },
+                        onClick = {
+                            menuExpanded = false
+                            onDelete()
+                        }
                     )
                 }
             }

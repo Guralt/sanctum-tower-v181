@@ -47,6 +47,7 @@ import com.sanctum.tower.vpn.engine.FuntouchAntiKillController
 import com.sanctum.tower.vpn.engine.LocalSocks5Server
 import com.sanctum.tower.vpn.engine.MirageSshEngine
 import com.sanctum.tower.vpn.engine.SlowDnsAdapter
+import com.sanctum.tower.vpn.engine.SlowDnsExperimentalParser
 import com.sanctum.tower.vpn.engine.Tun2SocksBridge
 import com.sanctum.tower.vpn.engine.TunnelAdapterRegistry
 import com.sanctum.tower.vpn.engine.XrayProcessRunner
@@ -55,8 +56,12 @@ import com.sanctum.tower.vpn.model.MirageAccessProtocol
 import com.sanctum.tower.vpn.model.MirageComponentStatus
 import com.sanctum.tower.vpn.model.MirageDiagnosticsState
 import com.sanctum.tower.vpn.model.MirageSettings
+import com.sanctum.tower.vpn.model.SlowDnsExperimentalConfig
+import com.sanctum.tower.vpn.model.SlowDnsMode
+import com.sanctum.tower.vpn.model.SlowDnsPreviewConfig
 import com.sanctum.tower.vpn.model.SplitTunnelMode
 import com.sanctum.tower.vpn.model.SplitTunnelRuleValidator
+import com.sanctum.tower.vpn.model.TunnelCoreConfig
 import com.sanctum.tower.vpn.model.VpnProtocol
 import com.sanctum.tower.vpn.model.VpnRuntimeState
 import com.sanctum.tower.vpn.model.VpnSettings
@@ -122,6 +127,10 @@ class SanctumVpnService : VpnService() {
         private const val DEFERRED_TRACKER_SCAN_DELAY_MS = 12_000L
         private const val DNS_PORT = 53
         private const val MAX_TUN_PACKET_BYTES = 32768
+        private const val SLOWDNS_EXP_DNSTT_SSH_TIMEOUT_MS = 12_000
+        private const val SLOWDNS_EXP_DIRECT_TIMEOUT_MS = 7_000
+        private const val SLOWDNS_EXP_SWEEP_TOTAL_CAP_MS = 300_000L
+        private const val SLOWDNS_EXP_MAX_LOG_LINES = 60
 
         private const val WG_STATE_CLOSED = -1L
         private const val WG_STATE_DISABLED = 0L
@@ -1075,10 +1084,12 @@ class SanctumVpnService : VpnService() {
             val runtime = _runtimeState.value.state
             activeMirageSettings == mirageSettings &&
                 ((connectionJob?.isActive == true && runtime == VpnTunnelState.CONNECTING) ||
-                    (activeTunMode == ActiveTunMode.SLOWDNS_SSH &&
-                        runtime == VpnTunnelState.CONNECTED &&
-                        slowDnsAdapter.isAlive &&
-                        mirageSshEngine.isConnected))
+                    (runtime == VpnTunnelState.CONNECTED &&
+                        ((activeTunMode == ActiveTunMode.SLOWDNS_SSH &&
+                            slowDnsAdapter.isAlive &&
+                            mirageSshEngine.isConnected) ||
+                            (activeTunMode == ActiveTunMode.TUNNEL_CORE &&
+                                mirageSshEngine.isConnected))))
         }
         MirageAccessProtocol.XRAY -> {
             val runtime = _runtimeState.value.state
@@ -1695,11 +1706,46 @@ class SanctumVpnService : VpnService() {
         }
     }
 
+    private sealed class ExperimentalSweepCandidate {
+        abstract val key: String
+        abstract val method: String
+        abstract val target: String
+
+        data class Dnstt(
+            override val key: String,
+            override val method: String,
+            override val target: String,
+            val resolverSpec: String,
+            val isDirectNsPort: Boolean = false,
+            val dnsPort: Int = 53
+        ) : ExperimentalSweepCandidate()
+
+        data class SshDirect(
+            override val key: String,
+            override val method: String,
+            override val target: String,
+            val host: String,
+            val port: Int,
+            val injectionMode: InjectionMode,
+            val useTlsWrap: Boolean,
+            val allowInsecure: Boolean,
+            val payloadTemplate: String
+        ) : ExperimentalSweepCandidate()
+    }
+
     private fun connectSlowDnsTunnel(
         mirageSettings: MirageSettings,
         forceReconnect: Boolean = false,
         initialStatusNote: String? = null
     ) {
+        if (mirageSettings.slowDnsMode == SlowDnsMode.EXPERIMENTAL) {
+            connectSlowDnsExperimentalSweep(
+                mirageSettings = mirageSettings,
+                forceReconnect = forceReconnect,
+                initialStatusNote = initialStatusNote
+            )
+            return
+        }
         if (!forceReconnect && isPrimarySessionActiveOrConnecting(mirageSettings)) {
             updateNotification()
             return
@@ -1872,6 +1918,495 @@ class SanctumVpnService : VpnService() {
                         socks5Status = MirageComponentStatus.ERROR,
                         mapDnsStatus = MirageComponentStatus.ERROR,
                         statusNote = e.message ?: "SlowDNS error"
+                    )
+                    updateNotification()
+                }
+            }
+        }
+    }
+
+    private fun buildExperimentalSweepCandidates(exp: SlowDnsExperimentalConfig): List<ExperimentalSweepCandidate> {
+        val candidates = ArrayList<ExperimentalSweepCandidate>()
+        val nsDomain = exp.hostSlowDns.trim().trimEnd('.')
+        val sshHost = exp.host.trim()
+        val pubKeyOk = SlowDnsExperimentalParser.validatePubKey(exp.pubKey).isValid
+
+        if (nsDomain.isNotEmpty() && pubKeyOk) {
+            listOf("1.1.1.1", "8.8.8.8", "9.9.9.9").forEach { ip ->
+                candidates += ExperimentalSweepCandidate.Dnstt(
+                    key = "dnstt:udp:$ip:53",
+                    method = "DNSTT UDP",
+                    target = "$ip:53",
+                    resolverSpec = "$ip:53"
+                )
+            }
+            listOf(
+                "https://dns.google/dns-query",
+                "https://cloudflare-dns.com/dns-query"
+            ).forEach { doh ->
+                candidates += ExperimentalSweepCandidate.Dnstt(
+                    key = "dnstt:doh:$doh",
+                    method = "DNSTT DoH",
+                    target = doh,
+                    resolverSpec = doh
+                )
+            }
+            listOf(
+                "dot://1.1.1.1:853",
+                "dot://8.8.8.8:853",
+                "dot://dns.quad9.net:853"
+            ).forEach { dot ->
+                candidates += ExperimentalSweepCandidate.Dnstt(
+                    key = "dnstt:dot:$dot",
+                    method = "DNSTT DoT",
+                    target = dot.removePrefix("dot://"),
+                    resolverSpec = dot
+                )
+            }
+            val dnsPorts = SlowDnsExperimentalParser.parsePorts(exp.portsDns).ifEmpty { listOf(53) }
+            for (dnsPort in dnsPorts) {
+                candidates += ExperimentalSweepCandidate.Dnstt(
+                    key = "dnstt:direct:$dnsPort",
+                    method = "DNSTT Direct",
+                    target = "$nsDomain:$dnsPort",
+                    resolverSpec = "$nsDomain:$dnsPort",
+                    isDirectNsPort = true,
+                    dnsPort = dnsPort
+                )
+            }
+        }
+
+        if (sshHost.isNotEmpty()) {
+            val wssPayload = SlowDnsExperimentalParser.normalizePayloadWss(exp.payloadWss, sshHost)
+            SlowDnsExperimentalParser.parsePorts(exp.portsSshWs).forEach { port ->
+                candidates += ExperimentalSweepCandidate.SshDirect(
+                    key = "ws:$port",
+                    method = "SSH WebSocket",
+                    target = "$sshHost:$port",
+                    host = sshHost,
+                    port = port,
+                    injectionMode = InjectionMode.WEBSOCKET,
+                    useTlsWrap = false,
+                    allowInsecure = false,
+                    payloadTemplate = wssPayload
+                )
+            }
+            SlowDnsExperimentalParser.parsePorts(exp.portsSshSslWs).forEach { port ->
+                candidates += ExperimentalSweepCandidate.SshDirect(
+                    key = "ssl_ws:$port",
+                    method = "SSH SSL WS",
+                    target = "$sshHost:$port",
+                    host = sshHost,
+                    port = port,
+                    injectionMode = InjectionMode.WEBSOCKET,
+                    useTlsWrap = true,
+                    allowInsecure = exp.allowInsecure,
+                    payloadTemplate = wssPayload
+                )
+            }
+            SlowDnsExperimentalParser.parsePorts(exp.portSslTls).forEach { port ->
+                candidates += ExperimentalSweepCandidate.SshDirect(
+                    key = "ssl_tls:$port",
+                    method = "SSL/TLS",
+                    target = "$sshHost:$port",
+                    host = sshHost,
+                    port = port,
+                    injectionMode = InjectionMode.DIRECT,
+                    useTlsWrap = true,
+                    allowInsecure = exp.allowInsecure,
+                    payloadTemplate = ""
+                )
+            }
+            SlowDnsExperimentalParser.parsePorts(exp.portsDropbear).forEach { port ->
+                candidates += ExperimentalSweepCandidate.SshDirect(
+                    key = "dropbear:$port",
+                    method = "Dropbear",
+                    target = "$sshHost:$port",
+                    host = sshHost,
+                    port = port,
+                    injectionMode = InjectionMode.DIRECT,
+                    useTlsWrap = false,
+                    allowInsecure = false,
+                    payloadTemplate = ""
+                )
+            }
+            SlowDnsExperimentalParser.parsePorts(exp.portsOpenSsh).forEach { port ->
+                candidates += ExperimentalSweepCandidate.SshDirect(
+                    key = "openssh:$port",
+                    method = "OpenSSH",
+                    target = "$sshHost:$port",
+                    host = sshHost,
+                    port = port,
+                    injectionMode = InjectionMode.DIRECT,
+                    useTlsWrap = false,
+                    allowInsecure = false,
+                    payloadTemplate = ""
+                )
+            }
+        }
+
+        val fp = exp.computeFingerprint()
+        val savedWinnerKey = exp.lastWinningCandidateKey.trim()
+        if (savedWinnerKey.isNotEmpty() && exp.lastWinningFingerprint == fp) {
+            val winnerIdx = candidates.indexOfFirst { it.key == savedWinnerKey }
+            if (winnerIdx > 0) {
+                val winner = candidates.removeAt(winnerIdx)
+                candidates.add(0, winner)
+            }
+        }
+
+        return candidates
+    }
+
+    private fun connectSlowDnsExperimentalSweep(
+        mirageSettings: MirageSettings,
+        forceReconnect: Boolean = false,
+        initialStatusNote: String? = null
+    ) {
+        if (!forceReconnect && isPrimarySessionActiveOrConnecting(mirageSettings)) {
+            updateNotification()
+            return
+        }
+        shieldRefreshJob?.cancel()
+        shieldRefreshJob = null
+        val previousConnectionJob = connectionJob
+        previousConnectionJob?.cancel()
+        val attemptToken = ++connectionAttemptSeq
+        activeStandaloneIdentity = null
+        activeConnectionIdentity = null
+        activeMirageSettings = mirageSettings
+
+        val exp = mirageSettings.slowDnsExperimentalConfig
+        val hostLabel = exp.host.trim().ifBlank { exp.hostSlowDns.trim() }.ifBlank { "SlowDNS Experimental" }
+
+        connectionJob = serviceScope.launch {
+            val settings = vault.getSettings()
+            val mtu = if (settings.mtu == VpnSettings.ALT_MTU) VpnSettings.ALT_MTU else VpnSettings.DEFAULT_MTU
+            val sweepLogs = ArrayList<String>(SLOWDNS_EXP_MAX_LOG_LINES)
+
+            fun appendLog(line: String, activeCandidate: String? = null, note: String? = null) {
+                if (sweepLogs.size >= SLOWDNS_EXP_MAX_LOG_LINES) {
+                    sweepLogs.removeAt(0)
+                }
+                sweepLogs.add(line)
+                _mirageDiagnostics.value = _mirageDiagnostics.value.copy(
+                    sweepInProgress = true,
+                    activeSweepCandidate = activeCandidate ?: _mirageDiagnostics.value.activeSweepCandidate,
+                    sweepLogs = sweepLogs.toList(),
+                    statusNote = note ?: line
+                )
+            }
+
+            _runtimeState.value = VpnRuntimeState(
+                state = VpnTunnelState.CONNECTING,
+                accessProtocol = MirageAccessProtocol.SLOWDNS,
+                serverName = hostLabel,
+                fallbackNote = initialStatusNote ?: "Preparing SlowDNS Experimental sweep…",
+                errorMessage = null
+            )
+            _mirageDiagnostics.value = MirageDiagnosticsState(
+                accessProtocol = MirageAccessProtocol.SLOWDNS,
+                transportLabel = "SlowDNS Exp",
+                socks5Status = MirageComponentStatus.STARTING,
+                mapDnsStatus = MirageComponentStatus.OFF,
+                statusNote = "Preparing SlowDNS Experimental sweep…",
+                sweepInProgress = true,
+                activeSweepCandidate = null,
+                sweepLogs = emptyList()
+            )
+            updateNotification()
+
+            try {
+                val user = exp.username.trim()
+                val pass = exp.password
+                if (user.isEmpty() || pass.isEmpty()) {
+                    throw IllegalArgumentException("Username and Password are required for SlowDNS Experimental")
+                }
+
+                val candidates = buildExperimentalSweepCandidates(exp)
+                if (candidates.isEmpty()) {
+                    throw IllegalArgumentException(
+                        "Enter either valid DNSTT settings (Nameserver + 64-hex Pub Key) or Host with SSH/WS/SSL ports"
+                    )
+                }
+
+                val badVpnPorts = SlowDnsExperimentalParser.parsePorts(exp.portsBadVpnUdp)
+                    .ifEmpty { listOf(TunnelCoreConfig.DEFAULT_UDPGW_PRIMARY_PORT, TunnelCoreConfig.DEFAULT_UDPGW_FALLBACK_PORT) }
+
+                var winnerCandidate: ExperimentalSweepCandidate? = null
+                var winnerSession: com.jcraft.jsch.Session? = null
+                var activeUdpgwPort: Int? = null
+
+                withContext(Dispatchers.IO) {
+                    previousConnectionJob?.join()
+                    teardownTunnelResources()
+                    antiKillController.acquireAll()
+
+                    val sweepStartMs = SystemClock.elapsedRealtime()
+                    var triedCount = 0
+                    var timedOutBySweepCap = false
+
+                    val resolvedNsIp: String? = run {
+                        val nsHost = exp.hostSlowDns.trim().trimEnd('.')
+                        val fallbackHost = exp.host.trim()
+                        val directNs = runCatching {
+                            if (nsHost.isNotEmpty()) InetAddress.getByName(nsHost).hostAddress else null
+                        }.getOrNull()
+                        directNs?.takeIf { it.isNotBlank() } ?: runCatching {
+                            if (fallbackHost.isNotEmpty()) InetAddress.getByName(fallbackHost).hostAddress else null
+                        }.getOrNull() ?: nsHost.ifEmpty { fallbackHost }.ifEmpty { null }
+                    }
+
+                    val fp = exp.computeFingerprint()
+                    val replayingSavedWinner =
+                        exp.lastWinningFingerprint == fp &&
+                            exp.lastWinningCandidateKey.isNotBlank() &&
+                            candidates.firstOrNull()?.key == exp.lastWinningCandidateKey
+                    if (replayingSavedWinner) {
+                        appendLog("Trying saved winner first: ${candidates.first().method} (${candidates.first().target})")
+                    }
+
+                    for ((index, rawCandidate) in candidates.withIndex()) {
+                        if (!isActive || connectionAttemptSeq != attemptToken) {
+                            throw CancellationException("SlowDNS Experimental sweep cancelled")
+                        }
+                        val elapsedSweepMs = SystemClock.elapsedRealtime() - sweepStartMs
+                        if (elapsedSweepMs >= SLOWDNS_EXP_SWEEP_TOTAL_CAP_MS) {
+                            timedOutBySweepCap = true
+                            val capSummary = "Sweep time limit (5m) reached after $triedCount/${candidates.size} attempts — stopping sweep."
+                            appendLog(capSummary, activeCandidate = null, note = capSummary)
+                            break
+                        }
+
+                        val candidate = if (rawCandidate is ExperimentalSweepCandidate.Dnstt &&
+                            rawCandidate.isDirectNsPort &&
+                            !resolvedNsIp.isNullOrBlank()
+                        ) {
+                            rawCandidate.copy(
+                                target = "$resolvedNsIp:${rawCandidate.dnsPort}",
+                                resolverSpec = "$resolvedNsIp:${rawCandidate.dnsPort}"
+                            )
+                        } else {
+                            rawCandidate
+                        }
+
+                        triedCount++
+                        val stepLabel = "[${index + 1}/${candidates.size}] ${candidate.method} -> ${candidate.target}"
+                        appendLog("Trying $stepLabel…", activeCandidate = "${candidate.method} (${candidate.target})", note = "Trying $stepLabel")
+                        withContext(Dispatchers.Main) {
+                            _runtimeState.value = _runtimeState.value.copy(fallbackNote = "Trying $stepLabel…")
+                            updateNotification()
+                        }
+
+                        val attemptStartMs = SystemClock.elapsedRealtime()
+                        val attemptResult: Result<com.jcraft.jsch.Session> = when (candidate) {
+                            is ExperimentalSweepCandidate.Dnstt -> {
+                                val dnsttCfg = SlowDnsPreviewConfig(
+                                    nameserverDomain = exp.hostSlowDns.trim().trimEnd('.'),
+                                    resolverIp = candidate.resolverSpec,
+                                    publicKeyHex = exp.pubKey.trim()
+                                )
+                                val dnsttStart = slowDnsAdapter.startWithConfig(dnsttCfg) { sock -> protect(sock) }
+                                if (dnsttStart.isFailure) {
+                                    Result.failure(dnsttStart.exceptionOrNull() ?: IllegalStateException("DNSTT start failed"))
+                                } else {
+                                    val endpoint = dnsttStart.getOrThrow()
+                                    val chainedCfg = TunnelCoreConfig(
+                                        injectionMode = InjectionMode.DIRECT,
+                                        sshHost = endpoint.host,
+                                        sshPort = endpoint.port,
+                                        sshUsername = user,
+                                        sshPassword = pass,
+                                        useTlsWrap = false
+                                    )
+                                    val hostKeyAlias = "dnstt:${exp.hostSlowDns.trim().lowercase(Locale.US)}"
+                                    mirageSshEngine.connect(
+                                        config = chainedCfg,
+                                        hostKeyAlias = hostKeyAlias,
+                                        connectTimeoutMs = SLOWDNS_EXP_DNSTT_SSH_TIMEOUT_MS
+                                    ) { sock -> protect(sock) }
+                                }
+                            }
+                            is ExperimentalSweepCandidate.SshDirect -> {
+                                val sshCfg = TunnelCoreConfig(
+                                    injectionMode = candidate.injectionMode,
+                                    sshHost = candidate.host,
+                                    sshPort = candidate.port,
+                                    sshUsername = user,
+                                    sshPassword = pass,
+                                    bugHost = candidate.host,
+                                    useTlsWrap = candidate.useTlsWrap,
+                                    allowInsecure = candidate.allowInsecure,
+                                    payload = candidate.payloadTemplate
+                                )
+                                mirageSshEngine.connect(
+                                    config = sshCfg,
+                                    connectTimeoutMs = SLOWDNS_EXP_DIRECT_TIMEOUT_MS
+                                ) { sock -> protect(sock) }
+                            }
+                        }
+
+                        val attemptElapsedMs = SystemClock.elapsedRealtime() - attemptStartMs
+                        if (attemptResult.isSuccess) {
+                            winnerCandidate = candidate
+                            winnerSession = attemptResult.getOrNull()
+                            appendLog(
+                                "✓ ${candidate.method} -> ${candidate.target} connected (${attemptElapsedMs}ms)",
+                                activeCandidate = "${candidate.method} (${candidate.target})",
+                                note = "Connected via ${candidate.method} (${candidate.target})"
+                            )
+                            break
+                        } else {
+                            val errReason = attemptResult.exceptionOrNull()?.message?.lineSequence()?.firstOrNull()
+                                ?.take(90)
+                                ?.ifBlank { "failed" }
+                                ?: "failed"
+                            appendLog(
+                                "✗ ${candidate.method} -> ${candidate.target}: $errReason (${attemptElapsedMs}ms)",
+                                activeCandidate = null
+                            )
+                            runCatching { mirageSshEngine.disconnect() }
+                            runCatching { slowDnsAdapter.stop() }
+                        }
+                    }
+
+                    val winner = winnerCandidate
+                    val session = winnerSession
+                    if (winner == null || session == null) {
+                        val failMsg = if (timedOutBySweepCap) {
+                            "SlowDNS Experimental sweep stopped at 5m limit ($triedCount/${candidates.size} tried) — no working transport found."
+                        } else {
+                            "All $triedCount SlowDNS Experimental candidates failed."
+                        }
+                        throw IllegalStateException(failMsg)
+                    }
+
+                    val currentMirage = vault.getMirageSettings()
+                    val updatedExp = currentMirage.slowDnsExperimentalConfig.copy(
+                        lastWinningCandidateKey = winner.key,
+                        lastWinningFingerprint = currentMirage.slowDnsExperimentalConfig.computeFingerprint()
+                    )
+                    val updatedMirage = currentMirage.copy(slowDnsExperimentalConfig = updatedExp)
+                    vault.saveMirageSettings(updatedMirage)
+                    activeMirageSettings = updatedMirage
+
+                    withContext(Dispatchers.Main) {
+                        _runtimeState.value = _runtimeState.value.copy(
+                            fallbackNote = "Probing BadVPN UDPGW (${badVpnPorts.joinToString(",")})…"
+                        )
+                        updateNotification()
+                    }
+                    activeUdpgwPort = udpgwClient.connectWithPortList(session = session, ports = badVpnPorts)
+                    val tcpOnlyFallback = activeUdpgwPort == null
+                    appendLog(
+                        if (activeUdpgwPort != null) "UDPGW active on port $activeUdpgwPort"
+                        else "UDPGW (${badVpnPorts.joinToString(",")}) unreachable — TCP Only",
+                        activeCandidate = "${winner.method} (${winner.target})"
+                    )
+
+                    val socks5 = LocalSocks5Server(
+                        bindHost = "127.0.0.1",
+                        bindPort = 1080,
+                        openDirectTcpIp = { targetHost, targetPort ->
+                            mirageSshEngine.openDirectTcpIp(targetHost, targetPort)
+                        },
+                        udpgwClient = udpgwClient
+                    )
+                    socks5.start()
+                    synchronized(teardownLock) {
+                        if (connectionAttemptSeq != attemptToken) {
+                            socks5.stop()
+                            throw CancellationException("SlowDNS Experimental attempt superseded")
+                        }
+                        localSocks5Server = socks5
+                    }
+
+                    val tunMode = if (winner is ExperimentalSweepCandidate.Dnstt) {
+                        ActiveTunMode.SLOWDNS_SSH
+                    } else {
+                        ActiveTunMode.TUNNEL_CORE
+                    }
+                    val tunPfd = establishMirageTunInterface("Mirage SlowDNS Exp", settings, mtu)
+                    synchronized(teardownLock) {
+                        if (connectionAttemptSeq != attemptToken) {
+                            closePfdSafely(tunPfd, "slowdns_exp_superseded_tun")
+                            throw CancellationException("SlowDNS Experimental attempt superseded")
+                        }
+                        activeTunMode = tunMode
+                    }
+                    Tun2SocksBridge.start(
+                        context = this@SanctumVpnService,
+                        tunPfd = tunPfd,
+                        mtu = mtu,
+                        enableUdp = (activeUdpgwPort != null),
+                        enableMapDns = true
+                    ).getOrThrow()
+                }
+
+                val winner = winnerCandidate!!
+                val tunMode = if (winner is ExperimentalSweepCandidate.Dnstt) {
+                    ActiveTunMode.SLOWDNS_SSH
+                } else {
+                    ActiveTunMode.TUNNEL_CORE
+                }
+                val activeLabel = "${winner.method} (${winner.target})"
+                val summaryNote = if (activeUdpgwPort != null) {
+                    "$activeLabel • UDPGW $activeUdpgwPort"
+                } else {
+                    "$activeLabel • TCP Only"
+                }
+
+                _mirageDiagnostics.value = _mirageDiagnostics.value.copy(
+                    transportLabel = winner.method,
+                    socks5Status = MirageComponentStatus.READY,
+                    mapDnsStatus = MirageComponentStatus.ACTIVE,
+                    activeUdpgwPort = activeUdpgwPort,
+                    udpgwTcpOnlyFallback = activeUdpgwPort == null,
+                    statusNote = summaryNote,
+                    sweepInProgress = false,
+                    activeSweepCandidate = activeLabel,
+                    sweepLogs = sweepLogs.toList()
+                )
+                _runtimeState.value = _runtimeState.value.copy(
+                    state = VpnTunnelState.CONNECTED,
+                    accessProtocol = MirageAccessProtocol.SLOWDNS,
+                    serverName = "$hostLabel (${winner.method})",
+                    activeUdpgwPort = activeUdpgwPort,
+                    connectedAtMs = System.currentTimeMillis(),
+                    fallbackNote = summaryNote,
+                    errorMessage = null
+                )
+                startMirageWatchers(attemptToken = attemptToken, mode = tunMode)
+                updateNotification()
+            } catch (e: CancellationException) {
+                if (connectionAttemptSeq == attemptToken) {
+                    activeMirageSettings = null
+                    withContext(Dispatchers.IO) { teardownTunnelResources() }
+                    _mirageDiagnostics.value = _mirageDiagnostics.value.copy(
+                        sweepInProgress = false,
+                        activeSweepCandidate = null,
+                        sweepLogs = sweepLogs.toList() + "Sweep cancelled by user"
+                    )
+                }
+                throw e
+            } catch (e: Exception) {
+                if (connectionAttemptSeq == attemptToken) {
+                    activeMirageSettings = null
+                    withContext(Dispatchers.IO) { teardownTunnelResources() }
+                    val msg = e.message ?: "SlowDNS Experimental sweep failed"
+                    _runtimeState.value = _runtimeState.value.copy(
+                        state = VpnTunnelState.ERROR,
+                        errorMessage = msg
+                    )
+                    _mirageDiagnostics.value = _mirageDiagnostics.value.copy(
+                        accessProtocol = MirageAccessProtocol.SLOWDNS,
+                        transportLabel = "SlowDNS Exp",
+                        socks5Status = MirageComponentStatus.ERROR,
+                        mapDnsStatus = MirageComponentStatus.ERROR,
+                        statusNote = msg,
+                        sweepInProgress = false,
+                        activeSweepCandidate = null,
+                        sweepLogs = sweepLogs.toList()
                     )
                     updateNotification()
                 }

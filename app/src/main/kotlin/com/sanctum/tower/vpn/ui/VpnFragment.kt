@@ -88,6 +88,7 @@ class VpnFragment : MainFragment() {
     private var pendingPrepareAction = PendingVpnPrepareAction.CONNECT_VPN
     private var activeTabIndex = 0
     private var lastNavTime = 0L
+    private var draftFlushProvider: (() -> MirageSettings)? = null
 
     private val vpnPrepareLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -151,6 +152,9 @@ class VpnFragment : MainFragment() {
     private fun handleConnectClick() {
         val ctx = context ?: return
         if (!isAdded) return
+        draftFlushProvider?.invoke()?.let { flushed ->
+            vault.saveMirageSettings(flushed)
+        }
         if (SanctumVpnService.isAnotherVpnActive(ctx)) {
             val hostActivity = super.getActivity() ?: return
             val conflictName = getString(R.string.vpn_conflict_proton_app)
@@ -394,12 +398,21 @@ class VpnFragment : MainFragment() {
                             settings = settings,
                             mirageSettings = mirageSettings,
                             profiles = profiles,
-                            onConnectClick = onConnectClick,
+                            onConnectClick = {
+                                draftFlushProvider?.invoke()?.let { flushed ->
+                                    mirageSettings = flushed
+                                    vault.saveMirageSettings(flushed)
+                                }
+                                onConnectClick()
+                            },
                             onDisconnectClick = onDisconnectClick,
                             onOpenSystemVpnSettings = onOpenSystemVpnSettings,
                             onMirageSettingsChange = { updated ->
                                 mirageSettings = updated
                                 vault.saveMirageSettings(updated)
+                            },
+                            onRegisterDraftFlush = { provider ->
+                                draftFlushProvider = provider
                             },
                             onCountrySelected = { code ->
                                 val updated = settings.copy(selectedCountry = code, selectedProfileId = null)
@@ -476,6 +489,7 @@ class VpnFragment : MainFragment() {
         onDisconnectClick: () -> Unit,
         onOpenSystemVpnSettings: () -> Unit,
         onMirageSettingsChange: (MirageSettings) -> Unit,
+        onRegisterDraftFlush: (((() -> MirageSettings))?) -> Unit,
         onCountrySelected: (String) -> Unit,
         onProfileSelected: (String) -> Unit,
         onImportConfClick: () -> Unit,
@@ -551,12 +565,13 @@ class VpnFragment : MainFragment() {
             item {
                 CollapsibleCoreParametersCard(
                     settings = mirageSettings,
+                    diagnostics = mirageDiagnostics,
+                    onCancelSweep = onDisconnectClick,
+                    onRegisterDraftFlush = onRegisterDraftFlush,
                     onSaveSettings = { updated ->
                         onMirageSettingsChange(updated)
                         if (updated.accessProtocol == MirageAccessProtocol.XRAY) {
                             SanctumVpnService.reloadXrayIfActive(context)
-                        } else {
-                            HUI.showToast(R.string.mirage_params_saved)
                         }
                     }
                 )
@@ -919,14 +934,17 @@ class VpnFragment : MainFragment() {
                         )
                     }
 
-                    if (isConnected) {
+                    if (isConnected || isConnecting) {
                         OutlinedButton(
                             onClick = onDisconnectClick,
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.danger),
                             border = BorderStroke(1.dp, colors.danger.copy(alpha = 0.5f))
                         ) {
                             Text(
-                                text = stringResource(R.string.oneclick_vpn_disconnect),
+                                text = stringResource(
+                                    if (isConnecting) R.string.sanctum_tap_start_cancel
+                                    else R.string.oneclick_vpn_disconnect
+                                ),
                                 maxLines = 1,
                                 softWrap = false,
                                 overflow = TextOverflow.Ellipsis
@@ -941,8 +959,7 @@ class VpnFragment : MainFragment() {
                             )
                         ) {
                             Text(
-                                text = if (isConnecting) stringResource(R.string.oneclick_vpn_status_connecting)
-                                else stringResource(R.string.oneclick_vpn_connect),
+                                text = stringResource(R.string.oneclick_vpn_connect),
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
                                 softWrap = false,
@@ -966,8 +983,16 @@ class VpnFragment : MainFragment() {
                     MirageAccessProtocol.BYEDPI -> stringResource(R.string.mirage_proto_byedpi)
                     MirageAccessProtocol.TUNNEL_CORE -> mirageSettings.tunnelCoreConfig.sshHost
                         .ifBlank { stringResource(R.string.mirage_proto_tunnel_core) }
-                    MirageAccessProtocol.SLOWDNS -> mirageSettings.slowDnsPreviewConfig.nameserverDomain
-                        .ifBlank { stringResource(R.string.mirage_proto_slowdns) }
+                    MirageAccessProtocol.SLOWDNS -> {
+                        if (mirageSettings.slowDnsMode == SlowDnsMode.EXPERIMENTAL) {
+                            mirageSettings.slowDnsExperimentalConfig.host
+                                .ifBlank { mirageSettings.slowDnsExperimentalConfig.hostSlowDns }
+                                .ifBlank { stringResource(R.string.mirage_proto_slowdns) }
+                        } else {
+                            mirageSettings.slowDnsPreviewConfig.nameserverDomain
+                                .ifBlank { stringResource(R.string.mirage_proto_slowdns) }
+                        }
+                    }
                     MirageAccessProtocol.XRAY -> mirageSettings.activeXrayProfile()?.displayName()
                         ?: stringResource(R.string.mirage_proto_xray)
                     MirageAccessProtocol.WIREGUARD -> when {
