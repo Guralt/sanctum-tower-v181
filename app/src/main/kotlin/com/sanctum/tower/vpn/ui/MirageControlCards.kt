@@ -382,7 +382,7 @@ fun CollapsibleCoreParametersCard(
         )
     }
 
-    val latestFlusher by rememberUpdatedState(::buildFlushedMirageSettings)
+    val latestFlusher by rememberUpdatedState<() -> MirageSettings>({ buildFlushedMirageSettings() })
     DisposableEffect(Unit) {
         onRegisterDraftFlush { latestFlusher() }
         onDispose {
