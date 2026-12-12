@@ -32,14 +32,13 @@ object Tun2SocksBridge {
     fun ensureLoaded(): Boolean {
         if (librariesLoaded) return true
         return try {
-            System.loadLibrary("hev-socks5-tunnel")
             System.loadLibrary("tun2socks")
             librariesLoaded = true
             loadError = null
             true
         } catch (t: UnsatisfiedLinkError) {
-            loadError = t.message ?: "Unable to load tun2socks native libraries"
-            Log.e(TAG, "Failed loading native tun2socks libraries: $loadError", t)
+            loadError = t.message ?: "Unable to load tun2socks native library"
+            Log.e(TAG, "Failed loading native tun2socks library: $loadError", t)
             false
         }
     }

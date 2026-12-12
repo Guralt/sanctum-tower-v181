@@ -1,3 +1,5 @@
 -keep class com.sanctum.tower.shizuku.server.** { *; }
+-dontwarn android.app.IProcessObserver
+-dontwarn android.app.IProcessObserver$Stub
 -dontwarn android.content.IContentProvider
 -dontwarn android.os.ServiceManager

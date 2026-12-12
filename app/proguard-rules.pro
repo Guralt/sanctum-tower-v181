@@ -56,9 +56,13 @@
 # Mirage Dual-Mode JNI bridge (hev-socks5-tunnel)
 -keep class com.sanctum.tower.vpn.engine.Tun2SocksBridge { *; }
 
-# Sanctum Tower embedded daemon (JNI pairing, binder AIDL, server main reflection)
+# Sanctum Tower embedded daemon (JNI pairing, binder AIDL, server main reflection & hidden-API stubs)
 -keep class com.sanctum.tower.daemon.adb.PairingContext { *; }
 -keep class rikka.shizuku.** { *; }
 -keep class moe.shizuku.** { *; }
 -keep class com.sanctum.tower.shizuku.server.** { *; }
+-dontwarn android.app.IProcessObserver
+-dontwarn android.app.IProcessObserver$Stub
+-dontwarn android.content.IContentProvider
+-dontwarn android.os.ServiceManager
 
