@@ -340,6 +340,7 @@ static int switch_cgroup(bool system_uid) {
     return 0;
 }
 
+static int s_existing_count = 0;
 static int s_killed_count = 0;
 
 static std::string package_from_path(const char *path) {
@@ -463,14 +464,14 @@ int main(int argc, char *argv[]) {
     printf("info: checking for existing server processes...\n");
     fflush(stdout);
 
-    int existing_count = 0;
-    foreach_proc([&](pid_t pid) {
+    s_existing_count = 0;
+    foreach_proc([](pid_t pid) {
         if (pid == getpid()) return;
         if (!is_shizuku_server(pid, SERVER_NAME)) return;
-        existing_count++;
+        s_existing_count++;
     });
 
-    if (existing_count == 1 && !force_restart &&
+    if (s_existing_count == 1 && !force_restart &&
         try_reattach_existing_server(s_server_version.c_str())) {
         info("info: existing server re-delivered binder cleanly (idempotent)\n");
         info("info: shizuku_starter exit with 0\n");
