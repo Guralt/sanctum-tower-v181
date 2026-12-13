@@ -571,7 +571,7 @@ object SanctumTowerManager {
             !recordedStartedWith.isNullOrBlank() -> recordedStartedWith
             serverUid == 0 -> "Root / su"
             serverUid == 2000 -> "ADB / Wireless debugging"
-            else -> "Embedded daemon"
+            else -> "Embedded Shaqed"
         }
 
         val recordedTransport = prefs.getString(KEY_TRANSPORT, null)

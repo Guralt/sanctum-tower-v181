@@ -173,7 +173,7 @@ class DaemonPtyService : Service() {
             val appOut = ParcelFileDescriptor.AutoCloseOutputStream(stdoutPipe)
             runCatching {
                 val priv = if (Process.myUid() == 0) "root" else "adb"
-                val banner = "[Veritas] Daemon shell active ($priv, uid=${Process.myUid()}) | rish: /data/data/com.termux/files/usr/bin/rish\r\n"
+                val banner = "[Veritas] Shaqed shell active ($priv, uid=${Process.myUid()}) | rish: /data/data/com.termux/files/usr/bin/rish\r\n"
                 appOut.write(banner.toByteArray(Charsets.UTF_8))
                 appOut.flush()
             }
@@ -221,7 +221,7 @@ class DaemonPtyService : Service() {
             val appOut = ParcelFileDescriptor.AutoCloseOutputStream(stdoutPipe)
             runCatching {
                 val priv = if (Process.myUid() == 0) "root" else "adb"
-                val banner = "[Veritas] Daemon shell active ($priv, uid=${Process.myUid()}) | rish: /data/data/com.termux/files/usr/bin/rish\r\n"
+                val banner = "[Veritas] Shaqed shell active ($priv, uid=${Process.myUid()}) | rish: /data/data/com.termux/files/usr/bin/rish\r\n"
                 appOut.write(banner.toByteArray(Charsets.UTF_8))
                 appOut.flush()
             }

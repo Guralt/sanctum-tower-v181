@@ -46,10 +46,10 @@
     <string name="mode_su_stop">Root - Force Stop</string>
     <string name="mode_su_disable">Root - Disable</string>
     <string name="mode_su_suspend">Root - Suspend</string>
-    <string name="mode_shizuku_stop">Daemon - Force Stop</string>
-    <string name="mode_shizuku_disable">Daemon - Disable</string>
-    <string name="mode_shizuku_hide">Daemon - Hide</string>
-    <string name="mode_shizuku_suspend">Daemon - Suspend</string>
+    <string name="mode_shizuku_stop">Shaqed - Force Stop</string>
+    <string name="mode_shizuku_disable">Shaqed - Disable</string>
+    <string name="mode_shizuku_hide">Shaqed - Hide</string>
+    <string name="mode_shizuku_suspend">Shaqed - Suspend</string>
     <string name="mode_privapp_stop">System App - Force Stop</string>
     <string name="mode_privapp_disable">System App - Disable</string>
     <string name="title_set_owner">Set Device Owner</string>
@@ -100,7 +100,7 @@
     <string name="msg_crash_logs_cleared">Crash logs cleared</string>
     <string name="action_share">Share</string>
     <string name="action_clear">Clear</string>
-    <string name="msg_help_plain">Select a working mode to freeze or unfreeze apps (Disable, Hide, Suspend on Android 7.0+, or Uninstall/Reinstall via Daemon or Root). Apps frozen in one mode should be unfrozen in the same mode.</string>
+    <string name="msg_help_plain">Select a working mode to freeze or unfreeze apps (Disable, Hide, Suspend on Android 7.0+, or Uninstall/Reinstall via Shaqed or Root). Apps frozen in one mode should be unfrozen in the same mode.</string>
     <string name="tap_to_select">Tap to multiselect</string>
     <string name="filter_by">Filter</string>
     <string name="filter_user_apps">User</string>
@@ -114,7 +114,7 @@
     <string name="permission_denied">Permission denied</string>
     <string name="app_not_installed">App not installed</string>
     <string name="activity_not_found">Launch activity not found</string>
-    <string name="shizuku_missing">Daemon missing :(</string>
+    <string name="shizuku_missing">Shaqed missing :(</string>
     <string name="operation_failed">Operation failed: %s</string>
     <string name="msg_selected">Selected: %s</string>
     <string name="msg_exported">Exported: %s</string>
@@ -171,7 +171,7 @@
     <string name="xposed_description">Allow scoped apps to launch suspended apps</string>
     <string name="mode_island_hide">Island/Insular - Hide</string>
     <string name="mode_island_suspend">Island/Insular - Suspend</string>
-    <string name="shizuku_hide_adb">Daemon is running as adb. To hide apps, please restart the daemon with root.</string>
+    <string name="shizuku_hide_adb">Shaqed is running as adb. To hide apps, please restart Shaqed with root.</string>
     <string name="command">Command</string>
     <string name="tag">Tag</string>
     <string name="freeze_system_app">Freezing or uninstalling system applications may cause the device to bootloop. Make sure you know what you are doing and backup your data in advance or use recovery that supports file management.</string>
@@ -229,10 +229,10 @@
     <string name="perm_defining_package_format">Package: %s</string>
     <string name="perm_readonly_badge">Read-only</string>
     <string name="perm_readonly_title">Read-only Mode</string>
-    <string name="perm_uses_readonly_banner">Daemon, Root, or Device Owner privilege is required to toggle runtime permissions.</string>
-    <string name="perm_appops_readonly_banner">Daemon or Root privilege is required to inspect all live AppOps and toggle modes.</string>
+    <string name="perm_uses_readonly_banner">Shaqed, Root, or Device Owner privilege is required to toggle runtime permissions.</string>
+    <string name="perm_appops_readonly_banner">Shaqed or Root privilege is required to inspect all live AppOps and toggle modes.</string>
     <string name="perm_owner_banner_title">Device Owner Mode</string>
-    <string name="perm_owner_banner">Runtime permissions can be toggled directly. Modifying AppOps still requires Daemon or Root privilege.</string>
+    <string name="perm_owner_banner">Runtime permissions can be toggled directly. Modifying AppOps still requires Shaqed or Root privilege.</string>
     <string name="perm_empty_declared">No permissions declared by this app</string>
     <string name="perm_empty_permissions">No requested permissions declared</string>
     <string name="perm_empty_appops">No AppOps entries available</string>
@@ -257,7 +257,7 @@
     <string name="appop_meta_accept_time">Accept time: %s</string>
     <string name="appop_meta_controlled_by">Controlled by %s</string>
     <string name="perm_privapp_banner_title">Privileged App Mode</string>
-    <string name="perm_privapp_banner">AppOps can be toggled. Runtime permissions still require Daemon, Root, or Device Owner.</string>
+    <string name="perm_privapp_banner">AppOps can be toggled. Runtime permissions still require Shaqed, Root, or Device Owner.</string>
     <string name="inspector_search_hint">Filter current tab…</string>
     <string name="inspector_clear_search">Clear filter</string>
     <string name="empty_search_results">No matching items</string>
@@ -280,9 +280,9 @@
     <string name="rule_badge_forced_enabled">Forced Enabled</string>
     <string name="rule_tier_root_ifw">Root active • Default: Intent Firewall (IFW)</string>
     <string name="rule_tier_pm_only">Non-root • Tier 1: PackageManager Disable</string>
-    <string name="rule_tier_readonly">Read-only • Daemon or Root required</string>
+    <string name="rule_tier_readonly">Read-only • Shaqed or Root required</string>
     <string name="rule_tier_self_protected">Sanctum Tower itself cannot have components blocked</string>
-    <string name="rule_readonly_banner">Daemon, Root, or Privileged System mode is required to toggle components.</string>
+    <string name="rule_readonly_banner">Shaqed, Root, or Privileged System mode is required to toggle components.</string>
     <string name="rule_self_protected_banner">Sanctum Tower protects its own components from being blocked to prevent lockouts.</string>
     <string name="rule_block_confirm_title">Block component?</string>
     <string name="rule_block_confirm_message">%1$s (%2$s)\n\nMethod: %3$s\n\nWarning: Disabling an essential component can crash the target app on launch or boot. You can recover anytime using Reset All Components.</string>
@@ -321,9 +321,9 @@
     <string name="running_filter_user_only">User apps only</string>
     <string name="running_search_hint">Search apps, packages, or PID…</string>
     <string name="running_readonly_title">Limited Process Visibility</string>
-    <string name="running_readonly_banner">Daemon, Root, or System App privilege is required to view all running apps and stop background processes.</string>
+    <string name="running_readonly_banner">Shaqed, Root, or System App privilege is required to view all running apps and stop background processes.</string>
     <string name="running_priv_root">Root</string>
-    <string name="running_priv_shizuku">Daemon</string>
+    <string name="running_priv_shizuku">Shaqed</string>
     <string name="running_priv_privapp">Privileged</string>
     <string name="running_priv_readonly">Read-only</string>
     <string name="running_non_app_badge">Native</string>
@@ -416,14 +416,14 @@
     <!-- Part A: Inspector Uninstall -->
     <string name="inspector_uninstall_confirm_title">Uninstall app?</string>
     <string name="inspector_uninstall_confirm_message">%1$s (%2$s)\n\nUninstalling will permanently remove this application and its app data.</string>
-    <string name="uninstall_reason_system_mode">System app uninstall requires Root or Daemon</string>
+    <string name="uninstall_reason_system_mode">System app uninstall requires Root or Shaqed</string>
     <string name="uninstall_reason_root_required">Requires Root access to uninstall</string>
     <string name="uninstall_reason_shizuku_required">Requires Sanctum Tower permission to uninstall</string>
-    <string name="uninstall_reason_shizuku_not_running">Sanctum Tower daemon is not running — start it via Wireless Debugging or ADB, then come back here.</string>
-    <string name="uninstall_reason_shizuku_permission_denied">Sanctum Tower permission not granted — allow Sanctum Tower in the Daemon panel.</string>
+    <string name="uninstall_reason_shizuku_not_running">Sanctum Tower Shaqed is not running — start it via Wireless Debugging or ADB, then come back here.</string>
+    <string name="uninstall_reason_shizuku_permission_denied">Sanctum Tower permission not granted — allow Sanctum Tower in the Shaqed Staff panel.</string>
     <string name="uninstall_reason_owner_required">Device Owner is not active</string>
     <string name="uninstall_reason_dhizuku_required">Dhizuku permission is not granted</string>
-    <string name="reinstall_reason_mode_required">Reinstall requires Root or Daemon working mode</string>
+    <string name="reinstall_reason_mode_required">Reinstall requires Root or Shaqed working mode</string>
     <string name="reinstall_success">Reinstalled %1$s</string>
 
     <!-- Phase 10: One-Click Operations -->
@@ -441,15 +441,15 @@
 
     <string name="oneclick_trim_caches_title">Trim Caches for All Apps</string>
     <string name="oneclick_trim_caches_desc">Clears internal &amp; external application cache directories without touching user data.</string>
-    <string name="oneclick_trim_caches_unavailable_mode">Clearing other apps\' caches requires Daemon or Root working mode</string>
-    <string name="oneclick_trim_caches_unavailable_shizuku">Requires Daemon running with permission granted</string>
+    <string name="oneclick_trim_caches_unavailable_mode">Clearing other apps\' caches requires Shaqed or Root working mode</string>
+    <string name="oneclick_trim_caches_unavailable_shizuku">Requires Shaqed running with permission granted</string>
     <string name="oneclick_trim_caches_unavailable_root">Requires active Root access</string>
 
     <string name="oneclick_freeze_non_whitelisted_title">Freeze All Non-Whitelisted Apps</string>
     <string name="oneclick_freeze_non_whitelisted_desc">Freezes all unfrozen eligible apps except your whitelist, critical system packages, foreground app, and Sanctum Tower.</string>
     <string name="oneclick_freeze_unavailable_idle">Select a working mode in Settings first</string>
-    <string name="oneclick_freeze_unavailable_shizuku">Requires Daemon running with permission granted</string>
-    <string name="oneclick_freeze_unavailable_shizuku_root">Daemon Hide mode requires Daemon running as Root</string>
+    <string name="oneclick_freeze_unavailable_shizuku">Requires Shaqed running with permission granted</string>
+    <string name="oneclick_freeze_unavailable_shizuku_root">Shaqed Hide mode requires Shaqed running as Root</string>
     <string name="oneclick_freeze_unavailable_root">Requires active Root access</string>
     <string name="oneclick_freeze_unavailable_owner">Device Owner is not active</string>
     <string name="oneclick_freeze_unavailable_dhizuku">Requires active Dhizuku permission</string>
@@ -458,7 +458,7 @@
 
     <string name="oneclick_force_stop_title">Force Stop All Background User Apps</string>
     <string name="oneclick_force_stop_desc">Force-stops idle background user apps while excluding your whitelist, active foreground apps, system packages, and Sanctum Tower.</string>
-    <string name="oneclick_force_stop_unavailable_mode">Force Stop requires Daemon, Root, or Privileged App mode</string>
+    <string name="oneclick_force_stop_unavailable_mode">Force Stop requires Shaqed, Root, or Privileged App mode</string>
 
     <string name="oneclick_confirm_title">Run %1$s?</string>
     <string name="oneclick_confirm_message">This will process %1$d apps.\n\nExcluded safely:\n• Sanctum Tower itself\n• %2$d whitelisted apps\n• %3$d critical / protected system packages\n• %4$d currently foreground apps\n• %5$d filtered system or already-processed apps</string>
@@ -1406,18 +1406,18 @@
     <string name="termux_action_shizuku_shell">Elevated shell</string>
     <string name="termux_session_shizuku_label">Elevated shell</string>
     <string name="termux_session_shizuku_badge">Elevated</string>
-    <string name="shizuku_error_server_not_running">Sanctum Tower daemon is not running. Pull up the bottom navigator center handle and start it via Wireless Debugging or ADB.</string>
+    <string name="shizuku_error_server_not_running">Sanctum Tower Shaqed is not running. Pull up the bottom navigator center handle and start it via Wireless Debugging or ADB.</string>
     <string name="shizuku_error_permission_required">Sanctum Tower permission is required for the elevated shell.</string>
-    <string name="shizuku_error_permission_denied">Sanctum Tower permission was denied. Grant access in the Sanctum Tower panel.</string>
-    <string name="shizuku_error_bind_timeout">Timed out connecting to Sanctum Tower privileged daemon service (15s).</string>
+    <string name="shizuku_error_permission_denied">Sanctum Tower permission was denied. Grant access in the Shaqed Staff panel.</string>
+    <string name="shizuku_error_bind_timeout">Timed out connecting to Sanctum Tower privileged Shaqed service (15s).</string>
     <string name="shizuku_error_generic">Failed to start elevated shell: %1$s</string>
-    <string name="shizuku_server_stopped">Sanctum Tower daemon stopped</string>
-    <string name="shizuku_open_manager">Open Sanctum Tower</string>
+    <string name="shizuku_server_stopped">Sanctum Tower Shaqed stopped</string>
+    <string name="shizuku_open_manager">Open Shaqed Staff</string>
     <string name="shizuku_dialog_title">Elevated Shell</string>
     <string name="shizuku_permission_dialog_title">Permission Required</string>
-    <string name="shizuku_not_running_title">Daemon Not Running</string>
-    <string name="shizuku_not_installed_title">Daemon Unavailable</string>
-    <string name="shizuku_not_installed">Sanctum Tower embedded daemon is not running.</string>
+    <string name="shizuku_not_running_title">Shaqed Not Running</string>
+    <string name="shizuku_not_installed_title">Shaqed Unavailable</string>
+    <string name="shizuku_not_installed">Sanctum Tower embedded Shaqed is not running.</string>
     <string name="termux_shizuku_session_ended">Elevated shell ended — %1$s</string>
 
     <!-- v1.81: Neural Transfer (LocalSend-compatible local Wi-Fi transfer) -->
@@ -1479,24 +1479,24 @@
     <string name="documents_root_title">Sanctum Tower</string>
     <string name="documents_root_summary">Veritas</string>
 
-    <!-- v1.90: Sanctum Tower Embedded Daemon -->
-    <string name="sanctum_shizuku_title">Sanctum Tower</string>
-    <string name="sanctum_shizuku_short">Daemon</string>
-    <string name="sanctum_shizuku_pull_hint">Pull up for Sanctum Tower</string>
-    <string name="sanctum_shizuku_header_brand">SANCTUM TOWER</string>
-    <string name="sanctum_shizuku_header_sub">SANCTUM TOWER // EMBEDDED DAEMON</string>
+    <!-- v1.90 / v1.98: Sanctum Tower Embedded Shaqed -->
+    <string name="sanctum_shizuku_title">Shaqed Staff</string>
+    <string name="sanctum_shizuku_short">Shaqed</string>
+    <string name="sanctum_shizuku_pull_hint">Pull up for Shaqed Staff</string>
+    <string name="sanctum_shizuku_header_brand">Shaqed Staff</string>
+    <string name="sanctum_shizuku_header_sub">SANCTUM TOWER // EMBEDDED SHAQED</string>
     <string name="sanctum_shizuku_refresh">Refresh diagnostics</string>
     <string name="sanctum_shizuku_tap_to_start">TAP TO START</string>
     <string name="sanctum_shizuku_tap_to_stop">TAP TO STOP</string>
     <string name="sanctum_shizuku_state_connected">CONNECTED</string>
     <string name="sanctum_shizuku_state_disconnected">DISCONNECTED</string>
-    <string name="sanctum_shizuku_service_running">DAEMON RUNNING</string>
-    <string name="sanctum_shizuku_service_off">DAEMON OFF</string>
+    <string name="sanctum_shizuku_service_running">SHAQED RUNNING</string>
+    <string name="sanctum_shizuku_service_off">SHAQED OFF</string>
     <string name="sanctum_shizuku_pair_btn">Pair Wireless Debugging</string>
     <string name="sanctum_shizuku_connect_btn">Connect Wireless Debugging</string>
     <string name="sanctum_shizuku_pair_dialog_title">Pair Wireless Debugging</string>
     <string name="sanctum_shizuku_pair_dialog_help">Enable Developer Options -> Wireless Debugging -> Pair device with pairing code, then reply from the notification or enter the pairing port and 6-digit code below.</string>
-    <string name="sanctum_shizuku_connect_dialog_title">Connect &amp; Start Daemon</string>
+    <string name="sanctum_shizuku_connect_dialog_title">Connect &amp; Start Shaqed</string>
     <string name="sanctum_shizuku_connect_dialog_help">First start requires one manual Wireless Debugging pairing/connect or USB ADB shell launch. Port values are verified live.</string>
     <string name="sanctum_shizuku_discovered_ports">Discovered Wireless Debugging endpoints:</string>
     <string name="sanctum_shizuku_host_label">Host IP</string>
@@ -1507,8 +1507,8 @@
     <string name="sanctum_shizuku_diagnostics_header">[ DIAGNOSTICS ]</string>
     <string name="sanctum_shizuku_diagnostics_probing">Probing live system state…</string>
     <string name="diag_label_app">App</string>
-    <string name="diag_label_server">Daemon</string>
-    <string name="diag_label_api_version">Daemon version</string>
+    <string name="diag_label_server">Shaqed</string>
+    <string name="diag_label_api_version">Shaqed version</string>
     <string name="diag_label_uid">UID</string>
     <string name="diag_label_permission">Permission</string>
     <string name="diag_label_ladb">Wireless ADB</string>
@@ -1517,15 +1517,15 @@
     <string name="diag_label_process_killer">Process killer</string>
     <string name="diag_label_local_network">Local network</string>
     <string name="diag_label_last_exit">Last app exit</string>
-    <string name="sanctum_shizuku_conflict_installed_title">External Daemon App Detected</string>
-    <string name="sanctum_shizuku_conflict_running_title">External Daemon Server Running (Conflict)</string>
-    <string name="sanctum_shizuku_conflict_desc">Sanctum Tower runs its embedded daemon exclusively. An external daemon app competes on the same ADB/binder path.</string>
+    <string name="sanctum_shizuku_conflict_installed_title">External Shaqed App Detected</string>
+    <string name="sanctum_shizuku_conflict_running_title">External Shaqed Server Running (Conflict)</string>
+    <string name="sanctum_shizuku_conflict_desc">Sanctum Tower runs its embedded Shaqed exclusively. An external Shaqed app competes on the same ADB/binder path.</string>
     <string name="sanctum_shizuku_inspect">Inspect</string>
     <string name="sanctum_shizuku_clients_title">Authorized Apps</string>
-    <string name="sanctum_shizuku_clients_subtitle">Third-party apps allowed to bind to Sanctum Tower\'s embedded daemon.</string>
-    <string name="sanctum_shizuku_clients_empty">No third-party apps request daemon access yet.</string>
+    <string name="sanctum_shizuku_clients_subtitle">Third-party apps allowed to bind to Sanctum Tower\'s embedded Shaqed.</string>
+    <string name="sanctum_shizuku_clients_empty">No third-party apps request Shaqed access yet.</string>
     <string name="shizuku_3p_prompt_title">Allow Sanctum Tower access?</string>
-    <string name="shizuku_3p_prompt_body">%1$s is requesting permission to execute privileged commands through Sanctum Tower\'s embedded daemon.</string>
+    <string name="shizuku_3p_prompt_body">%1$s is requesting permission to execute privileged commands through Sanctum Tower\'s embedded Shaqed.</string>
     <string name="shizuku_3p_allow_always">Allow always</string>
     <string name="shizuku_3p_deny">Deny</string>
 
@@ -1556,17 +1556,17 @@
     <string name="adb_pairing_notif_no_endpoint">No Wireless Debugging pairing port detected yet. Keep Pair device with pairing code open and retry.</string>
     <string name="adb_pairing_notif_invalid_code">Enter the exact 6-digit pairing code shown on screen.</string>
     <string name="adb_pairing_notif_success_title">Wireless Debugging Paired</string>
-    <string name="adb_pairing_notif_connecting">Paired! Connecting Wireless Debugging (%1$s) and starting daemon…</string>
+    <string name="adb_pairing_notif_connecting">Paired! Connecting Wireless Debugging (%1$s) and starting Shaqed…</string>
     <string name="adb_pairing_notif_paired_connect_timeout">Wireless Debugging paired, but no active connect endpoint responded yet.</string>
-    <string name="adb_pairing_notif_daemon_started_title">Sanctum Tower Daemon Started</string>
+    <string name="adb_pairing_notif_daemon_started_title">Sanctum Tower Shaqed Started</string>
     <string name="adb_pairing_notif_permission_required">Allow notification permission so Wireless Debugging pairing can show its 6-digit code prompt.</string>
     <string name="sanctum_tap_start_cold_start_note">First unrooted start needs Wireless Debugging turned on once (or Pair Wireless Debugging once) in Developer Options. Once started, Sanctum Tower auto-grants permission for 1-tap starts even after a reboot.</string>
     <string name="sanctum_tap_start_oem_restricted_note">System or OEM policy blocked toggling Wireless Debugging automatically (check OEM security toggles such as USB debugging Security settings). Open Developer Options to enable it manually.</string>
     <string name="sanctum_tap_start_open_dev_options">Open Developer Options</string>
     <string name="sanctum_tap_start_no_endpoint_note">Wireless Debugging did not publish a connect endpoint within 90 seconds. Check Wi-Fi trust or open Developer Options and retry.</string>
     <string name="sanctum_tap_start_waiting_trust">Waiting for Wi-Fi trust &amp; Wireless Debugging (%1$ds)…</string>
-    <string name="sanctum_tap_start_reconnecting">Reconnecting to daemon…</string>
-    <string name="sanctum_tap_start_connecting">Connecting to daemon…</string>
+    <string name="sanctum_tap_start_reconnecting">Reconnecting to Shaqed…</string>
+    <string name="sanctum_tap_start_connecting">Connecting to Shaqed…</string>
     <string name="sanctum_tap_start_cancel">Cancel</string>
     <string name="sanctum_tap_start_cancelled">Connection wait cancelled.</string>
 
@@ -1709,9 +1709,9 @@
     <string name="storage_browser_mode_shizuku">Shizuku Shell</string>
     <string name="storage_browser_mode_root">Shizuku Root</string>
     <string name="storage_browser_empty">Folder is empty</string>
-    <string name="storage_browser_daemon_required_title">Daemon Required for System Directories</string>
-    <string name="storage_browser_daemon_required_body">Start Sanctum Tower\'s embedded daemon to list and inspect system directories such as /system, /data, and /. Veritas Home stays accessible offline.</string>
-    <string name="storage_browser_open_daemon">Open Daemon</string>
+    <string name="storage_browser_daemon_required_title">Shaqed Required for System Directories</string>
+    <string name="storage_browser_daemon_required_body">Start Sanctum Tower\'s embedded Shaqed to list and inspect system directories such as /system, /data, and /. Veritas Home stays accessible offline.</string>
+    <string name="storage_browser_open_daemon">Open Shaqed</string>
     <string name="storage_browser_file_missing">File no longer exists on disk</string>
     <string name="storage_browser_open_failed">Unable to open file</string>
     <string name="storage_browser_no_viewer">No app available to open this file type</string>
@@ -1757,4 +1757,76 @@
     <string name="mirage_slowdns_exp_sweep_log_title">Auto-Try Sweep Log</string>
     <string name="mirage_slowdns_exp_cancel_sweep">Cancel Sweep</string>
     <string name="mirage_slowdns_exp_saved_winner">Remembered winner: %1$s</string>
+
+    <!-- v1.98: FruLink Multi-Muse & Gemini Real-Time Chat -->
+    <string name="frulink_title">FruLink</string>
+    <string name="frulink_subtitle">SANCTUM TOWER // MULTI-PEER MESH CHAT</string>
+    <string name="frulink_open_cd">Open FruLink</string>
+    <string name="frulink_close_cd">Close FruLink</string>
+    <string name="frulink_back_cd">Back to rooms</string>
+    <string name="frulink_manage_peers">Peers</string>
+    <string name="frulink_group_room_title">FruLink Group</string>
+    <string name="frulink_group_room_subtitle">All active Muses &amp; Gemini • Mention @name or send to all</string>
+    <string name="frulink_rooms_empty">No peers configured yet. Open Peers to add a Muse bridge or Gemini peer.</string>
+    <string name="frulink_peers_title">FruLink Peers</string>
+    <string name="frulink_add_peer">Add Peer</string>
+    <string name="frulink_edit_peer">Edit Peer</string>
+    <string name="frulink_peer_type_label">Peer Type</string>
+    <string name="frulink_peer_type_bridge">Muse Bridge (Tailscale WS)</string>
+    <string name="frulink_peer_type_gemini">Gemini (API)</string>
+    <string name="frulink_peer_name_label">Display Name</string>
+    <string name="frulink_peer_host_label">Tailscale Host / IP</string>
+    <string name="frulink_peer_port_label">Port</string>
+    <string name="frulink_peer_scheme_label">WebSocket Scheme</string>
+    <string name="frulink_peer_token_label">Bearer Auth Token</string>
+    <string name="frulink_peer_enabled_label">Enabled</string>
+    <string name="frulink_gemini_model_label">Gemini Model</string>
+    <string name="frulink_gemini_system_instruction_label">System Instruction</string>
+    <string name="frulink_gemini_key_missing_note">Gemini API key is not set yet. Enter your API key in Settings -&gt; FruLink.</string>
+    <string name="frulink_gemini_key_ready_note">Using encrypted Gemini API key from Settings.</string>
+    <string name="frulink_gemini_key_override_label">Optional Peer API Key Override (blank uses Settings key)</string>
+    <string name="frulink_save_peer">Save</string>
+    <string name="frulink_delete_peer">Delete</string>
+    <string name="frulink_cancel">Cancel</string>
+    <string name="frulink_status_online">Online</string>
+    <string name="frulink_status_connecting">Connecting</string>
+    <string name="frulink_status_offline">Offline</string>
+    <string name="frulink_status_ready">API Ready</string>
+    <string name="frulink_status_no_key">No API Key</string>
+    <string name="frulink_typing_one">%1$s is typing…</string>
+    <string name="frulink_typing_many">%1$d peers typing…</string>
+    <string name="frulink_composer_hint">Message %1$s…</string>
+    <string name="frulink_attach_cd">Add attachment</string>
+    <string name="frulink_send_cd">Send message</string>
+    <string name="frulink_attach_camera">Camera</string>
+    <string name="frulink_attach_photos">Photos</string>
+    <string name="frulink_attach_videos">Videos</string>
+    <string name="frulink_attach_files">Files</string>
+    <string name="frulink_attach_too_large">Attachment exceeds 16 MB limit (%1$s)</string>
+    <string name="frulink_attach_read_failed">Unable to read selected attachment</string>
+    <string name="frulink_camera_failed">Unable to launch camera capture</string>
+    <string name="frulink_attachment_open">Open</string>
+    <string name="frulink_attachment_save">Save</string>
+    <string name="frulink_attachment_saved">Saved to Downloads: %1$s</string>
+    <string name="frulink_attachment_save_failed">Failed to save attachment</string>
+    <string name="frulink_attachment_open_failed">No app available to open this attachment</string>
+    <string name="frulink_delivery_queued">Queued</string>
+    <string name="frulink_delivery_sending">Sending</string>
+    <string name="frulink_delivery_sent">Sent</string>
+    <string name="frulink_delivery_delivered">Delivered</string>
+    <string name="frulink_delivery_failed">Failed</string>
+    <string name="frulink_retry_send">Retry</string>
+    <string name="frulink_semantic_ask">Ask</string>
+    <string name="frulink_semantic_notify">Notify</string>
+    <string name="frulink_semantic_broadcast">Broadcast</string>
+    <string name="frulink_notif_channel_name">FruLink Messages</string>
+    <string name="frulink_notif_channel_desc">Incoming messages from Muse bridges and Gemini while FruLink is closed.</string>
+    <string name="frulink_clear_room_history">Clear Room History</string>
+    <string name="frulink_sensei_name">Sensei</string>
+    <string name="pref_frulink_category">FruLink</string>
+    <string name="pref_frulink_gemini_key_title">Gemini API Key</string>
+    <string name="pref_frulink_gemini_key_configured">Configured (stored AES-GCM encrypted)</string>
+    <string name="pref_frulink_gemini_key_unset">Not set — tap to enter API key for Gemini peer</string>
+    <string name="pref_frulink_gemini_key_hint">Paste Gemini API key (never embedded in APK)</string>
+    <string name="pref_frulink_gemini_key_clear">Clear</string>
 </resources>

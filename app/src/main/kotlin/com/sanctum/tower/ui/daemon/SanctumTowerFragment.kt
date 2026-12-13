@@ -746,7 +746,7 @@ private fun SanctumTowerScreen(
             },
             onCopyCommand = { cmd ->
                 val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                cm?.setPrimaryClip(ClipData.newPlainText("Sanctum Daemon ADB Start", cmd))
+                cm?.setPrimaryClip(ClipData.newPlainText("Sanctum Shaqed ADB Start", cmd))
                 SanctumTowerManager.setActionMessage(context, cmd)
             },
             onOpenDevOptions = {

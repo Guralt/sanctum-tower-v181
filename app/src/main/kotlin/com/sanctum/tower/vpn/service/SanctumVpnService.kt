@@ -401,6 +401,7 @@ class SanctumVpnService : VpnService() {
         createNotificationChannel()
         registerPrivateDnsObserver()
         registerNetworkCallback()
+        com.sanctum.tower.frulink.network.FruLinkManager.attachVpnService(this)
         serviceScope.launch(Dispatchers.IO) {
             BlocklistManager.get(applicationContext).ensureLoaded()
         }
@@ -4429,6 +4430,7 @@ class SanctumVpnService : VpnService() {
         unregisterPrivateDnsObserver()
         disconnectAll("Service destroyed")
         runCatching { shieldVault.flushPendingStats() }
+        com.sanctum.tower.frulink.network.FruLinkManager.detachVpnService()
         serviceScope.cancel()
         super.onDestroy()
     }

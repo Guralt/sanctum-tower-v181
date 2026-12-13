@@ -9,4 +9,10 @@
     <external-path
         name="external_storage"
         path="." />
+    <files-path
+        name="frulink_media"
+        path="frulink_media/" />
+    <cache-path
+        name="frulink_camera"
+        path="frulink_camera/" />
 </paths>

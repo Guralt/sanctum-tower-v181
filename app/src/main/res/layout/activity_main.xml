@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<com.sanctum.tower.views.SanctumStageRootLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -88,4 +88,17 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent" />
     </com.sanctum.tower.views.DaemonScrollStageLayout>
-</androidx.constraintlayout.widget.ConstraintLayout>
+
+    <com.sanctum.tower.views.FruLinkScrollStageLayout
+        android:id="@+id/frulink_scroll_page"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="invisible">
+
+        <androidx.fragment.app.FragmentContainerView
+            android:id="@+id/frulink_fragment_container"
+            android:name="com.sanctum.tower.frulink.ui.FruLinkFragment"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+    </com.sanctum.tower.views.FruLinkScrollStageLayout>
+</com.sanctum.tower.views.SanctumStageRootLayout>

@@ -46,7 +46,7 @@ object AdbPairingManager {
 
     private const val TAG = "AdbPairingManager"
     private const val KEY_PREF_NAME = "sanctum_adb_keystore"
-    private const val ADB_KEY_IDENTITY = "Sanctum-Tower"
+    private const val ADB_KEY_IDENTITY = "Shaqed-Staff"
     private const val PROBE_TIMEOUT_MS = 1200
     private const val BINDER_WAIT_STEPS = 25
     private const val BINDER_POLL_DELAY_MS = 200L
@@ -232,7 +232,7 @@ object AdbPairingManager {
                     context = appCtx
                 )
                 return@withContext AdbOperationResult.Success(
-                    "Sanctum Tower daemon started via Wireless Debugging ($cleanHost:$port)."
+                    "Sanctum Tower Shaqed started via Wireless Debugging ($cleanHost:$port)."
                 )
             }
             delay(BINDER_POLL_DELAY_MS)
@@ -240,9 +240,9 @@ object AdbPairingManager {
 
         val detail = outputBuffer.toString().trim().take(240)
         val reason = if (detail.isNotEmpty()) {
-            "Starter ran on $cleanHost:$port, waiting for daemon timed out: $detail"
+            "Starter ran on $cleanHost:$port, waiting for Shaqed timed out: $detail"
         } else {
-            "Starter ran on $cleanHost:$port, but Sanctum Tower daemon did not attach within timeout."
+            "Starter ran on $cleanHost:$port, but Sanctum Tower Shaqed did not attach within timeout."
         }
         AdbOperationResult.Error(reason)
     }

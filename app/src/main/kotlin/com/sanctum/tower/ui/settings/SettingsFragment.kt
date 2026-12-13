@@ -35,12 +35,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ManageSearch
 import androidx.compose.material.icons.automirrored.outlined.Shortcut
 import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.MutableState
@@ -59,6 +63,8 @@ import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -122,6 +128,8 @@ class SettingsFragment : MainFragment(), MenuProvider {
         var crashLogCount by remember { mutableIntStateOf(CrashLogger.getLogFiles(app).size) }
         var rulesPackageCount by remember { mutableIntStateOf(0) }
         var allFilesAccessGranted by remember { mutableStateOf(isAllFilesAccessGranted()) }
+        var showGeminiKeyDialog by remember { mutableStateOf(false) }
+        val fruLinkState by com.sanctum.tower.frulink.network.FruLinkManager.uiState.collectAsState()
         DisposableEffect(viewLifecycleOwner) {
             fun refreshState() {
                 crashLogCount = CrashLogger.getLogFiles(app).size
@@ -236,6 +244,36 @@ class SettingsFragment : MainFragment(), MenuProvider {
                 onClick = {
                     runCatching { findNavController().navigate(R.id.nav_storage_browser) }
                 }
+            )
+            horizontalDivider()
+            preferenceCategory(key = "frulink", title = { Text(text = stringResource(R.string.pref_frulink_category)) })
+            preference(
+                key = "frulink_gemini_api_key",
+                title = { Text(text = stringResource(R.string.pref_frulink_gemini_key_title)) },
+                summary = {
+                    Text(
+                        text = stringResource(
+                            if (fruLinkState.hasGeminiApiKey) {
+                                R.string.pref_frulink_gemini_key_configured
+                            } else {
+                                R.string.pref_frulink_gemini_key_unset
+                            }
+                        ),
+                        color = if (fruLinkState.hasGeminiApiKey) {
+                            SanctumTheme.colors.accent
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        }
+                    )
+                },
+                icon = {
+                    Icon(
+                        imageVector = Icons.Outlined.Key,
+                        contentDescription = null,
+                        tint = SanctumTheme.colors.accent
+                    )
+                },
+                onClick = { showGeminiKeyDialog = true }
             )
             horizontalDivider()
             preferenceCategory(key = "rules", title = { Text(text = stringResource(R.string.title_rules_category)) })
@@ -554,6 +592,82 @@ class SettingsFragment : MainFragment(), MenuProvider {
                 }
             )
         }
+
+        if (showGeminiKeyDialog) {
+            GeminiApiKeyDialog(
+                initialKey = com.sanctum.tower.frulink.network.FruLinkManager.getGeminiApiKey(),
+                onDismiss = { showGeminiKeyDialog = false },
+                onSave = { newKey ->
+                    com.sanctum.tower.frulink.network.FruLinkManager.setGeminiApiKey(newKey)
+                    showGeminiKeyDialog = false
+                }
+            )
+        }
+    }
+
+    @Composable
+    private fun GeminiApiKeyDialog(
+        initialKey: String,
+        onDismiss: () -> Unit,
+        onSave: (String?) -> Unit
+    ) {
+        var keyDraft by remember { mutableStateOf(initialKey) }
+        var revealKey by remember { mutableStateOf(false) }
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            containerColor = SanctumTheme.colors.glassDialog,
+            title = { Text(text = stringResource(R.string.pref_frulink_gemini_key_title)) },
+            text = {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = stringResource(R.string.pref_frulink_gemini_key_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    OutlinedTextField(
+                        value = keyDraft,
+                        onValueChange = { keyDraft = it },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text(text = stringResource(R.string.pref_frulink_gemini_key_title)) },
+                        visualTransformation = if (revealKey) {
+                            VisualTransformation.None
+                        } else {
+                            PasswordVisualTransformation()
+                        },
+                        trailingIcon = {
+                            IconButton(onClick = { revealKey = !revealKey }) {
+                                Icon(
+                                    imageVector = if (revealKey) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                                    contentDescription = null
+                                )
+                            }
+                        }
+                    )
+                }
+            },
+            dismissButton = {
+                Row {
+                    if (initialKey.isNotEmpty() || keyDraft.isNotEmpty()) {
+                        TextButton(onClick = { onSave(null) }) {
+                            Text(
+                                text = stringResource(R.string.pref_frulink_gemini_key_clear),
+                                color = SanctumTheme.colors.danger
+                            )
+                        }
+                    }
+                    TextButton(onClick = onDismiss) {
+                        Text(text = stringResource(R.string.frulink_cancel))
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { onSave(keyDraft.trim()) }) {
+                    Text(text = stringResource(R.string.frulink_save_peer))
+                }
+            }
+        )
     }
 
     private fun LazyListScope.horizontalDivider() =

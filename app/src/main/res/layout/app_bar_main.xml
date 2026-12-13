@@ -21,7 +21,37 @@
             android:layout_height="?actionBarSize"
             android:background="@null"
             app:popupTheme="@style/Theme.SanctumTower.PopupOverlay"
-            app:titleTextColor="@color/md_theme_onSurface" />
+            app:titleTextColor="@color/md_theme_onSurface">
+
+            <FrameLayout
+                android:id="@+id/frulink_header_btn_container"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_gravity="start|center_vertical"
+                android:layout_marginEnd="6dp">
+
+                <ImageButton
+                    android:id="@+id/btn_frulink_open"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/frulink_open_cd"
+                    android:padding="8dp"
+                    android:src="@drawable/ic_outline_frulink_chat"
+                    app:tint="@color/color_sanctum_halo" />
+
+                <View
+                    android:id="@+id/frulink_unread_dot"
+                    android:layout_width="8dp"
+                    android:layout_height="8dp"
+                    android:layout_gravity="top|end"
+                    android:layout_marginTop="7dp"
+                    android:layout_marginEnd="7dp"
+                    android:background="@drawable/ic_outline_fiber_manual_record"
+                    android:backgroundTint="@color/color_sanctum_halo"
+                    android:visibility="gone" />
+            </FrameLayout>
+        </com.google.android.material.appbar.MaterialToolbar>
 
     </com.google.android.material.appbar.AppBarLayout>
 

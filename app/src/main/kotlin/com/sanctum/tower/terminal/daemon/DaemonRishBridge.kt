@@ -267,13 +267,13 @@ object DaemonRishBridge {
         return when (HDaemon.getStatus(appContext)) {
             HDaemon.DaemonStatus.READY -> {
                 val priv = if (HDaemon.isRoot) "root" else "adb"
-                0 to "[Veritas] Sanctum Tower daemon: active ($priv) | rish: $rishPath\n"
+                0 to "[Veritas] Sanctum Tower Shaqed: active ($priv) | rish: $rishPath\n"
             }
             HDaemon.DaemonStatus.NOT_INSTALLED,
             HDaemon.DaemonStatus.SERVER_NOT_RUNNING ->
-                1 to "[Veritas] Sanctum Tower daemon: not running — pull up dock to start | rish: $rishPath\n"
+                1 to "[Veritas] Sanctum Tower Shaqed: not running — pull up dock to start | rish: $rishPath\n"
             HDaemon.DaemonStatus.PERMISSION_DENIED ->
-                13 to "[Veritas] Sanctum Tower daemon: permission denied — grant in Sanctum Tower | rish: $rishPath\n"
+                13 to "[Veritas] Sanctum Tower Shaqed: permission denied — grant in Shaqed Staff | rish: $rishPath\n"
         }
     }
 
@@ -284,11 +284,11 @@ object DaemonRishBridge {
             HDaemon.DaemonStatus.READY -> {
                 val priv = if (HDaemon.isRoot) "root" else "adb"
                 val uid = runCatching { Shizuku.getUid() }.getOrDefault(-1)
-                0 to "Sanctum Tower daemon is active ($priv, uid=$uid, RISH_PRESERVE_ENV=1). rish path: $rishPath\n"
+                0 to "Sanctum Tower Shaqed is active ($priv, uid=$uid, RISH_PRESERVE_ENV=1). rish path: $rishPath\n"
             }
             HDaemon.DaemonStatus.NOT_INSTALLED,
             HDaemon.DaemonStatus.SERVER_NOT_RUNNING ->
-                1 to "Sanctum Tower daemon not running — start it from the Sanctum Tower screen.\n"
+                1 to "Sanctum Tower Shaqed not running — start it from the Shaqed Staff screen.\n"
             HDaemon.DaemonStatus.PERMISSION_DENIED ->
                 13 to "Sanctum Tower permission not granted.\n"
         }
@@ -305,9 +305,9 @@ object DaemonRishBridge {
         if (status != HDaemon.DaemonStatus.READY) {
             val (exitCode, msg) = when (status) {
                 HDaemon.DaemonStatus.NOT_INSTALLED,
-                HDaemon.DaemonStatus.SERVER_NOT_RUNNING -> 1 to "Sanctum Tower daemon not running.\n"
+                HDaemon.DaemonStatus.SERVER_NOT_RUNNING -> 1 to "Sanctum Tower Shaqed not running.\n"
                 HDaemon.DaemonStatus.PERMISSION_DENIED -> 13 to "Sanctum Tower permission denied.\n"
-                HDaemon.DaemonStatus.READY -> 1 to "Sanctum Tower daemon unavailable.\n"
+                HDaemon.DaemonStatus.READY -> 1 to "Sanctum Tower Shaqed unavailable.\n"
             }
             writeResponse(
                 output,
@@ -366,7 +366,7 @@ object DaemonRishBridge {
 
         val binder = Shizuku.getBinder()
         if (binder == null || !Shizuku.pingBinder()) {
-            val err = "Sanctum Tower daemon not running.\n".toByteArray(Charsets.UTF_8)
+            val err = "Sanctum Tower Shaqed not running.\n".toByteArray(Charsets.UTF_8)
             writeResponse(
                 output,
                 200,
@@ -572,7 +572,7 @@ object DaemonRishBridge {
         SELF_PATH="${SanctumTermuxConstants.GUEST_RISH_PATH}"
 
         if [ ! -r "${'$'}BRIDGE_FILE" ]; then
-            echo "Error: Veritas daemon bridge is not active. Reopen Veritas terminal and try again." >&2
+            echo "Error: Veritas Shaqed bridge is not active. Reopen Veritas terminal and try again." >&2
             exit 1
         fi
 
@@ -581,7 +581,7 @@ object DaemonRishBridge {
         . "${'$'}BRIDGE_FILE"
 
         if [ -z "${'$'}BRIDGE_PORT" ] || [ -z "${'$'}BRIDGE_TOKEN" ]; then
-            echo "Error: Veritas daemon bridge configuration is incomplete." >&2
+            echo "Error: Veritas Shaqed bridge configuration is incomplete." >&2
             exit 1
         fi
 
@@ -605,7 +605,7 @@ object DaemonRishBridge {
                 -D "${'$'}HDR_FILE" -o "${'$'}BODY_FILE" \
                 -H "Authorization: Bearer ${'$'}BRIDGE_TOKEN" \
                 "http://127.0.0.1:${'$'}BRIDGE_PORT/status"; then
-                echo "Error: failed to reach Veritas daemon bridge." >&2
+                echo "Error: failed to reach Veritas Shaqed bridge." >&2
                 exit 1
             fi
             cat "${'$'}BODY_FILE"
@@ -665,7 +665,7 @@ object DaemonRishBridge {
         fi
         CURL_RC=${'$'}?
         if [ "${'$'}CURL_RC" -ne 0 ]; then
-            echo "Error: failed to communicate with Veritas daemon bridge (exit ${'$'}CURL_RC)." >&2
+            echo "Error: failed to communicate with Veritas Shaqed bridge (exit ${'$'}CURL_RC)." >&2
             exit 1
         fi
 

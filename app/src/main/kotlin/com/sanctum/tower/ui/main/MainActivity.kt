@@ -28,6 +28,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -47,6 +48,8 @@ import com.sanctum.tower.extensions.isLandscape
 import com.sanctum.tower.extensions.isRtl
 import com.sanctum.tower.extensions.marginRelative
 import com.sanctum.tower.extensions.paddingRelative
+import com.sanctum.tower.frulink.network.FruLinkManager
+import com.sanctum.tower.frulink.ui.FruLinkFragment
 import com.sanctum.tower.services.VeritasQSTileService
 import com.sanctum.tower.ui.terminal.TerminalActivity
 import com.sanctum.tower.utils.HPolicy
@@ -56,10 +59,13 @@ import com.sanctum.tower.views.BackdropCoordinatorLayout
 import com.sanctum.tower.views.BottomDockBackdropView
 import com.sanctum.tower.views.DaemonScrollStageLayout
 import com.sanctum.tower.views.FloatingGlassDockLayout
+import com.sanctum.tower.views.FruLinkScrollStageLayout
+import com.sanctum.tower.views.SanctumStageRootLayout
 import com.sanctum.tower.vpn.service.SanctumVpnService
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlin.math.abs
 
 class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedListener {
@@ -77,6 +83,14 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
     private var isDraggingDock: Boolean = false
     private var isDraggingStageExit: Boolean = false
     private var daemonScrollAnimator: ValueAnimator? = null
+    private var frulinkScrollPage: FruLinkScrollStageLayout? = null
+    private var frulinkScrollOffsetPx: Float = 0f
+    private var frulinkDragStartOffsetPx: Float = 0f
+    private var isDraggingFruLinkEdge: Boolean = false
+    private var isDraggingFruLinkExit: Boolean = false
+    private var frulinkScrollAnimator: ValueAnimator? = null
+    private var frulinkHeaderBtnContainer: View? = null
+    private var frulinkUnreadDot: View? = null
     private var reopenDaemonAfterClients: Boolean = false
     private var contentMainContainer: View? = null
     private var savedScrollingBehavior: CoordinatorLayout.Behavior<*>? = null
@@ -84,10 +98,14 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
     private var pendingOpenMirage: Boolean = false
     private var pendingOpenDaemon: Boolean = false
     private var pendingOpenDimmer: Boolean = false
+    private var pendingOpenFruLink: Boolean = false
+    private var pendingFruLinkRoomId: String? = null
 
     companion object {
         const val EXTRA_OPEN_DAEMON = "com.sanctum.tower.EXTRA_OPEN_DAEMON"
         const val EXTRA_OPEN_DIMMER = "com.sanctum.tower.EXTRA_OPEN_DIMMER"
+        const val EXTRA_OPEN_FRULINK = "com.sanctum.tower.EXTRA_OPEN_FRULINK"
+        const val EXTRA_OPEN_FRULINK_ROOM_ID = "com.sanctum.tower.EXTRA_OPEN_FRULINK_ROOM_ID"
     }
 
     var isImmersiveBrowserMode: Boolean = false
@@ -99,9 +117,18 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
     private val _isDaemonStageOpen = MutableStateFlow(false)
     val isDaemonStageOpen: StateFlow<Boolean> = _isDaemonStageOpen.asStateFlow()
 
+    private val _isFruLinkStageOpen = MutableStateFlow(false)
+    val isFruLinkStageOpen: StateFlow<Boolean> = _isFruLinkStageOpen.asStateFlow()
+
     private val daemonBackCallback = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() {
             animateDaemonScrollTo(open = false)
+        }
+    }
+
+    private val fruLinkBackCallback = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() {
+            animateFruLinkScrollTo(open = false)
         }
     }
 
@@ -110,6 +137,7 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
         if (handleQsTilePreferencesIntent(intent, finishAfterRoute = true)) return
         WindowCompat.setDecorFitsSystemWindows(window, false)
         onBackPressedDispatcher.addCallback(this, daemonBackCallback)
+        onBackPressedDispatcher.addCallback(this, fruLinkBackCallback)
         val binding = initView()
         applyFullscreen()
         consumeMirageIntent(intent)
@@ -190,10 +218,19 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
             pendingOpenDimmer = true
             navigateToMirageIfPending()
         }
+        if (intent?.getBooleanExtra(EXTRA_OPEN_FRULINK, false) == true) {
+            intent.removeExtra(EXTRA_OPEN_FRULINK)
+            pendingFruLinkRoomId = intent.getStringExtra(EXTRA_OPEN_FRULINK_ROOM_ID)
+            intent.removeExtra(EXTRA_OPEN_FRULINK_ROOM_ID)
+            pendingOpenFruLink = true
+            navigateToMirageIfPending()
+        }
     }
 
     private fun navigateToMirageIfPending() {
-        if ((!pendingOpenMirage && !pendingOpenDaemon && !pendingOpenDimmer) || supportFragmentManager.isStateSaved) return
+        if ((!pendingOpenMirage && !pendingOpenDaemon && !pendingOpenDimmer && !pendingOpenFruLink) ||
+            supportFragmentManager.isStateSaved
+        ) return
         val navHostFragment = supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as? NavHostFragment
         val navController = navHostFragment?.navController ?: return
         if (pendingOpenMirage) {
@@ -219,6 +256,12 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
             if (navController.currentDestination?.id != R.id.nav_dimmer_settings) {
                 runCatching { navController.navigate(R.id.nav_dimmer_settings) }
             }
+        }
+        if (pendingOpenFruLink) {
+            pendingOpenFruLink = false
+            val targetRoom = pendingFruLinkRoomId
+            pendingFruLinkRoomId = null
+            openFruLinkStage(targetRoom)
         }
         syncTabSelection(navController.currentDestination?.id)
     }
@@ -297,16 +340,35 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
         dockBackdropView = bottomDockBackdrop
         this@MainActivity.mainScrollPage = mainScrollPage
         this@MainActivity.daemonScrollPage = daemonScrollPage
+        this@MainActivity.frulinkScrollPage = frulinkScrollPage
+        frulinkHeaderBtnContainer = appBarMain.frulinkHeaderBtnContainer
+        frulinkUnreadDot = appBarMain.frulinkUnreadDot
+        appBarMain.btnFrulinkOpen.setOnClickListener {
+            openFruLinkStage()
+        }
         setupDaemonScrollStage(
             rootGroup = root as ViewGroup,
             dockLayout = bottomDockContainer as? FloatingGlassDockLayout,
             stageLayout = daemonScrollPage
+        )
+        setupFruLinkScrollStage(
+            rootLayout = root as? SanctumStageRootLayout,
+            stageLayout = frulinkScrollPage
         )
         daemonPullHandle?.setOnClickListener {
             openSanctumDaemonScreen()
         }
         navRail?.headerView?.findViewById<View>(R.id.nav_rail_daemon_trigger)?.setOnClickListener {
             openSanctumDaemonScreen()
+        }
+        navRail?.headerView?.findViewById<View>(R.id.nav_rail_frulink_trigger)?.setOnClickListener {
+            openFruLinkStage()
+        }
+        lifecycleScope.launch {
+            FruLinkManager.uiState.collect { state ->
+                val totalUnread = state.unreadByRoom.values.sum()
+                frulinkUnreadDot?.isVisible = totalUnread > 0
+            }
         }
         bottomDockContainer?.let { dock ->
             dock.applyDefaultInsetter { marginRelative(isRtl, start = true, end = true, bottom = true) }
@@ -499,6 +561,9 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
 
     fun animateDaemonScrollTo(open: Boolean, velocityY: Float = 0f) {
         if (!hasDaemonScrollStage()) return
+        if (open && _isFruLinkStageOpen.value) {
+            setFruLinkScrollOffsetImmediate(0f)
+        }
         daemonScrollAnimator?.cancel()
         val h = portraitStageHeight()
         val target = if (open) h else 0f
@@ -658,6 +723,191 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
         }
     }
 
+    private fun fruLinkStageWidth(): Float {
+        val rootView = mainScrollPage?.parent as? View ?: window.decorView
+        val w = rootView.width
+        return (if (w > 0) w else resources.displayMetrics.widthPixels).toFloat().coerceAtLeast(1f)
+    }
+
+    private fun setFruLinkScrollOffsetImmediate(offsetPx: Float) {
+        val stage = frulinkScrollPage ?: return
+        val w = fruLinkStageWidth()
+        val clamped = offsetPx.coerceIn(0f, w)
+        frulinkScrollOffsetPx = clamped
+        mainScrollPage?.translationX = clamped
+        if (clamped > 0.5f) {
+            if (!stage.isVisible) stage.isVisible = true
+            stage.translationX = clamped - w
+        } else {
+            stage.translationX = -w
+            if (stage.isVisible) stage.isVisible = false
+        }
+        val active = clamped > 0.5f
+        if (_isFruLinkStageOpen.value != active) {
+            _isFruLinkStageOpen.value = active
+        }
+        fruLinkBackCallback.isEnabled = clamped >= w * 0.5f
+    }
+
+    fun animateFruLinkScrollTo(open: Boolean, velocityX: Float = 0f) {
+        val stage = frulinkScrollPage ?: return
+        if (open && _isDaemonStageOpen.value) {
+            setDaemonScrollOffsetImmediate(0f)
+        }
+        frulinkScrollAnimator?.cancel()
+        val w = fruLinkStageWidth()
+        val target = if (open) w else 0f
+        val start = frulinkScrollOffsetPx.coerceIn(0f, w)
+        if (abs(target - start) < 0.5f) {
+            setFruLinkScrollOffsetImmediate(target)
+            _isFruLinkStageOpen.value = open
+            fruLinkBackCallback.isEnabled = open
+            return
+        }
+        val density = resources.displayMetrics.density
+        val remainingFrac = (abs(target - start) / w).coerceIn(0f, 1f)
+        val velFactor = (abs(velocityX) / (3200f * density)).coerceIn(0f, 0.55f)
+        val durationMs = ((140f + 160f * remainingFrac) * (1f - velFactor))
+            .toLong()
+            .coerceIn(120L, 300L)
+
+        var cancelled = false
+        frulinkScrollAnimator = ValueAnimator.ofFloat(start, target).apply {
+            duration = durationMs
+            interpolator = DecelerateInterpolator(1.35f)
+            addUpdateListener { anim ->
+                setFruLinkScrollOffsetImmediate(anim.animatedValue as Float)
+            }
+            addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationCancel(animation: Animator) {
+                    cancelled = true
+                }
+
+                override fun onAnimationEnd(animation: Animator) {
+                    if (!cancelled) {
+                        setFruLinkScrollOffsetImmediate(target)
+                        _isFruLinkStageOpen.value = open
+                        fruLinkBackCallback.isEnabled = open
+                    }
+                    if (frulinkScrollAnimator === animation) {
+                        frulinkScrollAnimator = null
+                    }
+                }
+            })
+            start()
+        }
+    }
+
+    private fun setupFruLinkScrollStage(
+        rootLayout: SanctumStageRootLayout?,
+        stageLayout: FruLinkScrollStageLayout?
+    ) {
+        if (stageLayout == null) return
+        val density = resources.displayMetrics.density
+
+        fun canStartEdgeFruLink(): Boolean =
+            !supportFragmentManager.isStateSaved &&
+                !isImmersiveBrowserMode &&
+                !_isDaemonStageOpen.value &&
+                !_isFruLinkStageOpen.value &&
+                !isCurrentDestination(R.id.nav_daemon) &&
+                !isCurrentDestination(R.id.nav_daemon_clients)
+
+        rootLayout?.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            if (frulinkScrollAnimator?.isRunning == true || isDraggingFruLinkEdge || isDraggingFruLinkExit) {
+                return@addOnLayoutChangeListener
+            }
+            val w = fruLinkStageWidth()
+            if (_isFruLinkStageOpen.value) {
+                if (abs(frulinkScrollOffsetPx - w) > 1f) {
+                    setFruLinkScrollOffsetImmediate(w)
+                }
+            } else {
+                stageLayout.translationX = -w
+                if (stageLayout.isVisible) stageLayout.isVisible = false
+            }
+        }
+
+        rootLayout?.onLeftEdgePullListener = object : SanctumStageRootLayout.OnLeftEdgePullListener {
+            override fun canStartEdgePull(): Boolean = canStartEdgeFruLink()
+
+            override fun onEdgePullStart() {
+                if (!canStartEdgeFruLink()) return
+                frulinkScrollAnimator?.cancel()
+                frulinkDragStartOffsetPx = frulinkScrollOffsetPx
+                isDraggingFruLinkEdge = true
+            }
+
+            override fun onEdgePullProgress(dragRightPx: Float) {
+                if (!isDraggingFruLinkEdge) return
+                setFruLinkScrollOffsetImmediate(frulinkDragStartOffsetPx + dragRightPx)
+            }
+
+            override fun onEdgePullRelease(dragRightPx: Float, velocityX: Float) {
+                if (!isDraggingFruLinkEdge) return
+                isDraggingFruLinkEdge = false
+                val w = fruLinkStageWidth()
+                val shouldOpen = when {
+                    velocityX >= 850f * density -> true
+                    velocityX <= -850f * density -> false
+                    else -> frulinkScrollOffsetPx >= w * 0.22f
+                }
+                animateFruLinkScrollTo(open = shouldOpen, velocityX = velocityX)
+            }
+
+            override fun onEdgePullCancel() {
+                if (!isDraggingFruLinkEdge) return
+                isDraggingFruLinkEdge = false
+                animateFruLinkScrollTo(open = false)
+            }
+        }
+
+        stageLayout.onStageExitListener = object : FruLinkScrollStageLayout.OnHorizontalStageExitListener {
+            override fun onPullStart() {
+                frulinkScrollAnimator?.cancel()
+                frulinkDragStartOffsetPx = frulinkScrollOffsetPx
+                isDraggingFruLinkExit = true
+            }
+
+            override fun onPullProgress(dragLeftPx: Float) {
+                if (!isDraggingFruLinkExit) return
+                setFruLinkScrollOffsetImmediate(frulinkDragStartOffsetPx - dragLeftPx)
+            }
+
+            override fun onPullRelease(dragLeftPx: Float, velocityX: Float) {
+                if (!isDraggingFruLinkExit) return
+                isDraggingFruLinkExit = false
+                val w = fruLinkStageWidth()
+                val shouldClose = when {
+                    velocityX <= -850f * density -> true
+                    velocityX >= 850f * density -> false
+                    else -> dragLeftPx >= w * 0.22f || frulinkScrollOffsetPx <= w * 0.78f
+                }
+                animateFruLinkScrollTo(open = !shouldClose, velocityX = velocityX)
+            }
+
+            override fun onPullCancel() {
+                if (!isDraggingFruLinkExit) return
+                isDraggingFruLinkExit = false
+                animateFruLinkScrollTo(open = true)
+            }
+        }
+    }
+
+    fun openFruLinkStage(roomId: String? = null) {
+        if (supportFragmentManager.isStateSaved) return
+        val stage = frulinkScrollPage ?: return
+        if (!roomId.isNullOrBlank()) {
+            val fragment = supportFragmentManager.findFragmentById(R.id.frulink_fragment_container) as? FruLinkFragment
+            fragment?.openRoomFromExternal(roomId)
+        }
+        if ((stage.parent as? View)?.width == 0) {
+            stage.post { animateFruLinkScrollTo(open = true) }
+        } else {
+            animateFruLinkScrollTo(open = true)
+        }
+    }
+
     fun openSanctumDaemonScreen() {
         if (supportFragmentManager.isStateSaved) return
         val navHostFragment = supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as? NavHostFragment
@@ -727,6 +977,11 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
         }
         applyFullscreen()
         syncTabSelection(destination.id)
+        val isTopLevel = destination.id == R.id.nav_home ||
+            destination.id == R.id.nav_apps ||
+            destination.id == R.id.nav_settings ||
+            destination.id == R.id.nav_about
+        frulinkHeaderBtnContainer?.isVisible = isTopLevel && !isImmersiveBrowserMode && !isDaemonFlow
         val isHome = destination.id == R.id.nav_home
         fab.tag = isHome
         fab.animate().cancel()

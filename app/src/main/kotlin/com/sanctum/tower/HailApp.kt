@@ -37,6 +37,7 @@ class HailApp : Application() {
         // DirtyDataUpdater.update(app)
         if (!HTarget.S) runCatching { setAppTheme(HailData.appTheme) }
         if (HailData.workingMode.startsWith(HailData.DHIZUKU)) runCatching { HDhizuku.init() }
+        runCatching { com.sanctum.tower.frulink.network.FruLinkManager.ensureStarted(this) }
     }
 
     private fun registerPackageRemovedReceiver() {
