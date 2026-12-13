@@ -208,6 +208,7 @@ private fun FruLinkScreen(
     onConsumeExternalRoomRequest: () -> Unit
 ) {
     val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
     val uiState by FruLinkManager.uiState.collectAsState()
     val isStageOpen by (hostActivity?.isFruLinkStageOpen?.collectAsState() ?: remember { mutableStateOf(true) })
 

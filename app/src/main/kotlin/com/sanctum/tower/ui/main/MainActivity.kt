@@ -343,7 +343,7 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
         this@MainActivity.frulinkScrollPage = frulinkScrollPage
         frulinkHeaderBtnContainer = appBarMain.frulinkHeaderBtnContainer
         frulinkUnreadDot = appBarMain.frulinkUnreadDot
-        appBarMain.btnFrulinkOpen.setOnClickListener {
+        appBarMain.btnFrulinkOpen?.setOnClickListener {
             openFruLinkStage()
         }
         setupDaemonScrollStage(
